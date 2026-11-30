@@ -1,0 +1,33 @@
+query SavedViews($organizationId: String!) {
+  savedViews(condition: { organizationId: $organizationId }) {
+    nodes {
+      rowId
+      entity
+      name
+      filters
+      position
+    }
+  }
+}
+
+mutation CreateSavedView($input: CreateSavedViewInput!) {
+  createSavedView(input: $input) {
+    savedView {
+      rowId
+    }
+  }
+}
+
+mutation UpdateSavedView($input: UpdateSavedViewInput!) {
+  updateSavedView(input: $input) {
+    savedView {
+      rowId
+    }
+  }
+}
+
+mutation DeleteSavedView($input: DeleteSavedViewInput!) {
+  deleteSavedView(input: $input) {
+    deletedSavedViewId
+  }
+}

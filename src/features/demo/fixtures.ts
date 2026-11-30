@@ -28,6 +28,7 @@ export interface DemoDb {
   documentNumberingConfigs: Row[];
   creditTransactions: Row[];
   customFields: Row[];
+  savedViews: Row[];
 }
 
 const ANCHOR = "2026-11-24";
@@ -863,5 +864,6 @@ export const createDemoDb = (): DemoDb => {
     documentNumberingConfigs: [],
     creditTransactions: [],
     customFields: [qualification],
+    savedViews: [],
   };
 };
