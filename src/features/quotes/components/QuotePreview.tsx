@@ -5,6 +5,7 @@ import {
   getAccentVariants,
 } from "@/features/invoices/types/accentColor";
 import { formatCurrency } from "@/features/invoices/types/invoice";
+import { personName } from "@/features/people/types";
 import DocumentBannerLogo from "@/features/settings/components/DocumentBannerLogo";
 import { resolveDocumentLogo } from "@/features/settings/documentBranding";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
@@ -100,9 +101,7 @@ const QuotePreview = ({
   }, [peopleData, quote.contactId]);
 
   const resolvedCompanyName = company?.name || "";
-  const resolvedContactName = contact
-    ? `${contact.firstName} ${contact.lastName}`
-    : "";
+  const resolvedContactName = contact ? personName(contact) : "";
 
   const currency = quote.currency || "USD";
 

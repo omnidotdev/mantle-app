@@ -101,9 +101,7 @@ const NewContactPage = () => {
     });
   };
 
-  const canSave =
-    !!(currentPerson.firstName?.trim() && currentPerson.lastName?.trim()) &&
-    !saving;
+  const canSave = !!currentPerson.firstName?.trim() && !saving;
 
   const headerActions = (
     <div className="hidden md:flex md:flex-wrap md:gap-2">

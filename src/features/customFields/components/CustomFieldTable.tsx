@@ -57,7 +57,11 @@ export const customFieldColumns = <T extends RowData>(
     ),
   }));
 
-/** A dropdown per list field that narrows the list to one option */
+/** The fields a list can be filtered by: every select field, not only the columns */
+export const filterFields = (fields: CustomField[]): CustomField[] =>
+  fields.filter((field) => isSelectType(field.type));
+
+/** A dropdown per select field that narrows the list to one option */
 export const CustomFieldFilters = ({
   fields,
   filters,
@@ -68,7 +72,7 @@ export const CustomFieldFilters = ({
   onChange: (filters: Record<string, string>) => void;
 }) => (
   <>
-    {listFields(fields).map((field) => (
+    {filterFields(fields).map((field) => (
       <NativeSelect
         key={field.id}
         aria-label={`Filter by ${field.label}`}

@@ -58,8 +58,7 @@ const billToName = (billTo: string | null): string | null =>
 
 const personName = (
   person: { firstName: string; lastName: string } | null,
-): string | null =>
-  person ? `${person.firstName} ${person.lastName}`.trim() || null : null;
+): string | null => (person ? personName(person) || null : null);
 
 const DashboardPage = () => {
   const { organizationId } = Route.useRouteContext();

@@ -1,4 +1,5 @@
 import { SearchIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import cn from "@/lib/utils";
 
@@ -36,4 +37,55 @@ const SearchInput = ({
   </div>
 );
 
-export { SearchInput };
+interface DebouncedSearchInputProps
+  extends Omit<SearchInputProps, "value" | "onChange"> {
+  value: string;
+  /** Called with the text once typing pauses */
+  onValueChange: (value: string) => void;
+  /** Pause before reporting, in milliseconds */
+  delay?: number;
+}
+
+/**
+ * Search field that shows each keystroke at once but reports the text only
+ * after typing pauses, so a long list is filtered (and the URL rewritten) once
+ * per pause instead of once per key
+ */
+const DebouncedSearchInput = ({
+  value,
+  onValueChange,
+  delay = 250,
+  ...rest
+}: DebouncedSearchInputProps) => {
+  const [text, setText] = useState(value);
+  // The last value this field reported, to tell its own echo from an outside change
+  const reported = useRef(value);
+  const report = useRef(onValueChange);
+  report.current = onValueChange;
+
+  // Follow outside changes (clearing filters, back and forward navigation)
+  useEffect(() => {
+    if (value === reported.current) return;
+    reported.current = value;
+    setText(value);
+  }, [value]);
+
+  useEffect(() => {
+    if (text === reported.current) return;
+    const timer = setTimeout(() => {
+      reported.current = text;
+      report.current(text);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [text, delay]);
+
+  return (
+    <SearchInput
+      {...rest}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+    />
+  );
+};
+
+export { DebouncedSearchInput, SearchInput };

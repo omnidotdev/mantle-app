@@ -424,6 +424,9 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
         .map((member) => ({ ...member, person: personRef(member.personId) })),
     ),
   }),
+  WorkspaceCompanyMembers: () => ({
+    companyMembers: nodes(getDb().companyMembers),
+  }),
   CompanyMembersByPerson: ({ personId }) => ({
     companyMembers: nodes(
       getDb()

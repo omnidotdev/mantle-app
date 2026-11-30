@@ -12,8 +12,16 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ChevronsUpDown,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import cn from "@/lib/utils";
 
 import type {
@@ -73,6 +81,11 @@ type DataTableProps<TData extends RowData> = {
    * and dividers are handled here
    */
   renderMobileRow?: (row: TData) => ReactNode;
+  /**
+   * Rows per page. Long lists render one page at a time so filtering and
+   * sorting stay fast; omit to render every row
+   */
+  pageSize?: number;
 };
 
 /**
@@ -90,7 +103,14 @@ const DataTable = <TData extends RowData>({
   onRowClick,
   rowLabel,
   renderMobileRow,
+  pageSize,
 }: DataTableProps<TData>) => {
+  const [page, setPage] = useState(0);
+
+  // A new filter or data set starts back on the first page
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `data` is the trigger
+  useEffect(() => setPage(0), [data]);
+
   const table = useTable({
     features: dataTableFeatures,
     data,
@@ -101,7 +121,14 @@ const DataTable = <TData extends RowData>({
 
   if (data.length === 0 && emptyState) return <>{emptyState}</>;
 
-  const rows = table.getRowModel().rows;
+  const allRows = table.getRowModel().rows;
+  const pageCount = pageSize
+    ? Math.max(1, Math.ceil(allRows.length / pageSize))
+    : 1;
+  const currentPage = Math.min(page, pageCount - 1);
+  const rows = pageSize
+    ? allRows.slice(currentPage * pageSize, (currentPage + 1) * pageSize)
+    : allRows;
 
   return (
     <>
@@ -196,7 +223,68 @@ const DataTable = <TData extends RowData>({
           ))}
         </ul>
       )}
+
+      {pageSize && pageCount > 1 && (
+        <Pager
+          page={currentPage}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          total={allRows.length}
+          onPageChange={setPage}
+        />
+      )}
     </>
+  );
+};
+
+const Pager = ({
+  page,
+  pageCount,
+  pageSize,
+  total,
+  onPageChange,
+}: {
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+}) => {
+  const first = page * pageSize + 1;
+  const last = Math.min(total, (page + 1) * pageSize);
+
+  return (
+    <nav
+      aria-label="Pagination"
+      className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5"
+    >
+      <p className="tabular text-xs text-muted-foreground">
+        {first}-{last} of {total}
+      </p>
+      <div className="flex items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Previous page"
+          disabled={page === 0}
+          onClick={() => onPageChange(page - 1)}
+        >
+          <ChevronLeft />
+        </Button>
+        <span className="tabular px-1 text-xs text-muted-foreground">
+          {page + 1} / {pageCount}
+        </span>
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label="Next page"
+          disabled={page >= pageCount - 1}
+          onClick={() => onPageChange(page + 1)}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
+    </nav>
   );
 };
 

@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import CompanyPicker from "@/features/people/components/CompanyPicker";
 import ContactPicker from "@/features/people/components/ContactPicker";
+import { personName } from "@/features/people/types";
 import { useAllCompaniesQuery, useAllPeopleQuery } from "@/generated/graphql";
 
 interface PopulateButtonProps {
@@ -78,7 +79,7 @@ const PopulateButton = ({
       companyId: selectedCompany,
       contactId: selectedContact || null,
       companyName: company?.name ?? "",
-      contactName: contact ? `${contact.firstName} ${contact.lastName}` : null,
+      contactName: contact ? personName(contact) : null,
       contactEmail: contact?.emails[0] ?? null,
     });
     setOpen(false);
