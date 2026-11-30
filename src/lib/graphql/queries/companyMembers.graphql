@@ -60,3 +60,15 @@ mutation DeleteCompanyMember($input: DeleteCompanyMemberInput!) {
     deletedCompanyMemberId
   }
 }
+
+query WorkspaceCompanyMembers($organizationId: String!) {
+  companyMembers(
+    filter: { company: { organizationId: { equalTo: $organizationId } } }
+  ) {
+    nodes {
+      rowId
+      companyId
+      personId
+    }
+  }
+}

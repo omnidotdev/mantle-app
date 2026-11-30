@@ -528,7 +528,7 @@ export type PersonInput = {
   emails?: Array<string | null | undefined> | null | undefined;
   firstName: string;
   internal?: boolean | null | undefined;
-  lastName: string;
+  lastName?: string | null | undefined;
   notes?: string | null | undefined;
   organizationId: string;
   phone?: string | null | undefined;
@@ -865,6 +865,13 @@ export type DeleteCompanyMemberMutationVariables = Exact<{
 
 
 export type DeleteCompanyMemberMutation = { deleteCompanyMember: { deletedCompanyMemberId: string | null } | null };
+
+export type WorkspaceCompanyMembersQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type WorkspaceCompanyMembersQuery = { companyMembers: { nodes: Array<{ rowId: string, companyId: string, personId: string } | null> } | null };
 
 export type WorkspaceCreditsQueryVariables = Exact<{
   organizationId: string;
@@ -1669,6 +1676,101 @@ useDeleteCompanyMemberMutation.getKey = () => ['DeleteCompanyMember'];
 
 
 useDeleteCompanyMemberMutation.fetcher = (variables: DeleteCompanyMemberMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteCompanyMemberMutation, DeleteCompanyMemberMutationVariables>(DeleteCompanyMemberDocument, variables, options);
+
+export const WorkspaceCompanyMembersDocument = new TypedDocumentString(`
+    query WorkspaceCompanyMembers($organizationId: String!) {
+  companyMembers(
+    filter: { company: { organizationId: { equalTo: $organizationId } } }
+  ) {
+    nodes {
+      rowId
+      companyId
+      personId
+    }
+  }
+}
+    `);
+
+export const useWorkspaceCompanyMembersQuery = <
+      TData = WorkspaceCompanyMembersQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceCompanyMembersQueryVariables,
+      options?: Omit<UseQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<WorkspaceCompanyMembersQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceCompanyMembers', variables],
+    queryFn: graphqlFetch<WorkspaceCompanyMembersQuery, WorkspaceCompanyMembersQueryVariables>(WorkspaceCompanyMembersDocument, variables),
+    ...options
+  }
+    )};
+
+useWorkspaceCompanyMembersQuery.getKey = (variables: WorkspaceCompanyMembersQueryVariables) => ['WorkspaceCompanyMembers', variables];
+
+export const useSuspenseWorkspaceCompanyMembersQuery = <
+      TData = WorkspaceCompanyMembersQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceCompanyMembersQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<WorkspaceCompanyMembersQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceCompanyMembers', variables],
+    queryFn: graphqlFetch<WorkspaceCompanyMembersQuery, WorkspaceCompanyMembersQueryVariables>(WorkspaceCompanyMembersDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseWorkspaceCompanyMembersQuery.getKey = (variables: WorkspaceCompanyMembersQueryVariables) => ['WorkspaceCompanyMembers', variables];
+
+export const useInfiniteWorkspaceCompanyMembersQuery = <
+      TData = InfiniteData<WorkspaceCompanyMembersQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceCompanyMembersQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<WorkspaceCompanyMembersQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceCompanyMembers.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceCompanyMembersQuery, WorkspaceCompanyMembersQueryVariables>(WorkspaceCompanyMembersDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteWorkspaceCompanyMembersQuery.getKey = (variables: WorkspaceCompanyMembersQueryVariables) => ['WorkspaceCompanyMembers.infinite', variables];
+
+export const useSuspenseInfiniteWorkspaceCompanyMembersQuery = <
+      TData = InfiniteData<WorkspaceCompanyMembersQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceCompanyMembersQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<WorkspaceCompanyMembersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<WorkspaceCompanyMembersQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceCompanyMembers.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceCompanyMembersQuery, WorkspaceCompanyMembersQueryVariables>(WorkspaceCompanyMembersDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteWorkspaceCompanyMembersQuery.getKey = (variables: WorkspaceCompanyMembersQueryVariables) => ['WorkspaceCompanyMembers.infinite', variables];
+
+
+useWorkspaceCompanyMembersQuery.fetcher = (variables: WorkspaceCompanyMembersQueryVariables, options?: RequestInit['headers']) => graphqlFetch<WorkspaceCompanyMembersQuery, WorkspaceCompanyMembersQueryVariables>(WorkspaceCompanyMembersDocument, variables, options);
 
 export const WorkspaceCreditsDocument = new TypedDocumentString(`
     query WorkspaceCredits($organizationId: String!) {

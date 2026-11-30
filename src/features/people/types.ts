@@ -48,3 +48,17 @@ export const COMMON_TAGS = [
   "leadership",
   "contractor",
 ] as const;
+
+/**
+ * A person's display name. The last name is optional (people who go by one
+ * name, shared inboxes such as a newsroom tips desk), so join only the parts
+ * that are set
+ */
+export const personName = (person: {
+  firstName?: string | null;
+  lastName?: string | null;
+}): string =>
+  [person.firstName, person.lastName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ");

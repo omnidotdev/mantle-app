@@ -53,13 +53,12 @@ const ContactForm = ({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="contact-last-name">Last name *</Label>
+            <Label htmlFor="contact-last-name">Last name</Label>
             <Input
               id="contact-last-name"
               value={person.lastName ?? ""}
               onChange={(e) => handleChange("lastName", e.target.value)}
               placeholder="Last name"
-              required
             />
           </div>
 

@@ -1,6 +1,7 @@
 import { OptionsSelect } from "@omnidotdev/thornberry/select";
 import { useMemo } from "react";
 
+import { personName } from "@/features/people/types";
 import { useAllPeopleQuery } from "@/generated/graphql";
 
 interface ContactPickerProps {
@@ -38,7 +39,7 @@ const ContactPicker = ({
     () =>
       people.map((person) => ({
         value: person.id,
-        label: `${person.firstName} ${person.lastName}`,
+        label: personName(person),
       })),
     [people],
   );
