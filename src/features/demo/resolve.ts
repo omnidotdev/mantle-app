@@ -201,6 +201,7 @@ const COLUMNS: Record<Table, string[]> = {
     "country",
     "logoUrl",
     "registrationState",
+    "hiddenFields",
   ],
   documentNumberingConfigs: [
     "organizationId",
@@ -463,6 +464,9 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   WorkspaceProfile: () => ({
     organizationSettings: nodes(getDb().organizationSettings.slice(0, 1)),
   }),
+  WorkspaceHiddenFields: () => ({
+    organizationSettings: nodes(getDb().organizationSettings.slice(0, 1)),
+  }),
   WorkspacePlan: () => ({
     workspacePlan: { tier: "free", source: "free", limits: [] },
   }),
@@ -717,6 +721,21 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
       "organizationSettings",
       "organizationSetting",
     )(vars),
+  }),
+  CreateWorkspaceHiddenFields: (vars) => ({
+    createOrganizationSetting: create(
+      "organizationSettings",
+      "organizationSetting",
+    )(vars),
+  }),
+  UpdateWorkspaceHiddenFields: (vars) => ({
+    updateOrganizationSetting: {
+      organizationSetting: update(
+        "organizationSettings",
+        input(vars).rowId,
+        input(vars).patch,
+      ),
+    },
   }),
   UpdateWorkspaceProfile: (vars) => ({
     updateOrganizationSetting: {

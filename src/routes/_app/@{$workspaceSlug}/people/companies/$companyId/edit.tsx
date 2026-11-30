@@ -18,6 +18,7 @@ import ClientInvoiceNumbering from "@/features/invoices/components/ClientInvoice
 import CompanyForm from "@/features/people/components/CompanyForm";
 import CompanyMembers from "@/features/people/components/CompanyMembers";
 import { MobileDeleteMenu } from "@/features/people/components/RowActions";
+import useHiddenFields from "@/features/people/useHiddenFields";
 import {
   useAllCompaniesQuery,
   useDeleteCompanyMutation,
@@ -29,6 +30,7 @@ import type { Company } from "@/features/people/types";
 const EditCompanyPage = () => {
   const { organizationId } = Route.useRouteContext();
   const { fields: customFields } = useCustomFields(organizationId, "company");
+  const { hidden } = useHiddenFields(organizationId);
   const { workspaceSlug, companyId } = Route.useParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -243,6 +245,7 @@ const EditCompanyPage = () => {
       <div className="space-y-5">
         <CompanyForm
           company={currentCompany}
+          hidden={hidden.company}
           onCompanyChange={setCurrentCompany}
           fields={customFields}
         />

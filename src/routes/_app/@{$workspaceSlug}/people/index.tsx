@@ -41,6 +41,7 @@ import {
 import TagChip from "@/features/people/components/TagChip";
 import { peopleListSearchSchema } from "@/features/people/searchParams";
 import { personName } from "@/features/people/types";
+import useHiddenFields from "@/features/people/useHiddenFields";
 import SavedViewBar from "@/features/savedViews/components/SavedViewBar";
 import { pickFilters, viewSearch } from "@/features/savedViews/filters";
 import {
@@ -99,6 +100,7 @@ const PeoplePage = () => {
 
   const { fields: personFields } = useCustomFields(organizationId, "person");
   const { fields: companyFields } = useCustomFields(organizationId, "company");
+  const { hidden } = useHiddenFields(organizationId);
   const fieldFilters = useMemo(
     () => parseFieldFilters(search.fields),
     [search.fields],
@@ -306,6 +308,7 @@ const PeoplePage = () => {
       {activeTab === "companies" && (
         <CompaniesTable
           organizationId={organizationId}
+          hidden={hidden.company}
           companies={companies}
           fields={companyFields}
           fieldFilters={fieldFilters}
@@ -328,6 +331,7 @@ const PeoplePage = () => {
       {activeTab === "contacts" && (
         <ContactsTable
           organizationId={organizationId}
+          hidden={hidden.person}
           people={people}
           companies={companies}
           companiesByPerson={companiesByPerson}
@@ -413,6 +417,7 @@ type PeopleNavigate = ReturnType<typeof Route.useNavigate>;
 
 const CompaniesTable = ({
   organizationId,
+  hidden,
   companies,
   fields,
   fieldFilters,
@@ -424,6 +429,7 @@ const CompaniesTable = ({
   onDelete,
 }: {
   organizationId: string;
+  hidden: ReadonlySet<string>;
   companies: Company[];
   fields: CustomField[];
   fieldFilters: Record<string, string>;
@@ -522,6 +528,12 @@ const CompaniesTable = ({
     [onDelete, openCompany, fields, fieldFilters, onFieldFiltersChange],
   );
 
+  // Columns for built-in fields the workspace turned off are left out
+  const visibleColumns = useMemo(
+    () => columns.filter((column) => !hidden.has(column.id ?? "")),
+    [columns, hidden],
+  );
+
   if (companies.length === 0) {
     return (
       <SectionCard>
@@ -581,7 +593,7 @@ const CompaniesTable = ({
 
       <DataTable
         data={filteredCompanies}
-        columns={columns}
+        columns={visibleColumns}
         sorting={sorting}
         onSortingChange={setSorting}
         minWidth="640px"
@@ -622,6 +634,7 @@ type ContactTypeFilter = "all" | "internal" | "external";
 
 const ContactsTable = ({
   organizationId,
+  hidden,
   people,
   companies,
   companiesByPerson,
@@ -638,6 +651,7 @@ const ContactsTable = ({
   onDelete,
 }: {
   organizationId: string;
+  hidden: ReadonlySet<string>;
   people: Person[];
   companies: Company[];
   companiesByPerson: Map<string, string[]>;
@@ -894,6 +908,12 @@ const ContactsTable = ({
     ],
   );
 
+  // Columns for built-in fields the workspace turned off are left out
+  const visibleColumns = useMemo(
+    () => columns.filter((column) => !hidden.has(column.id ?? "")),
+    [columns, hidden],
+  );
+
   if (people.length === 0) {
     return (
       <SectionCard>
@@ -966,7 +986,7 @@ const ContactsTable = ({
 
       <DataTable
         data={filteredPeople}
-        columns={columns}
+        columns={visibleColumns}
         sorting={sorting}
         onSortingChange={setSorting}
         minWidth="760px"

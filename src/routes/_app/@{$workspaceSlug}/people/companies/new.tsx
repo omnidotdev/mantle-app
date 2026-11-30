@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import useCustomFields from "@/features/customFields/useCustomFields";
 import { savableValues } from "@/features/customFields/values";
 import CompanyForm from "@/features/people/components/CompanyForm";
+import useHiddenFields from "@/features/people/useHiddenFields";
 import {
   useAllCompaniesQuery,
   useCreateCompanyMutation,
@@ -38,6 +39,7 @@ const defaultCompany: Partial<Company> = {
 const NewCompanyPage = () => {
   const { organizationId } = Route.useRouteContext();
   const { fields: customFields } = useCustomFields(organizationId, "company");
+  const { hidden } = useHiddenFields(organizationId);
   const { workspaceSlug } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -151,6 +153,7 @@ const NewCompanyPage = () => {
 
       <CompanyForm
         company={currentCompany}
+        hidden={hidden.company}
         onCompanyChange={setCurrentCompany}
         fields={customFields}
       />

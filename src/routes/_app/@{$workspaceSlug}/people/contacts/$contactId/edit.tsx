@@ -18,6 +18,7 @@ import ContactCompanies from "@/features/people/components/ContactCompanies";
 import ContactForm from "@/features/people/components/ContactForm";
 import { MobileDeleteMenu } from "@/features/people/components/RowActions";
 import { personName } from "@/features/people/types";
+import useHiddenFields from "@/features/people/useHiddenFields";
 import {
   useAllPeopleQuery,
   useDeletePersonMutation,
@@ -29,6 +30,7 @@ import type { Person } from "@/features/people/types";
 const EditContactPage = () => {
   const { organizationId } = Route.useRouteContext();
   const { fields: customFields } = useCustomFields(organizationId, "person");
+  const { hidden } = useHiddenFields(organizationId);
   const { workspaceSlug, contactId } = Route.useParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -235,6 +237,7 @@ const EditContactPage = () => {
       <div className="space-y-5">
         <ContactForm
           person={currentPerson}
+          hidden={hidden.person}
           onPersonChange={setCurrentPerson}
           fields={customFields}
         />

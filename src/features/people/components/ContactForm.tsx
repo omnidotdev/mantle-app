@@ -22,13 +22,18 @@ interface ContactFormProps {
   onPersonChange: (person: Partial<Person>) => void;
   /** The workspace's custom fields for this record type */
   fields?: CustomField[];
+  /** Built-in fields the workspace does not collect */
+  hidden?: ReadonlySet<string>;
 }
+
+const NO_HIDDEN: ReadonlySet<string> = new Set();
 
 /** Contact fields grouped into section cards. Save and cancel live in the page header */
 const ContactForm = ({
   person,
   onPersonChange,
   fields = [],
+  hidden = NO_HIDDEN,
 }: ContactFormProps) => {
   const handleChange = (
     field: keyof Person,
@@ -62,15 +67,17 @@ const ContactForm = ({
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="contact-phone">Phone</Label>
-            <PhoneInput
-              id="contact-phone"
-              value={person.phone ?? null}
-              onChange={(phone) => handleChange("phone", phone)}
-              placeholder="(555) 555-5555"
-            />
-          </div>
+          {!hidden.has("phone") && (
+            <div className="space-y-1.5">
+              <Label htmlFor="contact-phone">Phone</Label>
+              <PhoneInput
+                id="contact-phone"
+                value={person.phone ?? null}
+                onChange={(phone) => handleChange("phone", phone)}
+                placeholder="(555) 555-5555"
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 sm:self-end">
             <Label htmlFor="contact-internal">Internal team member</Label>
@@ -97,14 +104,16 @@ const ContactForm = ({
         />
       </SectionCard>
 
-      <SectionCard title="Tags">
-        <TagList
-          tags={person.tags ?? []}
-          onChange={(tags) =>
-            handleChange("tags", tags.length > 0 ? tags : null)
-          }
-        />
-      </SectionCard>
+      {!hidden.has("tags") && (
+        <SectionCard title="Tags">
+          <TagList
+            tags={person.tags ?? []}
+            onChange={(tags) =>
+              handleChange("tags", tags.length > 0 ? tags : null)
+            }
+          />
+        </SectionCard>
+      )}
 
       <CustomFieldInputs
         fields={fields}
@@ -112,18 +121,20 @@ const ContactForm = ({
         onChange={(customFields) => onPersonChange({ ...person, customFields })}
       />
 
-      <SectionCard title="Notes">
-        <Label htmlFor="contact-notes" className="sr-only">
-          Notes
-        </Label>
-        <Textarea
-          id="contact-notes"
-          value={person.notes ?? ""}
-          onChange={(e) => handleChange("notes", e.target.value || null)}
-          rows={3}
-          placeholder="Additional notes about this contact"
-        />
-      </SectionCard>
+      {!hidden.has("notes") && (
+        <SectionCard title="Notes">
+          <Label htmlFor="contact-notes" className="sr-only">
+            Notes
+          </Label>
+          <Textarea
+            id="contact-notes"
+            value={person.notes ?? ""}
+            onChange={(e) => handleChange("notes", e.target.value || null)}
+            rows={3}
+            placeholder="Additional notes about this contact"
+          />
+        </SectionCard>
+      )}
     </div>
   );
 };

@@ -497,6 +497,7 @@ export type OrganizationSettingInput = {
   country?: string | null | undefined;
   createdAt?: Date | null | undefined;
   email?: string | null | undefined;
+  hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   organizationId: string;
   phone?: string | null | undefined;
@@ -520,6 +521,7 @@ export type OrganizationSettingPatch = {
   country?: string | null | undefined;
   createdAt?: Date | null | undefined;
   email?: string | null | undefined;
+  hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
@@ -1238,6 +1240,27 @@ export type WorkspacePlanQueryVariables = Exact<{
 
 
 export type WorkspacePlanQuery = { workspacePlan: { tier: string, source: string, limits: Array<{ key: string, limit: number, used: number | null }> } | null };
+
+export type WorkspaceHiddenFieldsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type WorkspaceHiddenFieldsQuery = { organizationSettings: { nodes: Array<{ rowId: string, hiddenFields: unknown } | null> } | null };
+
+export type CreateWorkspaceHiddenFieldsMutationVariables = Exact<{
+  input: CreateOrganizationSettingInput;
+}>;
+
+
+export type CreateWorkspaceHiddenFieldsMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, hiddenFields: unknown } | null } | null };
+
+export type UpdateWorkspaceHiddenFieldsMutationVariables = Exact<{
+  input: UpdateOrganizationSettingInput;
+}>;
+
+
+export type UpdateWorkspaceHiddenFieldsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, hiddenFields: unknown } | null } | null };
 
 
 export class TypedDocumentString<TResult, TVariables>
@@ -4017,3 +4040,153 @@ useSuspenseInfiniteWorkspacePlanQuery.getKey = (variables: WorkspacePlanQueryVar
 
 
 useWorkspacePlanQuery.fetcher = (variables: WorkspacePlanQueryVariables, options?: RequestInit['headers']) => graphqlFetch<WorkspacePlanQuery, WorkspacePlanQueryVariables>(WorkspacePlanDocument, variables, options);
+
+export const WorkspaceHiddenFieldsDocument = new TypedDocumentString(`
+    query WorkspaceHiddenFields($organizationId: String!) {
+  organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
+    nodes {
+      rowId
+      hiddenFields
+    }
+  }
+}
+    `);
+
+export const useWorkspaceHiddenFieldsQuery = <
+      TData = WorkspaceHiddenFieldsQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceHiddenFieldsQueryVariables,
+      options?: Omit<UseQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<WorkspaceHiddenFieldsQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceHiddenFields', variables],
+    queryFn: graphqlFetch<WorkspaceHiddenFieldsQuery, WorkspaceHiddenFieldsQueryVariables>(WorkspaceHiddenFieldsDocument, variables),
+    ...options
+  }
+    )};
+
+useWorkspaceHiddenFieldsQuery.getKey = (variables: WorkspaceHiddenFieldsQueryVariables) => ['WorkspaceHiddenFields', variables];
+
+export const useSuspenseWorkspaceHiddenFieldsQuery = <
+      TData = WorkspaceHiddenFieldsQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceHiddenFieldsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<WorkspaceHiddenFieldsQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceHiddenFields', variables],
+    queryFn: graphqlFetch<WorkspaceHiddenFieldsQuery, WorkspaceHiddenFieldsQueryVariables>(WorkspaceHiddenFieldsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseWorkspaceHiddenFieldsQuery.getKey = (variables: WorkspaceHiddenFieldsQueryVariables) => ['WorkspaceHiddenFields', variables];
+
+export const useInfiniteWorkspaceHiddenFieldsQuery = <
+      TData = InfiniteData<WorkspaceHiddenFieldsQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceHiddenFieldsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<WorkspaceHiddenFieldsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceHiddenFields.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceHiddenFieldsQuery, WorkspaceHiddenFieldsQueryVariables>(WorkspaceHiddenFieldsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteWorkspaceHiddenFieldsQuery.getKey = (variables: WorkspaceHiddenFieldsQueryVariables) => ['WorkspaceHiddenFields.infinite', variables];
+
+export const useSuspenseInfiniteWorkspaceHiddenFieldsQuery = <
+      TData = InfiniteData<WorkspaceHiddenFieldsQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceHiddenFieldsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<WorkspaceHiddenFieldsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<WorkspaceHiddenFieldsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceHiddenFields.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceHiddenFieldsQuery, WorkspaceHiddenFieldsQueryVariables>(WorkspaceHiddenFieldsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteWorkspaceHiddenFieldsQuery.getKey = (variables: WorkspaceHiddenFieldsQueryVariables) => ['WorkspaceHiddenFields.infinite', variables];
+
+
+useWorkspaceHiddenFieldsQuery.fetcher = (variables: WorkspaceHiddenFieldsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<WorkspaceHiddenFieldsQuery, WorkspaceHiddenFieldsQueryVariables>(WorkspaceHiddenFieldsDocument, variables, options);
+
+export const CreateWorkspaceHiddenFieldsDocument = new TypedDocumentString(`
+    mutation CreateWorkspaceHiddenFields($input: CreateOrganizationSettingInput!) {
+  createOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      hiddenFields
+    }
+  }
+}
+    `);
+
+export const useCreateWorkspaceHiddenFieldsMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreateWorkspaceHiddenFieldsMutation, TError, CreateWorkspaceHiddenFieldsMutationVariables, TContext>) => {
+    
+    return useMutation<CreateWorkspaceHiddenFieldsMutation, TError, CreateWorkspaceHiddenFieldsMutationVariables, TContext>(
+      {
+    mutationKey: ['CreateWorkspaceHiddenFields'],
+    mutationFn: (variables?: CreateWorkspaceHiddenFieldsMutationVariables) => graphqlFetch<CreateWorkspaceHiddenFieldsMutation, CreateWorkspaceHiddenFieldsMutationVariables>(CreateWorkspaceHiddenFieldsDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreateWorkspaceHiddenFieldsMutation.getKey = () => ['CreateWorkspaceHiddenFields'];
+
+
+useCreateWorkspaceHiddenFieldsMutation.fetcher = (variables: CreateWorkspaceHiddenFieldsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateWorkspaceHiddenFieldsMutation, CreateWorkspaceHiddenFieldsMutationVariables>(CreateWorkspaceHiddenFieldsDocument, variables, options);
+
+export const UpdateWorkspaceHiddenFieldsDocument = new TypedDocumentString(`
+    mutation UpdateWorkspaceHiddenFields($input: UpdateOrganizationSettingInput!) {
+  updateOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      hiddenFields
+    }
+  }
+}
+    `);
+
+export const useUpdateWorkspaceHiddenFieldsMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateWorkspaceHiddenFieldsMutation, TError, UpdateWorkspaceHiddenFieldsMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateWorkspaceHiddenFieldsMutation, TError, UpdateWorkspaceHiddenFieldsMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateWorkspaceHiddenFields'],
+    mutationFn: (variables?: UpdateWorkspaceHiddenFieldsMutationVariables) => graphqlFetch<UpdateWorkspaceHiddenFieldsMutation, UpdateWorkspaceHiddenFieldsMutationVariables>(UpdateWorkspaceHiddenFieldsDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdateWorkspaceHiddenFieldsMutation.getKey = () => ['UpdateWorkspaceHiddenFields'];
+
+
+useUpdateWorkspaceHiddenFieldsMutation.fetcher = (variables: UpdateWorkspaceHiddenFieldsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateWorkspaceHiddenFieldsMutation, UpdateWorkspaceHiddenFieldsMutationVariables>(UpdateWorkspaceHiddenFieldsDocument, variables, options);
