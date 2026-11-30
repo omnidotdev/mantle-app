@@ -497,6 +497,7 @@ export type OrganizationSettingInput = {
   country?: string | null | undefined;
   createdAt?: Date | null | undefined;
   email?: string | null | undefined;
+  hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   organizationId: string;
   phone?: string | null | undefined;
@@ -520,6 +521,7 @@ export type OrganizationSettingPatch = {
   country?: string | null | undefined;
   createdAt?: Date | null | undefined;
   email?: string | null | undefined;
+  hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
@@ -1238,6 +1240,27 @@ export type WorkspacePlanQueryVariables = Exact<{
 
 
 export type WorkspacePlanQuery = { workspacePlan: { tier: string, source: string, limits: Array<{ key: string, limit: number, used: number | null }> } | null };
+
+export type WorkspaceHiddenFieldsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type WorkspaceHiddenFieldsQuery = { organizationSettings: { nodes: Array<{ rowId: string, hiddenFields: unknown } | null> } | null };
+
+export type CreateWorkspaceHiddenFieldsMutationVariables = Exact<{
+  input: CreateOrganizationSettingInput;
+}>;
+
+
+export type CreateWorkspaceHiddenFieldsMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, hiddenFields: unknown } | null } | null };
+
+export type UpdateWorkspaceHiddenFieldsMutationVariables = Exact<{
+  input: UpdateOrganizationSettingInput;
+}>;
+
+
+export type UpdateWorkspaceHiddenFieldsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, hiddenFields: unknown } | null } | null };
 
 export const WorkspaceProfileFieldsFragmentDoc = gql`
     fragment WorkspaceProfileFields on OrganizationSetting {
@@ -1968,6 +1991,36 @@ export const WorkspacePlanDocument = gql`
   }
 }
     `;
+export const WorkspaceHiddenFieldsDocument = gql`
+    query WorkspaceHiddenFields($organizationId: String!) {
+  organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
+    nodes {
+      rowId
+      hiddenFields
+    }
+  }
+}
+    `;
+export const CreateWorkspaceHiddenFieldsDocument = gql`
+    mutation CreateWorkspaceHiddenFields($input: CreateOrganizationSettingInput!) {
+  createOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      hiddenFields
+    }
+  }
+}
+    `;
+export const UpdateWorkspaceHiddenFieldsDocument = gql`
+    mutation UpdateWorkspaceHiddenFields($input: UpdateOrganizationSettingInput!) {
+  updateOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      hiddenFields
+    }
+  }
+}
+    `;
 
 export type SdkFunctionWrapper = <T>(action: (requestHeaders?:Record<string, string>) => Promise<T>, operationName: string, operationType?: string, variables?: any) => Promise<T>;
 
@@ -2137,6 +2190,15 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     WorkspacePlan(variables: WorkspacePlanQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspacePlanQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<WorkspacePlanQuery>({ document: WorkspacePlanDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspacePlan', 'query', variables);
+    },
+    WorkspaceHiddenFields(variables: WorkspaceHiddenFieldsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceHiddenFieldsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceHiddenFieldsQuery>({ document: WorkspaceHiddenFieldsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceHiddenFields', 'query', variables);
+    },
+    CreateWorkspaceHiddenFields(variables: CreateWorkspaceHiddenFieldsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreateWorkspaceHiddenFieldsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreateWorkspaceHiddenFieldsMutation>({ document: CreateWorkspaceHiddenFieldsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreateWorkspaceHiddenFields', 'mutation', variables);
+    },
+    UpdateWorkspaceHiddenFields(variables: UpdateWorkspaceHiddenFieldsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateWorkspaceHiddenFieldsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdateWorkspaceHiddenFieldsMutation>({ document: UpdateWorkspaceHiddenFieldsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateWorkspaceHiddenFields', 'mutation', variables);
     }
   };
 }

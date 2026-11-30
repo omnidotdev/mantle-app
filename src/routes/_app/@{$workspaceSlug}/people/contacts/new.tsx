@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import useCustomFields from "@/features/customFields/useCustomFields";
 import { savableValues } from "@/features/customFields/values";
 import ContactForm from "@/features/people/components/ContactForm";
+import useHiddenFields from "@/features/people/useHiddenFields";
 import {
   useAllPeopleQuery,
   useCreatePersonMutation,
@@ -35,6 +36,7 @@ const defaultPerson: Partial<Person> = {
 const NewContactPage = () => {
   const { organizationId } = Route.useRouteContext();
   const { fields: customFields } = useCustomFields(organizationId, "person");
+  const { hidden } = useHiddenFields(organizationId);
   const { workspaceSlug } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -144,6 +146,7 @@ const NewContactPage = () => {
 
       <ContactForm
         person={currentPerson}
+        hidden={hidden.person}
         onPersonChange={setCurrentPerson}
         fields={customFields}
       />

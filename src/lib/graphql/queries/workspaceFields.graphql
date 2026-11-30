@@ -1,0 +1,29 @@
+query WorkspaceHiddenFields($organizationId: String!) {
+  organizationSettings(
+    condition: { organizationId: $organizationId }
+    first: 1
+  ) {
+    nodes {
+      rowId
+      hiddenFields
+    }
+  }
+}
+
+mutation CreateWorkspaceHiddenFields($input: CreateOrganizationSettingInput!) {
+  createOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      hiddenFields
+    }
+  }
+}
+
+mutation UpdateWorkspaceHiddenFields($input: UpdateOrganizationSettingInput!) {
+  updateOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      hiddenFields
+    }
+  }
+}

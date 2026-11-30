@@ -13,6 +13,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { PhoneInput } from "@/components/ui/phone-input";
 import CustomFieldSettings from "@/features/customFields/components/CustomFieldSettings";
 import { isDemoHref } from "@/features/demo/config";
+import BuiltInFieldSettings from "@/features/people/components/BuiltInFieldSettings";
 import DocumentNumberingSettings from "@/features/settings/components/DocumentNumberingSettings";
 import WorkspacePlanCard from "@/features/settings/components/WorkspacePlanCard";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
@@ -406,6 +407,11 @@ const SettingsPage = () => {
           workspaceSlug={workspaceSlug}
           canManage={canEdit}
           loginHint={loginHint}
+        />
+
+        <BuiltInFieldSettings
+          organizationId={organizationId}
+          canManage={canEdit}
         />
 
         <CustomFieldSettings
