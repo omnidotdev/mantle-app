@@ -43,15 +43,33 @@ export const OptionChips = ({
   );
 };
 
-/** One sortable column per list field */
+/** One sortable column per list field, filterable from its header when `filters` is given */
 export const customFieldColumns = <T extends RowData>(
   fields: CustomField[],
   valuesOf: (row: T) => CustomFieldValues,
+  filters?: {
+    value: Record<string, string>;
+    onChange: (filters: Record<string, string>) => void;
+  },
 ): DataTableColumnDef<T>[] =>
   listFields(fields).map((field) => ({
     id: `field-${field.id}`,
     accessorFn: (row: T) => formatValue(field, valuesOf(row)[field.id]),
     header: field.label,
+    meta: filters
+      ? {
+          filter: {
+            label: field.label,
+            options: field.options.map((o) => ({
+              value: o.id,
+              label: o.label,
+            })),
+            value: filters.value[field.id] ?? "",
+            onChange: (optionId: string) =>
+              filters.onChange({ ...filters.value, [field.id]: optionId }),
+          },
+        }
+      : undefined,
     cell: ({ row }) => (
       <OptionChips field={field} value={valuesOf(row.original)[field.id]} />
     ),

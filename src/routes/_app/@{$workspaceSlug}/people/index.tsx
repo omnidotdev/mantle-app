@@ -48,6 +48,7 @@ import {
   useAllPeopleQuery,
   useDeleteCompanyMutation,
   useDeletePersonMutation,
+  useWorkspaceCompanyMembersQuery,
 } from "@/generated/graphql";
 import { useUrlSort } from "@/lib/hooks/util/useUrlSort";
 import { useWorkspaceSlug } from "@/lib/hooks/util/useWorkspaceSlug";
@@ -62,6 +63,9 @@ const COMPANIES_DEFAULT_SORTING: SortingState = [{ id: "name", desc: false }];
 const CONTACTS_DEFAULT_SORTING: SortingState = [
   { id: "lastName", desc: false },
 ];
+
+/** Tag chips shown in a contact row before the rest collapse into "+N" */
+const MAX_ROW_TAGS = 3;
 
 /** Rows per page in the companies and contacts lists */
 const PAGE_SIZE = 50;
@@ -138,6 +142,22 @@ const PeoplePage = () => {
       }),
     [companiesData],
   );
+
+  // Which companies each contact belongs to, for the contacts list's company column
+  const { data: membersData } = useWorkspaceCompanyMembersQuery(
+    { organizationId: organizationId ?? "" },
+    { enabled: !!organizationId && activeTab === "contacts" },
+  );
+  const companiesByPerson = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const node of membersData?.companyMembers?.nodes ?? []) {
+      if (!node) continue;
+      const list = map.get(node.personId) ?? [];
+      list.push(node.companyId);
+      map.set(node.personId, list);
+    }
+    return map;
+  }, [membersData]);
 
   const people = useMemo(
     () =>
@@ -309,6 +329,14 @@ const PeoplePage = () => {
         <ContactsTable
           organizationId={organizationId}
           people={people}
+          companies={companies}
+          companiesByPerson={companiesByPerson}
+          onColumnFilterChange={(key, value) =>
+            navigate({
+              search: (prev) => ({ ...prev, [key]: value }),
+              replace: true,
+            })
+          }
           fields={personFields}
           fieldFilters={fieldFilters}
           onFieldFiltersChange={setFieldFilters}
@@ -471,7 +499,10 @@ const CompaniesTable = ({
           <PhoneDisplay value={getValue<string | null>()} />
         ),
       },
-      ...customFieldColumns<Company>(fields, (row) => row.customFields),
+      ...customFieldColumns<Company>(fields, (row) => row.customFields, {
+        value: fieldFilters,
+        onChange: onFieldFiltersChange,
+      }),
       {
         id: "actions",
         header: () => <span className="sr-only">Actions</span>,
@@ -488,7 +519,7 @@ const CompaniesTable = ({
         ),
       },
     ],
-    [onDelete, openCompany, fields],
+    [onDelete, openCompany, fields, fieldFilters, onFieldFiltersChange],
   );
 
   if (companies.length === 0) {
@@ -592,6 +623,9 @@ type ContactTypeFilter = "all" | "internal" | "external";
 const ContactsTable = ({
   organizationId,
   people,
+  companies,
+  companiesByPerson,
+  onColumnFilterChange,
   fields,
   fieldFilters,
   onFieldFiltersChange,
@@ -605,6 +639,9 @@ const ContactsTable = ({
 }: {
   organizationId: string;
   people: Person[];
+  companies: Company[];
+  companiesByPerson: Map<string, string[]>;
+  onColumnFilterChange: (key: "company" | "tag", value: string) => void;
   fields: CustomField[];
   fieldFilters: Record<string, string>;
   onFieldFiltersChange: (filters: Record<string, string>) => void;
@@ -645,10 +682,51 @@ const ContactsTable = ({
       return (
         matchesSearch &&
         matchesType &&
+        (!search.company ||
+          (companiesByPerson.get(p.id) ?? []).includes(search.company)) &&
+        (!search.tag || (p.tags ?? []).includes(search.tag)) &&
         matchesFilters(p.customFields, fieldFilters)
       );
     });
-  }, [people, searchTerm, typeFilter, fieldFilters]);
+  }, [
+    people,
+    searchTerm,
+    typeFilter,
+    fieldFilters,
+    search.company,
+    search.tag,
+    companiesByPerson,
+  ]);
+
+  const companyName = useMemo(
+    () => new Map(companies.map((c) => [c.id, c.name])),
+    [companies],
+  );
+
+  /** The column filters' choices, each with how many contacts it matches */
+  const companyOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const ids of companiesByPerson.values()) {
+      for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return [...counts]
+      .flatMap(([id, count]) => {
+        const label = companyName.get(id);
+        return label ? [{ value: id, label, count }] : [];
+      })
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [companiesByPerson, companyName]);
+
+  const tagOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of people) {
+      for (const tag of p.tags ?? [])
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    }
+    return [...counts]
+      .map(([tag, count]) => ({ value: tag, label: tag, count }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [people]);
 
   const internalCount = useMemo(
     () => people.filter((p) => p.internal).length,
@@ -675,6 +753,41 @@ const ContactsTable = ({
         cell: ({ row }) => (
           <span className="font-medium">{fullName(row.original)}</span>
         ),
+      },
+      {
+        id: "company",
+        accessorFn: (row) =>
+          companyName.get(companiesByPerson.get(row.id)?.[0] ?? "") ?? "",
+        header: "Company",
+        meta: {
+          filter: {
+            label: "Company",
+            options: companyOptions,
+            value: search.company,
+            onChange: (value) => onColumnFilterChange("company", value),
+          },
+        },
+        cell: ({ row }) => {
+          const names = (companiesByPerson.get(row.original.id) ?? []).flatMap(
+            (id) => {
+              const name = companyName.get(id);
+              return name ? [name] : [];
+            },
+          );
+          const [first, ...rest] = names;
+          if (!first) return <EmptyValue />;
+          return (
+            <span title={names.join(", ")}>
+              {first}
+              {rest.length > 0 && (
+                <span className="tabular text-muted-foreground">
+                  {" "}
+                  +{rest.length}
+                </span>
+              )}
+            </span>
+          );
+        },
       },
       {
         id: "email",
@@ -715,18 +828,36 @@ const ContactsTable = ({
         accessorFn: (row) => row.tags?.join(", ") ?? "",
         header: "Tags",
         enableSorting: false,
-        cell: ({ row }) =>
-          row.original.tags?.length ? (
-            <div className="flex flex-wrap gap-1">
-              {row.original.tags.map((tag) => (
+        meta: {
+          filter: {
+            label: "Tag",
+            options: tagOptions,
+            value: search.tag,
+            onChange: (value) => onColumnFilterChange("tag", value),
+          },
+        },
+        cell: ({ row }) => {
+          const tags = row.original.tags ?? [];
+          if (tags.length === 0) return <EmptyValue>No tags</EmptyValue>;
+          // A few chips keep rows one line tall; the rest show on hover
+          return (
+            <div className="flex items-center gap-1" title={tags.join(", ")}>
+              {tags.slice(0, MAX_ROW_TAGS).map((tag) => (
                 <TagChip key={tag} tag={tag} />
               ))}
+              {tags.length > MAX_ROW_TAGS && (
+                <span className="tabular text-xs text-muted-foreground">
+                  +{tags.length - MAX_ROW_TAGS}
+                </span>
+              )}
             </div>
-          ) : (
-            <EmptyValue>No tags</EmptyValue>
-          ),
+          );
+        },
       },
-      ...customFieldColumns<Person>(fields, (row) => row.customFields),
+      ...customFieldColumns<Person>(fields, (row) => row.customFields, {
+        value: fieldFilters,
+        onChange: onFieldFiltersChange,
+      }),
       {
         id: "actions",
         header: () => <span className="sr-only">Actions</span>,
@@ -747,7 +878,20 @@ const ContactsTable = ({
         },
       },
     ],
-    [onDelete, openContact, fields],
+    [
+      onDelete,
+      openContact,
+      fields,
+      fieldFilters,
+      onFieldFiltersChange,
+      companyName,
+      companiesByPerson,
+      companyOptions,
+      tagOptions,
+      search.company,
+      search.tag,
+      onColumnFilterChange,
+    ],
   );
 
   if (people.length === 0) {
@@ -865,6 +1009,8 @@ const ContactsTable = ({
                   onSearchChange("");
                   onTypeFilterChange("all");
                   onFieldFiltersChange({});
+                  onColumnFilterChange("company", "");
+                  onColumnFilterChange("tag", "");
                 }}
               >
                 Clear filters
