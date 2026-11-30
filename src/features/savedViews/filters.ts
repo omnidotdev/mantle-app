@@ -8,6 +8,8 @@ const VIEW_FILTER_KEYS = [
   "search",
   "type",
   "fields",
+  "company",
+  "tag",
   "sortBy",
   "sortDir",
 ] as const;
@@ -48,6 +50,8 @@ export const viewSearch = (filters: ViewFilters) => ({
   search: filters.search ?? "",
   type: (filters.type ?? "all") as "all" | "internal" | "external",
   fields: filters.fields ?? "",
+  company: filters.company ?? "",
+  tag: filters.tag ?? "",
   sortBy: filters.sortBy,
   sortDir:
     filters.sortDir === "asc" || filters.sortDir === "desc"
