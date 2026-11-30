@@ -17,12 +17,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { PhoneDisplay } from "@/components/ui/phone-display";
-import { SearchInput } from "@/components/ui/search-input";
+import { DebouncedSearchInput } from "@/components/ui/search-input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   CustomFieldFilters,
   customFieldColumns,
-  listFields,
+  filterFields,
 } from "@/features/customFields/components/CustomFieldTable";
 import useCustomFields from "@/features/customFields/useCustomFields";
 import {
@@ -61,6 +61,9 @@ const CONTACTS_DEFAULT_SORTING: SortingState = [
   { id: "lastName", desc: false },
 ];
 
+/** Rows per page in the companies and contacts lists */
+const PAGE_SIZE = 50;
+
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
@@ -97,6 +100,7 @@ const PeoplePage = () => {
   const setFieldFilters = (filters: Record<string, string>) =>
     navigate({
       search: (prev) => ({ ...prev, fields: serializeFieldFilters(filters) }),
+      replace: true,
     });
 
   const { data: peopleData, isLoading: peopleLoading } = useAllPeopleQuery(
@@ -204,8 +208,9 @@ const PeoplePage = () => {
 
   const isNetwork = activeTab === "network";
 
+  // Filtering rewrites the URL in place, so it does not fill the history
   const setSearchTerm = (value: string) =>
-    navigate({ search: (prev) => ({ ...prev, search: value }) });
+    navigate({ search: (prev) => ({ ...prev, search: value }), replace: true });
 
   return (
     <PageContainer>
@@ -308,7 +313,10 @@ const PeoplePage = () => {
           typeFilter={typeFilter}
           onSearchChange={setSearchTerm}
           onTypeFilterChange={(value) =>
-            navigate({ search: (prev) => ({ ...prev, type: value }) })
+            navigate({
+              search: (prev) => ({ ...prev, type: value }),
+              replace: true,
+            })
           }
           onDelete={(person) =>
             setDeleteConfirm({
@@ -490,7 +498,7 @@ const CompaniesTable = ({
   return (
     <SectionCard flush>
       <ListToolbar>
-        {listFields(fields).length > 0 && (
+        {filterFields(fields).length > 0 && (
           <div className="flex flex-col gap-2 sm:flex-row">
             <CustomFieldFilters
               fields={fields}
@@ -499,10 +507,10 @@ const CompaniesTable = ({
             />
           </div>
         )}
-        <SearchInput
+        <DebouncedSearchInput
           label="Search companies"
           value={searchTerm}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onValueChange={onSearchChange}
         />
       </ListToolbar>
 
@@ -512,6 +520,7 @@ const CompaniesTable = ({
         sorting={sorting}
         onSortingChange={setSorting}
         minWidth="640px"
+        pageSize={PAGE_SIZE}
         onRowClick={openCompany}
         rowLabel={(company) => `Open company ${company.name}`}
         renderMobileRow={(company) => (
@@ -581,14 +590,16 @@ const ContactsTable = ({
   });
 
   const filteredPeople = useMemo(() => {
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
 
     return people.filter((p) => {
       const matchesSearch =
         !term ||
         fullName(p).toLowerCase().includes(term) ||
         p.emails.some((e) => e.toLowerCase().includes(term)) ||
-        (p.phone ?? "").toLowerCase().includes(term);
+        (p.phone ?? "").toLowerCase().includes(term) ||
+        (p.tags ?? []).some((t) => t.toLowerCase().includes(term)) ||
+        (p.notes ?? "").toLowerCase().includes(term);
 
       const matchesType =
         typeFilter === "all" ||
@@ -750,10 +761,10 @@ const ContactsTable = ({
             onChange={onFieldFiltersChange}
           />
         </div>
-        <SearchInput
+        <DebouncedSearchInput
           label="Search contacts"
           value={searchTerm}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onValueChange={onSearchChange}
         />
       </ListToolbar>
 
@@ -763,6 +774,7 @@ const ContactsTable = ({
         sorting={sorting}
         onSortingChange={setSorting}
         minWidth="760px"
+        pageSize={PAGE_SIZE}
         onRowClick={openContact}
         rowLabel={(person) => `Open contact ${fullName(person)}`}
         renderMobileRow={(person) => (
