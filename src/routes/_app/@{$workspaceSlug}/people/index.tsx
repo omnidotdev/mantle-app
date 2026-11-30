@@ -41,6 +41,8 @@ import {
 import TagChip from "@/features/people/components/TagChip";
 import { peopleListSearchSchema } from "@/features/people/searchParams";
 import { personName } from "@/features/people/types";
+import SavedViewBar from "@/features/savedViews/components/SavedViewBar";
+import { pickFilters, viewSearch } from "@/features/savedViews/filters";
 import {
   useAllCompaniesQuery,
   useAllPeopleQuery,
@@ -265,6 +267,7 @@ const PeoplePage = () => {
             search: (prev) => ({
               ...prev,
               tab,
+              view: "",
               search: "",
               fields: "",
               sortBy: undefined,
@@ -282,6 +285,7 @@ const PeoplePage = () => {
 
       {activeTab === "companies" && (
         <CompaniesTable
+          organizationId={organizationId}
           companies={companies}
           fields={companyFields}
           fieldFilters={fieldFilters}
@@ -303,6 +307,7 @@ const PeoplePage = () => {
 
       {activeTab === "contacts" && (
         <ContactsTable
+          organizationId={organizationId}
           people={people}
           fields={personFields}
           fieldFilters={fieldFilters}
@@ -379,6 +384,7 @@ type PeopleSearch = ReturnType<typeof Route.useSearch>;
 type PeopleNavigate = ReturnType<typeof Route.useNavigate>;
 
 const CompaniesTable = ({
+  organizationId,
   companies,
   fields,
   fieldFilters,
@@ -389,6 +395,7 @@ const CompaniesTable = ({
   onSearchChange,
   onDelete,
 }: {
+  organizationId: string;
   companies: Company[];
   fields: CustomField[];
   fieldFilters: Record<string, string>;
@@ -508,6 +515,22 @@ const CompaniesTable = ({
 
   return (
     <SectionCard flush>
+      <SavedViewBar
+        organizationId={organizationId}
+        entity="company"
+        noun="companies"
+        filters={pickFilters(search)}
+        activeViewId={search.view}
+        onOpen={(view) =>
+          routeNavigate({
+            search: (prev) => ({
+              ...prev,
+              ...viewSearch(view?.filters ?? {}),
+              view: view?.id ?? "",
+            }),
+          })
+        }
+      />
       <ListToolbar>
         {filterFields(fields).length > 0 && (
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -567,6 +590,7 @@ const CompaniesTable = ({
 type ContactTypeFilter = "all" | "internal" | "external";
 
 const ContactsTable = ({
+  organizationId,
   people,
   fields,
   fieldFilters,
@@ -579,6 +603,7 @@ const ContactsTable = ({
   onTypeFilterChange,
   onDelete,
 }: {
+  organizationId: string;
   people: Person[];
   fields: CustomField[];
   fieldFilters: Record<string, string>;
@@ -749,6 +774,22 @@ const ContactsTable = ({
 
   return (
     <SectionCard flush>
+      <SavedViewBar
+        organizationId={organizationId}
+        entity="person"
+        noun="contacts"
+        filters={pickFilters(search)}
+        activeViewId={search.view}
+        onOpen={(view) =>
+          routeNavigate({
+            search: (prev) => ({
+              ...prev,
+              ...viewSearch(view?.filters ?? {}),
+              view: view?.id ?? "",
+            }),
+          })
+        }
+      />
       <ListToolbar>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
           <SegmentedControl<ContactTypeFilter>

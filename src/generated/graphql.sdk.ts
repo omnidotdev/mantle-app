@@ -220,6 +220,17 @@ export type CreateQuoteLineItemInput = {
   quoteLineItem: QuoteLineItemInput;
 };
 
+/** All input for the create `SavedView` mutation. */
+export type CreateSavedViewInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `SavedView` to be created by this mutation. */
+  savedView: SavedViewInput;
+};
+
 /** An input for mutations affecting `CustomField` */
 export type CustomFieldInput = {
   createdAt?: Date | null | undefined;
@@ -345,6 +356,16 @@ export type DeleteQuoteInput = {
 
 /** All input for the `deleteQuoteLineItem` mutation. */
 export type DeleteQuoteLineItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deleteSavedView` mutation. */
+export type DeleteSavedViewInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
@@ -695,6 +716,29 @@ export type QuotePatch = {
   validUntil?: Date | null | undefined;
 };
 
+/** An input for mutations affecting `SavedView` */
+export type SavedViewInput = {
+  createdAt?: Date | null | undefined;
+  entity: string;
+  filters?: unknown;
+  name: string;
+  organizationId: string;
+  position?: number | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `SavedView`. Fields that are set will be updated. */
+export type SavedViewPatch = {
+  createdAt?: Date | null | undefined;
+  entity?: string | null | undefined;
+  filters?: unknown;
+  name?: string | null | undefined;
+  position?: number | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
 /** All input for the `updateCompany` mutation. */
 export type UpdateCompanyInput = {
   /**
@@ -800,6 +844,18 @@ export type UpdateQuoteInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `Quote` being updated. */
   patch: QuotePatch;
+  rowId: string;
+};
+
+/** All input for the `updateSavedView` mutation. */
+export type UpdateSavedViewInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `SavedView` being updated. */
+  patch: SavedViewPatch;
   rowId: string;
 };
 
@@ -1124,6 +1180,34 @@ export type ConvertQuoteToInvoiceMutationVariables = Exact<{
 
 
 export type ConvertQuoteToInvoiceMutation = { convertQuoteToInvoice: { invoiceId: string, invoiceNumber: string, skippedLineItems: Array<{ rowId: string, description: string, pricingType: string }> } | null };
+
+export type SavedViewsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type SavedViewsQuery = { savedViews: { nodes: Array<{ rowId: string, entity: string, name: string, filters: unknown, position: number } | null> } | null };
+
+export type CreateSavedViewMutationVariables = Exact<{
+  input: CreateSavedViewInput;
+}>;
+
+
+export type CreateSavedViewMutation = { createSavedView: { savedView: { rowId: string } | null } | null };
+
+export type UpdateSavedViewMutationVariables = Exact<{
+  input: UpdateSavedViewInput;
+}>;
+
+
+export type UpdateSavedViewMutation = { updateSavedView: { savedView: { rowId: string } | null } | null };
+
+export type DeleteSavedViewMutationVariables = Exact<{
+  input: DeleteSavedViewInput;
+}>;
+
+
+export type DeleteSavedViewMutation = { deleteSavedView: { deletedSavedViewId: string | null } | null };
 
 export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
 
@@ -1806,6 +1890,44 @@ export const ConvertQuoteToInvoiceDocument = gql`
   }
 }
     `;
+export const SavedViewsDocument = gql`
+    query SavedViews($organizationId: String!) {
+  savedViews(condition: { organizationId: $organizationId }) {
+    nodes {
+      rowId
+      entity
+      name
+      filters
+      position
+    }
+  }
+}
+    `;
+export const CreateSavedViewDocument = gql`
+    mutation CreateSavedView($input: CreateSavedViewInput!) {
+  createSavedView(input: $input) {
+    savedView {
+      rowId
+    }
+  }
+}
+    `;
+export const UpdateSavedViewDocument = gql`
+    mutation UpdateSavedView($input: UpdateSavedViewInput!) {
+  updateSavedView(input: $input) {
+    savedView {
+      rowId
+    }
+  }
+}
+    `;
+export const DeleteSavedViewDocument = gql`
+    mutation DeleteSavedView($input: DeleteSavedViewInput!) {
+  deleteSavedView(input: $input) {
+    deletedSavedViewId
+  }
+}
+    `;
 export const WorkspaceProfileDocument = gql`
     query WorkspaceProfile($organizationId: String!) {
   organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
@@ -1991,6 +2113,18 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     ConvertQuoteToInvoice(variables: ConvertQuoteToInvoiceMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ConvertQuoteToInvoiceMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<ConvertQuoteToInvoiceMutation>({ document: ConvertQuoteToInvoiceDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ConvertQuoteToInvoice', 'mutation', variables);
+    },
+    SavedViews(variables: SavedViewsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<SavedViewsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<SavedViewsQuery>({ document: SavedViewsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'SavedViews', 'query', variables);
+    },
+    CreateSavedView(variables: CreateSavedViewMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreateSavedViewMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreateSavedViewMutation>({ document: CreateSavedViewDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreateSavedView', 'mutation', variables);
+    },
+    UpdateSavedView(variables: UpdateSavedViewMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateSavedViewMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdateSavedViewMutation>({ document: UpdateSavedViewDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateSavedView', 'mutation', variables);
+    },
+    DeleteSavedView(variables: DeleteSavedViewMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeleteSavedViewMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DeleteSavedViewMutation>({ document: DeleteSavedViewDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeleteSavedView', 'mutation', variables);
     },
     WorkspaceProfile(variables: WorkspaceProfileQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceProfileQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceProfileQuery>({ document: WorkspaceProfileDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceProfile', 'query', variables);
