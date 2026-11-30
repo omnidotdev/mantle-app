@@ -2,6 +2,11 @@
  * Application configuration.
  */
 const app = {
+  /**
+   * Product id in the omni-api catalog SSOT (`catalog/products.ts` `id`).
+   * `bun brand:sync` pulls this product's logo kit into `public/brand`
+   */
+  productId: "mantle",
   /** App name */
   name: "Mantle",
   /** Product symbol (mirrors the Omni product catalog SSOT) */
