@@ -1,4 +1,5 @@
 import { useSessionRefresh } from "@omnidotdev/providers/react";
+import { AppUpdateNotice } from "@omnidotdev/thornberry/app-update";
 import {
   HeadContent,
   Outlet,
@@ -162,6 +163,11 @@ function RootDocument({
       <body className="min-h-screen bg-background text-foreground">
         {children}
         <Scripts />
+        {/* Pick up a new deploy in a tab left open across it */}
+        <AppUpdateNotice
+          product="Mantle"
+          build={import.meta.env.VITE_BUILD_ID}
+        />
       </body>
     </html>
   );
