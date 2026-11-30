@@ -12,6 +12,7 @@ import {
 import EmptyState from "@/components/core/EmptyState";
 import LoadingState from "@/components/core/LoadingState";
 import { TONE_CSS_VARS, getPeopleTone } from "@/features/people/tagPalette";
+import { personName } from "@/features/people/types";
 import { useTheme } from "@/providers/ThemeProvider";
 
 import type { TagTone } from "@/features/people/tagPalette";
@@ -92,7 +93,7 @@ const NetworkGraph = ({ people }: NetworkGraphProps) => {
   const graphData = useMemo(() => {
     const nodes = people.map((p) => ({
       id: p.id,
-      name: `${p.firstName} ${p.lastName}`,
+      name: personName(p),
       tone: getPeopleTone(p.tags),
     }));
 

@@ -20,6 +20,7 @@ import {
   paidInFullDate,
   sumPayments,
 } from "@/features/invoices/types/invoice";
+import { personName } from "@/features/people/types";
 import DocumentBannerLogo from "@/features/settings/components/DocumentBannerLogo";
 import { resolveDocumentLogo } from "@/features/settings/documentBranding";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
@@ -195,9 +196,7 @@ const InvoicePreview = ({
               ) : company ? (
                 <>
                   {contact && (
-                    <p className="text-base-900">
-                      {contact.firstName} {contact.lastName}
-                    </p>
+                    <p className="text-base-900">{personName(contact)}</p>
                   )}
                   <p className="text-base-900">{company.name}</p>
                   {company.email && (

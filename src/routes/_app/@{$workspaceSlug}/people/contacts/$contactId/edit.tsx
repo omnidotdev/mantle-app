@@ -17,6 +17,7 @@ import { savableValues, toValues } from "@/features/customFields/values";
 import ContactCompanies from "@/features/people/components/ContactCompanies";
 import ContactForm from "@/features/people/components/ContactForm";
 import { MobileDeleteMenu } from "@/features/people/components/RowActions";
+import { personName } from "@/features/people/types";
 import {
   useAllPeopleQuery,
   useDeletePersonMutation,
@@ -148,9 +149,7 @@ const EditContactPage = () => {
     }
   };
 
-  const canSave =
-    !!(currentPerson.firstName?.trim() && currentPerson.lastName?.trim()) &&
-    !saving;
+  const canSave = !!currentPerson.firstName?.trim() && !saving;
 
   const headerActions = (
     <div className="hidden md:flex md:flex-wrap md:gap-2">
@@ -229,7 +228,7 @@ const EditContactPage = () => {
     <PageContainer width="narrow">
       <PageHeader
         back={backLink}
-        title={`Edit ${person.firstName} ${person.lastName}`}
+        title={`Edit ${personName(person)}`}
         actions={headerActions}
       />
 
@@ -263,7 +262,7 @@ const EditContactPage = () => {
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Delete contact "${`${person.firstName} ${person.lastName}`}"?`}
+        title={`Delete contact "${personName(person)}"?`}
         description="This permanently deletes the contact. This action cannot be undone."
         confirmLabel="Delete contact"
         closeOnConfirm={false}

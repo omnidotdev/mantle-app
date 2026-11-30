@@ -40,6 +40,7 @@ import {
 } from "@/features/people/components/RowActions";
 import TagChip from "@/features/people/components/TagChip";
 import { peopleListSearchSchema } from "@/features/people/searchParams";
+import { personName } from "@/features/people/types";
 import {
   useAllCompaniesQuery,
   useAllPeopleQuery,
@@ -63,7 +64,7 @@ const CONTACTS_DEFAULT_SORTING: SortingState = [
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-const fullName = (person: Person) => `${person.firstName} ${person.lastName}`;
+const fullName = (person: Person) => personName(person);
 
 const PeoplePage = () => {
   const { organizationId } = Route.useRouteContext();
@@ -620,7 +621,9 @@ const ContactsTable = ({
     () => [
       {
         id: "lastName",
-        accessorFn: (row) => `${row.lastName} ${row.firstName}`,
+        // Sort by last name, falling back to the first name when there is none
+        accessorFn: (row) =>
+          `${row.lastName || row.firstName} ${row.firstName}`,
         header: "Name",
         cell: ({ row }) => (
           <span className="font-medium">{fullName(row.original)}</span>

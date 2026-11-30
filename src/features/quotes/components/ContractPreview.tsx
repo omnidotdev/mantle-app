@@ -4,6 +4,7 @@ import {
   DEFAULT_ACCENT,
   getAccentVariants,
 } from "@/features/invoices/types/accentColor";
+import { personName } from "@/features/people/types";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
 import { useAllCompaniesQuery, useAllPeopleQuery } from "@/generated/graphql";
 import ContractHeader from "./contract/ContractHeader";
@@ -68,8 +69,7 @@ const ContractPreview = ({
   }, [peopleData, quote.contactId]);
 
   const resolvedClientName =
-    quote.clientName ||
-    (contact ? `${contact.firstName} ${contact.lastName}` : "");
+    quote.clientName || (contact ? personName(contact) : "");
   const resolvedClientCompany = company?.name || "";
 
   return (
