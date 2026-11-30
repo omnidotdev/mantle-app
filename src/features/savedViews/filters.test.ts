@@ -38,6 +38,8 @@ describe("saved view filters", () => {
       search: "",
       type: "all",
       fields: "a:b",
+      company: "",
+      tag: "",
       sortBy: undefined,
       sortDir: undefined,
     });

@@ -22,6 +22,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import ColumnFilter from "@/components/ui/column-filter";
 import cn from "@/lib/utils";
 
 import type {
@@ -32,10 +33,13 @@ import type {
   SortingState,
 } from "@tanstack/react-table";
 import type { KeyboardEvent, ReactNode } from "react";
+import type { ColumnFilterConfig } from "@/components/ui/column-filter";
 
 type DataTableColumnMeta = {
   /** Horizontal alignment of the header and cells */
   align?: "left" | "right";
+  /** A filter offered from the column header */
+  filter?: ColumnFilterConfig;
 };
 
 /**
@@ -168,22 +172,34 @@ const DataTable = <TData extends RowData>({
                         align === "right" ? "text-right" : "text-left",
                       )}
                     >
-                      {canSort ? (
-                        <button
-                          type="button"
-                          onClick={header.column.getToggleSortingHandler()}
-                          className={cn(
-                            "inline-flex items-center gap-1 hover:text-foreground",
-                            align === "right" && "flex-row-reverse",
-                          )}
-                          aria-label={`Sort by ${typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : header.column.id}`}
-                        >
-                          {label}
-                          <SortIcon dir={sortDir} />
-                        </button>
-                      ) : (
-                        label
-                      )}
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-0.5",
+                          align === "right" && "flex-row-reverse",
+                        )}
+                      >
+                        {canSort ? (
+                          <button
+                            type="button"
+                            onClick={header.column.getToggleSortingHandler()}
+                            className={cn(
+                              "inline-flex items-center gap-1 hover:text-foreground",
+                              align === "right" && "flex-row-reverse",
+                            )}
+                            aria-label={`Sort by ${typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : header.column.id}`}
+                          >
+                            {label}
+                            <SortIcon dir={sortDir} />
+                          </button>
+                        ) : (
+                          label
+                        )}
+                        {header.column.columnDef.meta?.filter && (
+                          <ColumnFilter
+                            {...header.column.columnDef.meta.filter}
+                          />
+                        )}
+                      </span>
                     </th>
                   );
                 })}
