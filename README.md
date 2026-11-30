@@ -43,6 +43,7 @@ The dev server serves HTTPS at `https://localhost:3000` with a locally trusted c
 | `bun check` | Lint and format check with Biome |
 | `bun knip` | Find unused files, exports, and dependencies |
 | `bun graphql:generate` | Regenerate the typed GraphQL client from the API schema |
+| `bun brand:sync` | Pull the logo, favicons, and app icons from the Omni product catalog into `public/brand/` (commit the result) |
 | `bun run build` | Type check and build for production |
 
 ## Docker
