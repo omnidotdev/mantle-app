@@ -329,7 +329,18 @@ const PeoplePage = () => {
         />
       )}
 
-      {isNetwork && <NetworkSection people={people} />}
+      {isNetwork && (
+        <NetworkSection
+          organizationId={organizationId}
+          people={people}
+          companies={companies}
+          fields={personFields}
+          groupBy={search.group}
+          onGroupByChange={(group) =>
+            navigate({ search: (prev) => ({ ...prev, group }), replace: true })
+          }
+        />
+      )}
 
       <ImportExportDialog
         open={importExportOpen}

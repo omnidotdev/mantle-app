@@ -528,7 +528,7 @@ export type PersonInput = {
   emails?: Array<string | null | undefined> | null | undefined;
   firstName: string;
   internal?: boolean | null | undefined;
-  lastName: string;
+  lastName?: string | null | undefined;
   notes?: string | null | undefined;
   organizationId: string;
   phone?: string | null | undefined;
@@ -865,6 +865,13 @@ export type DeleteCompanyMemberMutationVariables = Exact<{
 
 
 export type DeleteCompanyMemberMutation = { deleteCompanyMember: { deletedCompanyMemberId: string | null } | null };
+
+export type WorkspaceCompanyMembersQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type WorkspaceCompanyMembersQuery = { companyMembers: { nodes: Array<{ rowId: string, companyId: string, personId: string } | null> } | null };
 
 export type WorkspaceCreditsQueryVariables = Exact<{
   organizationId: string;
@@ -1288,6 +1295,19 @@ export const DeleteCompanyMemberDocument = gql`
     mutation DeleteCompanyMember($input: DeleteCompanyMemberInput!) {
   deleteCompanyMember(input: $input) {
     deletedCompanyMemberId
+  }
+}
+    `;
+export const WorkspaceCompanyMembersDocument = gql`
+    query WorkspaceCompanyMembers($organizationId: String!) {
+  companyMembers(
+    filter: { company: { organizationId: { equalTo: $organizationId } } }
+  ) {
+    nodes {
+      rowId
+      companyId
+      personId
+    }
   }
 }
     `;
@@ -1860,6 +1880,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     DeleteCompanyMember(variables: DeleteCompanyMemberMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeleteCompanyMemberMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<DeleteCompanyMemberMutation>({ document: DeleteCompanyMemberDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeleteCompanyMember', 'mutation', variables);
+    },
+    WorkspaceCompanyMembers(variables: WorkspaceCompanyMembersQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceCompanyMembersQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceCompanyMembersQuery>({ document: WorkspaceCompanyMembersDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceCompanyMembers', 'query', variables);
     },
     WorkspaceCredits(variables: WorkspaceCreditsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceCreditsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceCreditsQuery>({ document: WorkspaceCreditsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceCredits', 'query', variables);
