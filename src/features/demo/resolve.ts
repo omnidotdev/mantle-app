@@ -232,6 +232,7 @@ const COLUMNS: Record<Table, string[]> = {
     "options",
     "position",
   ],
+  savedViews: ["organizationId", "entity", "name", "filters", "position"],
 };
 
 /** Defaults the database would fill in on insert */
@@ -261,6 +262,7 @@ const ID_PREFIX: Record<Table, string> = {
   documentNumberingConfigs: "50e1",
   creditTransactions: "60e1",
   customFields: "cf01",
+  savedViews: "5a01",
 };
 
 const insert = (table: Table, input: Record<string, unknown>): Row => {
@@ -408,6 +410,21 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     remove("customFields", rowId);
 
     return { deleteCustomField: { deletedCustomFieldId: rowId } };
+  },
+  SavedViews: () => ({ savedViews: nodes(getDb().savedViews) }),
+  CreateSavedView: (vars) => ({
+    createSavedView: create("savedViews", "savedView")(vars),
+  }),
+  UpdateSavedView: (vars) => ({
+    updateSavedView: {
+      savedView: update("savedViews", input(vars).rowId, input(vars).patch),
+    },
+  }),
+  DeleteSavedView: (vars) => {
+    const { rowId } = input(vars);
+    remove("savedViews", rowId);
+
+    return { deleteSavedView: { deletedSavedViewId: rowId } };
   },
   AllInvoices: () => ({ invoices: nodes(getDb().invoices.map(invoiceView)) }),
   AllQuotes: () => ({ quotes: nodes(getDb().quotes.map(quoteView)) }),

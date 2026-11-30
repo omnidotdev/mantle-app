@@ -10,6 +10,8 @@ const peopleListSearchSchema = z.object({
   type: fallback(z.enum(["all", "internal", "external"]), "all").default("all"),
   /** What the network graph groups contacts by: `company`, `tag`, or a select field's id */
   group: fallback(z.string(), "company").default("company"),
+  /** The open saved view's id, or "" for the unfiltered list */
+  view: fallback(z.string(), "").default(""),
   /** Custom field filters, `fieldId:optionId` pairs (see customFields/values) */
   fields: fallback(z.string(), "").default(""),
   sortBy: fallback(z.string().optional(), undefined).default(undefined),

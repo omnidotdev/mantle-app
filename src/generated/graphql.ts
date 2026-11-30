@@ -220,6 +220,17 @@ export type CreateQuoteLineItemInput = {
   quoteLineItem: QuoteLineItemInput;
 };
 
+/** All input for the create `SavedView` mutation. */
+export type CreateSavedViewInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `SavedView` to be created by this mutation. */
+  savedView: SavedViewInput;
+};
+
 /** An input for mutations affecting `CustomField` */
 export type CustomFieldInput = {
   createdAt?: Date | null | undefined;
@@ -345,6 +356,16 @@ export type DeleteQuoteInput = {
 
 /** All input for the `deleteQuoteLineItem` mutation. */
 export type DeleteQuoteLineItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deleteSavedView` mutation. */
+export type DeleteSavedViewInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
@@ -695,6 +716,29 @@ export type QuotePatch = {
   validUntil?: Date | null | undefined;
 };
 
+/** An input for mutations affecting `SavedView` */
+export type SavedViewInput = {
+  createdAt?: Date | null | undefined;
+  entity: string;
+  filters?: unknown;
+  name: string;
+  organizationId: string;
+  position?: number | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `SavedView`. Fields that are set will be updated. */
+export type SavedViewPatch = {
+  createdAt?: Date | null | undefined;
+  entity?: string | null | undefined;
+  filters?: unknown;
+  name?: string | null | undefined;
+  position?: number | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
 /** All input for the `updateCompany` mutation. */
 export type UpdateCompanyInput = {
   /**
@@ -800,6 +844,18 @@ export type UpdateQuoteInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `Quote` being updated. */
   patch: QuotePatch;
+  rowId: string;
+};
+
+/** All input for the `updateSavedView` mutation. */
+export type UpdateSavedViewInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `SavedView` being updated. */
+  patch: SavedViewPatch;
   rowId: string;
 };
 
@@ -1124,6 +1180,34 @@ export type ConvertQuoteToInvoiceMutationVariables = Exact<{
 
 
 export type ConvertQuoteToInvoiceMutation = { convertQuoteToInvoice: { invoiceId: string, invoiceNumber: string, skippedLineItems: Array<{ rowId: string, description: string, pricingType: string }> } | null };
+
+export type SavedViewsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type SavedViewsQuery = { savedViews: { nodes: Array<{ rowId: string, entity: string, name: string, filters: unknown, position: number } | null> } | null };
+
+export type CreateSavedViewMutationVariables = Exact<{
+  input: CreateSavedViewInput;
+}>;
+
+
+export type CreateSavedViewMutation = { createSavedView: { savedView: { rowId: string } | null } | null };
+
+export type UpdateSavedViewMutationVariables = Exact<{
+  input: UpdateSavedViewInput;
+}>;
+
+
+export type UpdateSavedViewMutation = { updateSavedView: { savedView: { rowId: string } | null } | null };
+
+export type DeleteSavedViewMutationVariables = Exact<{
+  input: DeleteSavedViewInput;
+}>;
+
+
+export type DeleteSavedViewMutation = { deleteSavedView: { deletedSavedViewId: string | null } | null };
 
 export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
 
@@ -3454,6 +3538,183 @@ useConvertQuoteToInvoiceMutation.getKey = () => ['ConvertQuoteToInvoice'];
 
 
 useConvertQuoteToInvoiceMutation.fetcher = (variables: ConvertQuoteToInvoiceMutationVariables, options?: RequestInit['headers']) => graphqlFetch<ConvertQuoteToInvoiceMutation, ConvertQuoteToInvoiceMutationVariables>(ConvertQuoteToInvoiceDocument, variables, options);
+
+export const SavedViewsDocument = new TypedDocumentString(`
+    query SavedViews($organizationId: String!) {
+  savedViews(condition: { organizationId: $organizationId }) {
+    nodes {
+      rowId
+      entity
+      name
+      filters
+      position
+    }
+  }
+}
+    `);
+
+export const useSavedViewsQuery = <
+      TData = SavedViewsQuery,
+      TError = unknown
+    >(
+      variables: SavedViewsQueryVariables,
+      options?: Omit<UseQueryOptions<SavedViewsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<SavedViewsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<SavedViewsQuery, TError, TData>(
+      {
+    queryKey: ['SavedViews', variables],
+    queryFn: graphqlFetch<SavedViewsQuery, SavedViewsQueryVariables>(SavedViewsDocument, variables),
+    ...options
+  }
+    )};
+
+useSavedViewsQuery.getKey = (variables: SavedViewsQueryVariables) => ['SavedViews', variables];
+
+export const useSuspenseSavedViewsQuery = <
+      TData = SavedViewsQuery,
+      TError = unknown
+    >(
+      variables: SavedViewsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<SavedViewsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<SavedViewsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<SavedViewsQuery, TError, TData>(
+      {
+    queryKey: ['SavedViews', variables],
+    queryFn: graphqlFetch<SavedViewsQuery, SavedViewsQueryVariables>(SavedViewsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseSavedViewsQuery.getKey = (variables: SavedViewsQueryVariables) => ['SavedViews', variables];
+
+export const useInfiniteSavedViewsQuery = <
+      TData = InfiniteData<SavedViewsQuery>,
+      TError = unknown
+    >(
+      variables: SavedViewsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<SavedViewsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<SavedViewsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<SavedViewsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['SavedViews.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<SavedViewsQuery, SavedViewsQueryVariables>(SavedViewsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteSavedViewsQuery.getKey = (variables: SavedViewsQueryVariables) => ['SavedViews.infinite', variables];
+
+export const useSuspenseInfiniteSavedViewsQuery = <
+      TData = InfiniteData<SavedViewsQuery>,
+      TError = unknown
+    >(
+      variables: SavedViewsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<SavedViewsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<SavedViewsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<SavedViewsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['SavedViews.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<SavedViewsQuery, SavedViewsQueryVariables>(SavedViewsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteSavedViewsQuery.getKey = (variables: SavedViewsQueryVariables) => ['SavedViews.infinite', variables];
+
+
+useSavedViewsQuery.fetcher = (variables: SavedViewsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<SavedViewsQuery, SavedViewsQueryVariables>(SavedViewsDocument, variables, options);
+
+export const CreateSavedViewDocument = new TypedDocumentString(`
+    mutation CreateSavedView($input: CreateSavedViewInput!) {
+  createSavedView(input: $input) {
+    savedView {
+      rowId
+    }
+  }
+}
+    `);
+
+export const useCreateSavedViewMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreateSavedViewMutation, TError, CreateSavedViewMutationVariables, TContext>) => {
+    
+    return useMutation<CreateSavedViewMutation, TError, CreateSavedViewMutationVariables, TContext>(
+      {
+    mutationKey: ['CreateSavedView'],
+    mutationFn: (variables?: CreateSavedViewMutationVariables) => graphqlFetch<CreateSavedViewMutation, CreateSavedViewMutationVariables>(CreateSavedViewDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreateSavedViewMutation.getKey = () => ['CreateSavedView'];
+
+
+useCreateSavedViewMutation.fetcher = (variables: CreateSavedViewMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateSavedViewMutation, CreateSavedViewMutationVariables>(CreateSavedViewDocument, variables, options);
+
+export const UpdateSavedViewDocument = new TypedDocumentString(`
+    mutation UpdateSavedView($input: UpdateSavedViewInput!) {
+  updateSavedView(input: $input) {
+    savedView {
+      rowId
+    }
+  }
+}
+    `);
+
+export const useUpdateSavedViewMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateSavedViewMutation, TError, UpdateSavedViewMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateSavedViewMutation, TError, UpdateSavedViewMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateSavedView'],
+    mutationFn: (variables?: UpdateSavedViewMutationVariables) => graphqlFetch<UpdateSavedViewMutation, UpdateSavedViewMutationVariables>(UpdateSavedViewDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdateSavedViewMutation.getKey = () => ['UpdateSavedView'];
+
+
+useUpdateSavedViewMutation.fetcher = (variables: UpdateSavedViewMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateSavedViewMutation, UpdateSavedViewMutationVariables>(UpdateSavedViewDocument, variables, options);
+
+export const DeleteSavedViewDocument = new TypedDocumentString(`
+    mutation DeleteSavedView($input: DeleteSavedViewInput!) {
+  deleteSavedView(input: $input) {
+    deletedSavedViewId
+  }
+}
+    `);
+
+export const useDeleteSavedViewMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DeleteSavedViewMutation, TError, DeleteSavedViewMutationVariables, TContext>) => {
+    
+    return useMutation<DeleteSavedViewMutation, TError, DeleteSavedViewMutationVariables, TContext>(
+      {
+    mutationKey: ['DeleteSavedView'],
+    mutationFn: (variables?: DeleteSavedViewMutationVariables) => graphqlFetch<DeleteSavedViewMutation, DeleteSavedViewMutationVariables>(DeleteSavedViewDocument, variables)(),
+    ...options
+  }
+    )};
+
+useDeleteSavedViewMutation.getKey = () => ['DeleteSavedView'];
+
+
+useDeleteSavedViewMutation.fetcher = (variables: DeleteSavedViewMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteSavedViewMutation, DeleteSavedViewMutationVariables>(DeleteSavedViewDocument, variables, options);
 
 export const WorkspaceProfileDocument = new TypedDocumentString(`
     query WorkspaceProfile($organizationId: String!) {
