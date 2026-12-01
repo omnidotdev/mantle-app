@@ -148,7 +148,12 @@ const DataTable = <TData extends RowData>({
   return (
     <>
       <div
-        className={cn("overflow-x-auto", renderMobileRow && "max-md:hidden")}
+        // `relative` contains absolutely positioned children (screen reader
+        // labels) so they scroll with the table instead of widening the page
+        className={cn(
+          "relative overflow-x-auto",
+          renderMobileRow && "max-md:hidden",
+        )}
       >
         <table
           className={cn("w-full", fixedLayout && "table-fixed")}
@@ -234,13 +239,9 @@ const DataTable = <TData extends RowData>({
               </tr>
             ))}
           </thead>
-          <tbody>
-            {showEmpty ? (
-              <tr>
-                <td colSpan={table.getAllLeafColumns().length}>{emptyState}</td>
-              </tr>
-            ) : (
-              rows.map((row) => (
+          {!showEmpty && (
+            <tbody>
+              {rows.map((row) => (
                 <DataRow
                   key={row.id}
                   row={row}
@@ -248,15 +249,14 @@ const DataTable = <TData extends RowData>({
                   rowLabel={rowLabel}
                   fixedLayout={fixedLayout}
                 />
-              ))
-            )}
-          </tbody>
+              ))}
+            </tbody>
+          )}
         </table>
       </div>
 
-      {renderMobileRow && showEmpty && (
-        <div className="md:hidden">{emptyState}</div>
-      )}
+      {/* Outside the scrolling table, so it centers in the visible card */}
+      {showEmpty && <div className="border-t border-border">{emptyState}</div>}
 
       {renderMobileRow && !showEmpty && (
         <ul className="divide-y divide-border md:hidden">
