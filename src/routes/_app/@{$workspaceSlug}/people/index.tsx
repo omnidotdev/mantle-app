@@ -39,6 +39,10 @@ import {
   StopRowClick,
 } from "@/features/people/components/RowActions";
 import TagChip from "@/features/people/components/TagChip";
+import {
+  companiesByPersonFrom,
+  filterContacts,
+} from "@/features/people/filterContacts";
 import { peopleListSearchSchema } from "@/features/people/searchParams";
 import { personName } from "@/features/people/types";
 import useHiddenFields from "@/features/people/useHiddenFields";
@@ -57,6 +61,7 @@ import { useWorkspaceSlug } from "@/lib/hooks/util/useWorkspaceSlug";
 import type { SortingState } from "@tanstack/react-table";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 import type { CustomField } from "@/features/customFields/types";
+import type { ContactTypeFilter } from "@/features/people/filterContacts";
 import type { ActiveTab } from "@/features/people/store/peopleStore";
 import type { Company, Person } from "@/features/people/types";
 
@@ -150,16 +155,10 @@ const PeoplePage = () => {
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId && activeTab === "contacts" },
   );
-  const companiesByPerson = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const node of membersData?.companyMembers?.nodes ?? []) {
-      if (!node) continue;
-      const list = map.get(node.personId) ?? [];
-      list.push(node.companyId);
-      map.set(node.personId, list);
-    }
-    return map;
-  }, [membersData]);
+  const companiesByPerson = useMemo(
+    () => companiesByPersonFrom(membersData?.companyMembers?.nodes ?? []),
+    [membersData],
+  );
 
   const people = useMemo(
     () =>
@@ -632,8 +631,6 @@ const CompaniesTable = ({
   );
 };
 
-type ContactTypeFilter = "all" | "internal" | "external";
-
 const ContactsTable = ({
   organizationId,
   hidden,
@@ -678,41 +675,29 @@ const ContactsTable = ({
     navigate: routeNavigate,
   });
 
-  const filteredPeople = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-
-    return people.filter((p) => {
-      const matchesSearch =
-        !term ||
-        fullName(p).toLowerCase().includes(term) ||
-        p.emails.some((e) => e.toLowerCase().includes(term)) ||
-        (p.phone ?? "").toLowerCase().includes(term) ||
-        (p.tags ?? []).some((t) => t.toLowerCase().includes(term)) ||
-        (p.notes ?? "").toLowerCase().includes(term);
-
-      const matchesType =
-        typeFilter === "all" ||
-        (typeFilter === "internal" && p.internal) ||
-        (typeFilter === "external" && !p.internal);
-
-      return (
-        matchesSearch &&
-        matchesType &&
-        (!search.company ||
-          (companiesByPerson.get(p.id) ?? []).includes(search.company)) &&
-        (!search.tag || (p.tags ?? []).includes(search.tag)) &&
-        matchesFilters(p.customFields, fieldFilters)
-      );
-    });
-  }, [
-    people,
-    searchTerm,
-    typeFilter,
-    fieldFilters,
-    search.company,
-    search.tag,
-    companiesByPerson,
-  ]);
+  const filteredPeople = useMemo(
+    () =>
+      filterContacts(
+        people,
+        {
+          search: searchTerm,
+          type: typeFilter,
+          fields: fieldFilters,
+          company: search.company,
+          tag: search.tag,
+        },
+        companiesByPerson,
+      ),
+    [
+      people,
+      searchTerm,
+      typeFilter,
+      fieldFilters,
+      search.company,
+      search.tag,
+      companiesByPerson,
+    ],
+  );
 
   const companyName = useMemo(
     () => new Map(companies.map((c) => [c.id, c.name])),

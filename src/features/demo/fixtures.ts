@@ -29,6 +29,8 @@ export interface DemoDb {
   creditTransactions: Row[];
   customFields: Row[];
   savedViews: Row[];
+  emailCampaigns: Row[];
+  emailRecipients: Row[];
 }
 
 const ANCHOR = "2026-11-24";
@@ -539,6 +541,16 @@ const productRows: [string, string, number, number, number][] = [
 export const INVOICE_NOTES =
   "Thank you for working with Basalt Studio. Payment is due within 30 days.";
 
+const CAMPAIGN_HTML = `<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #2b2522; line-height: 1.6">
+  <h1 style="font-size: 22px">Hi {{firstName}},</h1>
+  <p>It has been a busy fall at Basalt Studio. We wrapped a rebrand for a regional credit union, a packaging system for a coffee roaster, and a new storefront identity for a bike shop.</p>
+  <p>If anything at {{company}} could use a fresh look before the new year, reply to this email and we will set up a call.</p>
+  <p>Orin<br />Basalt Studio</p>
+</div>`;
+
+const CAMPAIGN_TEXT =
+  "Hi {{firstName}},\n\nIt has been a busy fall at Basalt Studio. We wrapped a rebrand for a regional credit union, a packaging system for a coffee roaster, and a new storefront identity for a bike shop.\n\nIf anything at {{company}} could use a fresh look before the new year, reply to this email and we will set up a call.\n\nOrin\nBasalt Studio";
+
 /** A fresh copy of the sample workspace */
 export const createDemoDb = (): DemoDb => {
   seq = 0;
@@ -808,6 +820,119 @@ export const createDemoDb = (): DemoDb => {
     }),
   );
 
+  // A sent campaign with engagement on every recipient, and a draft
+  const emailCampaigns: Row[] = [
+    {
+      rowId: nextId("e0c1"),
+      organizationId: ORG,
+      name: "Fall portfolio update",
+      fromAddress: "Basalt Studio <hello@basaltstudio.co>",
+      replyTo: "hello@basaltstudio.co",
+      subject: "New work from Basalt Studio, {{firstName}}",
+      html: CAMPAIGN_HTML,
+      text: CAMPAIGN_TEXT,
+      status: "sent",
+      sentAt: ts("2026-11-12"),
+      createdAt: ts("2026-11-10"),
+      updatedAt: ts("2026-11-12"),
+    },
+    {
+      rowId: nextId("e0c1"),
+      organizationId: ORG,
+      name: "Holiday hours",
+      fromAddress: "Basalt Studio <hello@basaltstudio.co>",
+      replyTo: null,
+      subject: "Our holiday hours, {{firstName}}",
+      html: "<p>Hi {{firstName}},</p><p>The studio closes December 22 and reopens January 5. Anything for {{company}} that needs to land before the break, send it our way by December 15.</p><p>Happy holidays,<br>Orin</p>",
+      text: "Hi {{firstName}},\n\nThe studio closes December 22 and reopens January 5. Anything for {{company}} that needs to land before the break, send it our way by December 15.\n\nHappy holidays,\nOrin",
+      status: "draft",
+      sentAt: null,
+      createdAt: ts("2026-11-21"),
+      updatedAt: ts("2026-11-21"),
+    },
+  ];
+
+  const recipientVariables = (person: Row) => {
+    const members = companyMembers.filter((m) => m.personId === person.rowId);
+    const member = members.find((m) => m.isPrimary) ?? members[0];
+    const company = String(
+      companies.find((c) => c.rowId === member?.companyId)?.name ?? "",
+    );
+
+    return {
+      firstName: String(person.firstName),
+      lastName: String(person.lastName),
+      fullName: `${String(person.firstName)} ${String(person.lastName)}`,
+      company,
+      agency: company,
+    };
+  };
+
+  const external = people.filter((person) => !person.internal);
+  const [sentCampaign, draftCampaign] = emailCampaigns;
+  const emailRecipients: Row[] = [];
+
+  // [status, opened, open count, replied] per external contact, in order
+  const outcomes: [string, string | null, number, string | null][] = [
+    ["delivered", "2026-11-12", 3, "2026-11-13"],
+    ["delivered", "2026-11-12", 1, null],
+    ["delivered", "2026-11-13", 2, "2026-11-14"],
+    ["delivered", null, 0, null],
+    ["bounced", null, 0, null],
+    ["delivered", "2026-11-15", 1, null],
+    ["delivered", null, 0, null],
+    ["delivered", "2026-11-12", 4, null],
+    ["queued", null, 0, null],
+    ["failed", null, 0, null],
+  ];
+
+  external.forEach((person, i) => {
+    const [status, opened, openCount, replied] = outcomes[i] ?? [
+      "delivered",
+      null,
+      0,
+      null,
+    ];
+    const sent = status !== "failed";
+    emailRecipients.push({
+      rowId: nextId("e0d1"),
+      campaignId: sentCampaign?.rowId,
+      personId: person.rowId,
+      email: (person.emails as string[])[0],
+      variables: recipientVariables(person),
+      status,
+      heraldMessageId: null,
+      error: status === "failed" ? "Recipient unsubscribed" : null,
+      sentAt: sent ? ts("2026-11-12") : null,
+      deliveredAt: status === "delivered" ? ts("2026-11-12") : null,
+      openedAt: opened ? ts(opened) : null,
+      openCount,
+      clickedAt: null,
+      repliedAt: replied ? ts(replied) : null,
+      createdAt: ts("2026-11-10"),
+    });
+  });
+
+  for (const person of external.slice(0, 3)) {
+    emailRecipients.push({
+      rowId: nextId("e0d1"),
+      campaignId: draftCampaign?.rowId,
+      personId: person.rowId,
+      email: (person.emails as string[])[0],
+      variables: recipientVariables(person),
+      status: "pending",
+      heraldMessageId: null,
+      error: null,
+      sentAt: null,
+      deliveredAt: null,
+      openedAt: null,
+      openCount: 0,
+      clickedAt: null,
+      repliedAt: null,
+      createdAt: ts("2026-11-21"),
+    });
+  }
+
   const tote = products.find((product) => product.sku === "TOTE-NAT");
   const inventoryAdjustments: Row[] = (
     [
@@ -865,5 +990,7 @@ export const createDemoDb = (): DemoDb => {
     creditTransactions: [],
     customFields: [qualification],
     savedViews: [],
+    emailCampaigns,
+    emailRecipients,
   };
 };

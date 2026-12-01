@@ -46,7 +46,12 @@ const sharedConfig: GraphQLCodegenConfig["config"] = {
  */
 const graphqlCodegenConfig: CodegenConfig = {
   schema: process.env.GRAPHQL_SCHEMA_URL || LOCAL_SCHEMA_PATH,
-  documents: "src/lib/graphql/**/*.graphql",
+  documents: [
+    "src/lib/graphql/**/*.graphql",
+    // Reply tracking reads API fields that have not shipped yet; include it
+    // again once the API schema has them
+    "!src/lib/graphql/queries/replyTracking.graphql",
+  ],
   ignoreNoDocuments: true,
   config: {
     sort: true,

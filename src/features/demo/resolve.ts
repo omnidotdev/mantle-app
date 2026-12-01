@@ -234,6 +234,32 @@ const COLUMNS: Record<Table, string[]> = {
     "position",
   ],
   savedViews: ["organizationId", "entity", "name", "filters", "position"],
+  emailCampaigns: [
+    "organizationId",
+    "name",
+    "fromAddress",
+    "replyTo",
+    "subject",
+    "html",
+    "text",
+    "status",
+    "sentAt",
+  ],
+  emailRecipients: [
+    "campaignId",
+    "personId",
+    "email",
+    "variables",
+    "status",
+    "heraldMessageId",
+    "error",
+    "sentAt",
+    "deliveredAt",
+    "openedAt",
+    "openCount",
+    "clickedAt",
+    "repliedAt",
+  ],
 };
 
 /** Defaults the database would fill in on insert */
@@ -246,6 +272,8 @@ const DEFAULTS: Partial<Record<Table, Record<string, unknown>>> = {
   products: { currentQuantity: 0, isActive: true },
   companyMembers: { isPrimary: false },
   documentNumberingConfigs: { nextSequentialNumber: 1 },
+  emailCampaigns: { status: "draft", html: "", text: "" },
+  emailRecipients: { status: "pending", variables: {}, openCount: 0 },
 };
 
 const ID_PREFIX: Record<Table, string> = {
@@ -264,6 +292,8 @@ const ID_PREFIX: Record<Table, string> = {
   creditTransactions: "60e1",
   customFields: "cf01",
   savedViews: "5a01",
+  emailCampaigns: "e0c1",
+  emailRecipients: "e0d1",
 };
 
 const insert = (table: Table, input: Record<string, unknown>): Row => {
@@ -363,6 +393,36 @@ const quoteView = (quote: Row) => ({
       .sort(bySortOrder),
   ),
 });
+
+const campaignRecipients = (campaignId: unknown) =>
+  getDb().emailRecipients.filter((row) => row.campaignId === campaignId);
+
+const campaignView = (campaign: Row) => ({
+  ...campaign,
+  emailRecipientsByCampaignId: nodes(campaignRecipients(campaign.rowId)),
+});
+
+/** The demo workspace sends from its own domain; nothing leaves the browser */
+const DEMO_EMAIL_SENDING = { connected: true, domains: ["basaltstudio.co"] };
+
+/** Merge values for a contact, as the API stores them on a recipient */
+const recipientVariables = (person: Row) => {
+  const members = getDb().companyMembers.filter(
+    (member) => member.personId === person.rowId,
+  );
+  const member = members.find((m) => m.isPrimary) ?? members[0];
+  const company = String(find("companies", member?.companyId)?.name ?? "");
+  const firstName = String(person.firstName ?? "");
+  const lastName = String(person.lastName ?? "");
+
+  return {
+    firstName,
+    lastName,
+    fullName: [firstName, lastName].filter(Boolean).join(" "),
+    company,
+    agency: company,
+  };
+};
 
 /** Next free number for a document type, after the highest one in use */
 const nextDocumentNumber = (documentType: unknown) => {
@@ -486,6 +546,7 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     cascade("companyMembers", "personId", rowId);
     detach("invoices", "contactId", rowId);
     detach("quotes", "contactId", rowId);
+    detach("emailRecipients", "personId", rowId);
 
     return { deletePerson: { deletedPersonId: rowId } };
   },
@@ -683,6 +744,129 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     }
 
     return { createInventoryAdjustment: { inventoryAdjustment: adjustment } };
+  },
+
+  // Email campaigns
+  EmailCampaigns: () => ({
+    emailCampaigns: nodes(getDb().emailCampaigns.map(campaignView)),
+  }),
+  EmailCampaign: ({ rowId }) => {
+    const campaign = find("emailCampaigns", rowId);
+
+    return { emailCampaign: campaign ? campaignView(campaign) : null };
+  },
+  EmailRecipientsByPerson: ({ personId }) => ({
+    emailRecipients: nodes(
+      getDb()
+        .emailRecipients.filter((row) => row.personId === personId)
+        .map((row) => {
+          const campaign = find("emailCampaigns", row.campaignId);
+
+          return {
+            ...row,
+            campaign: campaign
+              ? {
+                  rowId: campaign.rowId,
+                  name: campaign.name,
+                  subject: campaign.subject,
+                }
+              : null,
+          };
+        }),
+    ),
+  }),
+  EmailSending: () => ({ emailSending: DEMO_EMAIL_SENDING }),
+  ConnectHerald: () => ({ connectHerald: DEMO_EMAIL_SENDING }),
+  CreateEmailCampaign: (vars) => ({
+    createEmailCampaign: create("emailCampaigns", "emailCampaign")(vars),
+  }),
+  UpdateEmailCampaign: (vars) => ({
+    updateEmailCampaign: {
+      emailCampaign: update(
+        "emailCampaigns",
+        input(vars).rowId,
+        input(vars).patch,
+      ),
+    },
+  }),
+  DeleteEmailCampaign: (vars) => {
+    const { rowId } = input(vars);
+    remove("emailCampaigns", rowId);
+    cascade("emailRecipients", "campaignId", rowId);
+
+    return { deleteEmailCampaign: { deletedEmailCampaignId: rowId } };
+  },
+  UpdateEmailRecipient: (vars) => ({
+    updateEmailRecipient: {
+      emailRecipient: update(
+        "emailRecipients",
+        input(vars).rowId,
+        input(vars).patch,
+      ),
+    },
+  }),
+  DeleteEmailRecipient: (vars) => {
+    const { rowId } = input(vars);
+    remove("emailRecipients", rowId);
+
+    return { deleteEmailRecipient: { deletedEmailRecipientId: rowId } };
+  },
+  // Contacts without an email, or whose address is already on the campaign,
+  // are skipped, as the API does
+  AddEmailCampaignRecipients: (vars) => {
+    const { campaignId, personIds } = input(vars) as {
+      campaignId: string;
+      personIds: string[];
+    };
+    const campaign = find("emailCampaigns", campaignId);
+    if (!campaign) throw new Error("Campaign not found");
+    if (campaign.status !== "draft") {
+      throw new Error("Recipients can only be added before sending");
+    }
+
+    let added = 0;
+    for (const personId of personIds) {
+      const person = find("people", personId);
+      const email = (person?.emails as string[] | undefined)?.[0];
+      if (!person || !email) continue;
+      const taken = campaignRecipients(campaignId).some(
+        (row) => row.email === email.toLowerCase(),
+      );
+      if (taken) continue;
+
+      insert("emailRecipients", {
+        campaignId,
+        personId,
+        email: email.toLowerCase(),
+        variables: recipientVariables(person),
+      });
+      added++;
+    }
+
+    return {
+      addEmailCampaignRecipients: {
+        added,
+        skipped: personIds.length - added,
+      },
+    };
+  },
+  // Sending only marks recipients as sent; the demo never emails anyone
+  SendEmailCampaign: (vars) => {
+    const { campaignId, testEmail } = input(vars);
+    const campaign = find("emailCampaigns", campaignId);
+    if (!campaign) throw new Error("Campaign not found");
+    if (testEmail) return { sendEmailCampaign: { sent: 1, failed: 0 } };
+
+    const now = nowIso();
+    const pending = campaignRecipients(campaignId).filter(
+      (row) => row.status === "pending",
+    );
+    for (const row of pending) {
+      Object.assign(row, { status: "queued", sentAt: now });
+    }
+    Object.assign(campaign, { status: "sent", sentAt: now, updatedAt: now });
+
+    return { sendEmailCampaign: { sent: pending.length, failed: 0 } };
   },
 
   // Numbering and workspace profile

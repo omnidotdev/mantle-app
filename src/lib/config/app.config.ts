@@ -43,6 +43,7 @@ const app = {
     invoices: { enabled: true, label: "Invoices", icon: "🧾" },
     quotes: { enabled: true, label: "Quotes & Contracts", icon: "📝" },
     inventory: { enabled: true, label: "Inventory", icon: "📦" },
+    campaigns: { enabled: true, label: "Campaigns", icon: "✉️" },
   },
 };
 
