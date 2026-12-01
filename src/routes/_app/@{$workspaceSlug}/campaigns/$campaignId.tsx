@@ -27,6 +27,7 @@ import CampaignEditor, {
   CAMPAIGN_FORM_ID,
 } from "@/features/campaigns/components/CampaignEditor";
 import RecipientsTable from "@/features/campaigns/components/RecipientsTable";
+import SendCampaignDialog from "@/features/campaigns/components/SendCampaignDialog";
 import SendTestDialog from "@/features/campaigns/components/SendTestDialog";
 import { SAMPLE_VARIABLES } from "@/features/campaigns/mergeTags";
 import {
@@ -36,10 +37,12 @@ import {
 } from "@/features/campaigns/recipients";
 import {
   EMPTY_CONTENT,
+  formatSendTime,
   formatSentDate,
   toRecipient,
 } from "@/features/campaigns/types";
 import {
+  useCancelScheduledEmailCampaignMutation,
   useCheckCampaignRepliesMutation,
   useDeleteEmailCampaignMutation,
   useDeleteEmailRecipientMutation,
@@ -81,7 +84,9 @@ const CampaignPage = () => {
   );
 
   const campaign = data?.emailCampaign ?? null;
-  const isDraft = campaign?.status === "draft";
+  // A scheduled campaign has not gone out, so it stays editable like a draft
+  const isScheduled = campaign?.status === "scheduled";
+  const isDraft = campaign?.status === "draft" || isScheduled;
   const connected = sendingData?.emailSending.connected ?? false;
   const domains = sendingData?.emailSending.domains ?? [];
   const replyTracking = sendingData?.emailSending.replyTracking ?? false;
@@ -223,16 +228,32 @@ const CampaignPage = () => {
     }
   };
 
-  const sendCampaign = async () => {
+  const cancelScheduleMutation = useCancelScheduledEmailCampaignMutation();
+  const cancelSchedule = async () => {
+    try {
+      await cancelScheduleMutation.mutateAsync({ campaignId });
+      toast.success("Schedule cancelled; the campaign is a draft again");
+    } catch {
+      toast.error("Could not cancel the schedule. Try again.");
+    } finally {
+      refresh();
+    }
+  };
+
+  const sendCampaign = async (sendAt: string | null) => {
     if (!(await save())) {
       setSendOpen(false);
       return;
     }
 
     try {
-      const result = await sendMutation.mutateAsync({ input: { campaignId } });
-      const { sent, failed } = result.sendEmailCampaign;
-      if (failed > 0) {
+      const result = await sendMutation.mutateAsync({
+        input: { campaignId, sendAt: sendAt ? new Date(sendAt) : null },
+      });
+      const { sent, failed, scheduledAt } = result.sendEmailCampaign;
+      if (scheduledAt) {
+        toast.success(`Scheduled for ${formatSendTime(scheduledAt)}`);
+      } else if (failed > 0) {
         toast.warning(
           `Sent to ${plural(sent, "recipient", "recipients")}, ${failed} could not be sent`,
         );
@@ -375,7 +396,9 @@ const CampaignPage = () => {
         description={
           campaign.sentAt
             ? `Sent ${formatSentDate(campaign.sentAt)}`
-            : "Draft: edit the message and recipients, then send"
+            : isScheduled && campaign.scheduledAt
+              ? `Scheduled for ${formatSendTime(campaign.scheduledAt)}. Edits are saved into the scheduled send.`
+              : "Draft: edit the message and recipients, then send"
         }
         actions={
           <div className="hidden md:flex md:flex-wrap md:gap-2">
@@ -420,10 +443,19 @@ const CampaignPage = () => {
               <FlaskConicalIcon />
               Send test
             </Button>
+            {isScheduled && (
+              <Button
+                variant="outline"
+                onClick={() => void cancelSchedule()}
+                disabled={cancelScheduleMutation.isPending}
+              >
+                Cancel schedule
+              </Button>
+            )}
             {isDraft && (
               <Button onClick={() => setSendOpen(true)} disabled={!canSend}>
                 <SendIcon />
-                {sendLabel}
+                {isScheduled ? "Reschedule or send" : sendLabel}
               </Button>
             )}
           </div>
@@ -582,17 +614,14 @@ const CampaignPage = () => {
         onSend={(email) => void sendTest(email)}
       />
 
-      <ConfirmDialog
+      <SendCampaignDialog
         open={sendOpen}
         onOpenChange={setSendOpen}
-        title={`Send "${campaign.name}" to ${plural(summary.pending, "recipient", "recipients")}?`}
-        description={`This emails ${plural(summary.pending, "person", "people")}. It can't be undone.`}
-        confirmLabel={sendLabel}
-        variant="default"
-        closeOnConfirm={false}
-        loading={busy}
-        loadingLabel="Sending..."
-        onConfirm={() => void sendCampaign()}
+        campaignName={campaign.name}
+        count={summary.pending}
+        scheduledAt={campaign.scheduledAt ?? null}
+        sending={busy}
+        onSend={(sendAt) => void sendCampaign(sendAt)}
       />
 
       <ConfirmDialog

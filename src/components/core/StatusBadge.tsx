@@ -37,6 +37,7 @@ const statusTones: Record<string, Tone> = {
   low: "warning",
   out: "danger",
   // email campaigns and their recipients
+  scheduled: "brand",
   sending: "warning",
   pending: "neutral",
   delivered: "success",

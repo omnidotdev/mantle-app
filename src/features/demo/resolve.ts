@@ -856,10 +856,21 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   },
   // Sending only marks recipients as sent; the demo never emails anyone
   SendEmailCampaign: (vars) => {
-    const { campaignId, testEmail } = input(vars);
+    const { campaignId, testEmail, sendAt } = input(vars);
     const campaign = find("emailCampaigns", campaignId);
     if (!campaign) throw new Error("Campaign not found");
-    if (testEmail) return { sendEmailCampaign: { sent: 1, failed: 0 } };
+    if (testEmail) {
+      return { sendEmailCampaign: { sent: 1, failed: 0, scheduledAt: null } };
+    }
+    if (sendAt && Date.parse(sendAt as string) > Date.now() + 60_000) {
+      const scheduledAt = new Date(sendAt as string).toISOString();
+      Object.assign(campaign, {
+        status: "scheduled",
+        scheduledAt,
+        updatedAt: nowIso(),
+      });
+      return { sendEmailCampaign: { sent: 0, failed: 0, scheduledAt } };
+    }
 
     const now = nowIso();
     const pending = campaignRecipients(campaignId).filter(
@@ -868,9 +879,31 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     for (const row of pending) {
       Object.assign(row, { status: "queued", sentAt: now });
     }
-    Object.assign(campaign, { status: "sent", sentAt: now, updatedAt: now });
+    Object.assign(campaign, {
+      status: "sent",
+      sentAt: now,
+      scheduledAt: null,
+      updatedAt: now,
+    });
 
-    return { sendEmailCampaign: { sent: pending.length, failed: 0 } };
+    return {
+      sendEmailCampaign: { sent: pending.length, failed: 0, scheduledAt: null },
+    };
+  },
+  CancelScheduledEmailCampaign: (vars) => {
+    const campaign = find(
+      "emailCampaigns",
+      (vars as { campaignId: string }).campaignId,
+    );
+    if (!campaign || campaign.status !== "scheduled") {
+      throw new Error("This campaign is not scheduled");
+    }
+    Object.assign(campaign, {
+      status: "draft",
+      scheduledAt: null,
+      updatedAt: nowIso(),
+    });
+    return { cancelScheduledEmailCampaign: true };
   },
 
   // Numbering and workspace profile

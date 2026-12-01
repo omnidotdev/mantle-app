@@ -3,8 +3,8 @@ import { toVariables } from "@/features/campaigns/mergeTags";
 import type { MergeVariables } from "@/features/campaigns/mergeTags";
 import type { EmailCampaignQuery } from "@/generated/graphql";
 
-/** A campaign's lifecycle; `sending` and `sent` are set by the API only */
-export type CampaignStatus = "draft" | "sending" | "sent";
+/** A campaign's lifecycle; every status but `draft` is set by the API */
+export type CampaignStatus = "draft" | "scheduled" | "sending" | "sent";
 
 export interface CampaignContent {
   name: string;
@@ -75,4 +75,15 @@ export const formatSentDate = (iso: string): string =>
     year: "numeric",
     month: "short",
     day: "numeric",
+  });
+
+/** A send time with the viewer's time zone, e.g. "Tue, Dec 1, 1:11 PM CST" */
+export const formatSendTime = (iso: string): string =>
+  new Date(iso).toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   });
