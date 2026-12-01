@@ -562,6 +562,8 @@ const CompaniesTable = ({
         organizationId={organizationId}
         entity="company"
         noun="companies"
+        count={filteredCompanies.length}
+        total={companies.length}
         filters={pickFilters(search)}
         activeViewId={search.view}
         onOpen={(view) =>
@@ -942,6 +944,8 @@ const ContactsTable = ({
         organizationId={organizationId}
         entity="person"
         noun="contacts"
+        count={filteredPeople.length}
+        total={people.length}
         filters={pickFilters(search)}
         activeViewId={search.view}
         onOpen={(view) =>
