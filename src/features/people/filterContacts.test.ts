@@ -102,6 +102,7 @@ describe("contactFiltersFromView", () => {
         fields: "stage:customer",
         company: "c1",
         tag: "vip",
+        match: "name:ada;email:wapo.com",
         sortBy: "lastName",
       }),
     ).toEqual({
@@ -110,6 +111,7 @@ describe("contactFiltersFromView", () => {
       fields: { stage: "customer" },
       company: "c1",
       tag: "vip",
+      match: { name: "ada", email: "wapo.com" },
     });
   });
 
