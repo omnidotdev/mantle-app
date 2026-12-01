@@ -40,6 +40,8 @@ type DataTableColumnMeta = {
   align?: "left" | "right";
   /** A filter offered from the column header */
   filter?: ColumnFilterConfig;
+  /** Column width (CSS length) when the table uses `fixedLayout` */
+  width?: string;
 };
 
 /**
@@ -90,6 +92,12 @@ type DataTableProps<TData extends RowData> = {
    * sorting stay fast; omit to render every row
    */
   pageSize?: number;
+  /**
+   * Size columns from their `meta.width` instead of their content, so
+   * filtering, sorting, and paging never shift the columns. Long values are
+   * cut off with an ellipsis
+   */
+  fixedLayout?: boolean;
 };
 
 /**
@@ -108,6 +116,7 @@ const DataTable = <TData extends RowData>({
   rowLabel,
   renderMobileRow,
   pageSize,
+  fixedLayout = false,
 }: DataTableProps<TData>) => {
   const [page, setPage] = useState(0);
 
@@ -123,7 +132,9 @@ const DataTable = <TData extends RowData>({
     onSortingChange,
   });
 
-  if (data.length === 0 && emptyState) return <>{emptyState}</>;
+  // With no rows, the empty state shows under the headers (rather than in
+  // place of the table) so header filters stay reachable and nothing jumps
+  const showEmpty = data.length === 0 && !!emptyState;
 
   const allRows = table.getRowModel().rows;
   const pageCount = pageSize
@@ -139,7 +150,24 @@ const DataTable = <TData extends RowData>({
       <div
         className={cn("overflow-x-auto", renderMobileRow && "max-md:hidden")}
       >
-        <table className="w-full" style={minWidth ? { minWidth } : undefined}>
+        <table
+          className={cn("w-full", fixedLayout && "table-fixed")}
+          style={minWidth ? { minWidth } : undefined}
+        >
+          {fixedLayout && (
+            <colgroup>
+              {table.getAllLeafColumns().map((column) => (
+                <col
+                  key={column.id}
+                  style={
+                    column.columnDef.meta?.width
+                      ? { width: column.columnDef.meta.width }
+                      : undefined
+                  }
+                />
+              ))}
+            </colgroup>
+          )}
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id} className="border-b border-border">
@@ -207,19 +235,30 @@ const DataTable = <TData extends RowData>({
             ))}
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <DataRow
-                key={row.id}
-                row={row}
-                onRowClick={onRowClick}
-                rowLabel={rowLabel}
-              />
-            ))}
+            {showEmpty ? (
+              <tr>
+                <td colSpan={table.getAllLeafColumns().length}>{emptyState}</td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <DataRow
+                  key={row.id}
+                  row={row}
+                  onRowClick={onRowClick}
+                  rowLabel={rowLabel}
+                  fixedLayout={fixedLayout}
+                />
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
-      {renderMobileRow && (
+      {renderMobileRow && showEmpty && (
+        <div className="md:hidden">{emptyState}</div>
+      )}
+
+      {renderMobileRow && !showEmpty && (
         <ul className="divide-y divide-border md:hidden">
           {rows.map((row) => (
             <li key={row.id}>
@@ -314,10 +353,12 @@ const DataRow = <TData extends RowData>({
   row,
   onRowClick,
   rowLabel,
+  fixedLayout = false,
 }: {
   row: Row<typeof dataTableFeatures, TData>;
   onRowClick?: (row: TData) => void;
   rowLabel?: (row: TData) => string;
+  fixedLayout?: boolean;
 }) => {
   const handleKeyDown = (e: KeyboardEvent<HTMLTableRowElement>) => {
     if (e.target !== e.currentTarget) return;
@@ -348,6 +389,7 @@ const DataRow = <TData extends RowData>({
             className={cn(
               "h-14 px-4 text-sm whitespace-nowrap first:pl-5 last:pr-5",
               align === "right" && "text-right",
+              fixedLayout && "overflow-hidden text-ellipsis",
             )}
           >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
