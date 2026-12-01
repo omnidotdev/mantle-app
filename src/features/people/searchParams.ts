@@ -12,6 +12,8 @@ const peopleListSearchSchema = z.object({
   group: fallback(z.string(), "company").default("company"),
   /** The open saved view's id, or "" for the unfiltered list */
   view: fallback(z.string(), "").default(""),
+  /** Column "contains" filters, `column:text` pairs (see people/columnMatch) */
+  match: fallback(z.string(), "").default(""),
   /** Column filters: a company's id, and a tag */
   company: fallback(z.string(), "").default(""),
   tag: fallback(z.string(), "").default(""),

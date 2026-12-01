@@ -6,33 +6,140 @@ import {
   PopoverTrigger,
 } from "@omnidotdev/thornberry/popover";
 import { Check, ListFilter } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import cn from "@/lib/utils";
 
-/** A filter a table column offers from its header: pick one of its values */
-export interface ColumnFilterConfig {
-  /** Column name, for labels ("Filter by Company") */
-  label: string;
-  options: { value: string; label: string; count?: number }[];
-  /** The chosen value, or "" for no filter */
-  value: string;
-  onChange: (value: string) => void;
-}
+/**
+ * A filter a table column offers from its header: pick one of its values, or
+ * (`kind: "text"`) type text the column must contain
+ */
+export type ColumnFilterConfig =
+  | {
+      kind?: "options";
+      /** Column name, for labels ("Filter by Company") */
+      label: string;
+      options: { value: string; label: string; count?: number }[];
+      /** The chosen value, or "" for no filter */
+      value: string;
+      onChange: (value: string) => void;
+    }
+  | {
+      kind: "text";
+      label: string;
+      /** The text the column must contain, or "" for no filter */
+      value: string;
+      onChange: (value: string) => void;
+    };
 
 /** Options rendered at once; search narrows longer lists */
 const MAX_VISIBLE = 100;
 
-/**
- * Funnel button in a column header that narrows the list to one of the
- * column's values. Long option lists get a search box
- */
-const ColumnFilter = ({
+/** Funnel button in a column header that opens the column's filter */
+const ColumnFilter = (config: ColumnFilterConfig) =>
+  config.kind === "text" ? (
+    <TextColumnFilter {...config} />
+  ) : (
+    <OptionsColumnFilter {...config} />
+  );
+
+const triggerClass = (active: boolean) =>
+  cn(
+    "inline-flex size-6 items-center justify-center rounded-full transition-colors hover:bg-accent hover:text-foreground",
+    active ? "bg-primary/10 text-primary-600 dark:text-primary-300" : "",
+  );
+
+/** Typing pause before a text filter applies */
+const TEXT_DEBOUNCE_MS = 250;
+
+/** "Contains" filter: the column keeps rows whose value includes the text */
+const TextColumnFilter = ({
+  label,
+  value,
+  onChange,
+}: Extract<ColumnFilterConfig, { kind: "text" }>) => {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(value);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const reported = useRef(value);
+  const report = useRef(onChange);
+  report.current = onChange;
+
+  // Follow outside changes (clearing filters, opening a saved view)
+  useEffect(() => {
+    if (value === reported.current) return;
+    reported.current = value;
+    setText(value);
+  }, [value]);
+
+  useEffect(() => {
+    if (text.trim() === reported.current) return;
+    const timer = setTimeout(() => {
+      reported.current = text.trim();
+      report.current(text.trim());
+    }, TEXT_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  return (
+    <PopoverRoot
+      open={open}
+      onOpenChange={(details) => setOpen(details.open)}
+      positioning={{ placement: "bottom-start", gutter: 6 }}
+      // Opening the filter puts the cursor in its text box
+      initialFocusEl={() => inputRef.current}
+      lazyMount
+      unmountOnExit
+    >
+      <PopoverTrigger
+        aria-label={`Filter by ${label}`}
+        className={triggerClass(!!value)}
+      >
+        <ListFilter className="size-3.5" />
+      </PopoverTrigger>
+      <Portal>
+        <PopoverPositioner>
+          <PopoverContent className="w-[min(16rem,calc(100vw-2rem))] rounded-2xl bg-card p-2 shadow-raised">
+            <input
+              type="search"
+              aria-label={`${label} contains`}
+              placeholder={`${label} contains`}
+              ref={inputRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") setOpen(false);
+              }}
+              className="h-8 w-full rounded-full border border-input bg-card px-3 text-base focus-visible:border-ring focus-visible:outline-none md:text-sm"
+            />
+            {value && (
+              <button
+                type="button"
+                onClick={() => {
+                  setText("");
+                  reported.current = "";
+                  onChange("");
+                  setOpen(false);
+                }}
+                className="mt-1.5 w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-accent"
+              >
+                Clear filter
+              </button>
+            )}
+          </PopoverContent>
+        </PopoverPositioner>
+      </Portal>
+    </PopoverRoot>
+  );
+};
+
+/** Pick one of the column's values. Long option lists get a search box */
+const OptionsColumnFilter = ({
   label,
   options,
   value,
   onChange,
-}: ColumnFilterConfig) => {
+}: Extract<ColumnFilterConfig, { options: unknown }>) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -62,10 +169,7 @@ const ColumnFilter = ({
     >
       <PopoverTrigger
         aria-label={`Filter by ${label}`}
-        className={cn(
-          "inline-flex size-6 items-center justify-center rounded-full transition-colors hover:bg-accent hover:text-foreground",
-          active ? "bg-primary/10 text-primary-600 dark:text-primary-300" : "",
-        )}
+        className={triggerClass(active)}
       >
         <ListFilter className="size-3.5" />
       </PopoverTrigger>

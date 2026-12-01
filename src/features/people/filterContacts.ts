@@ -2,8 +2,13 @@ import {
   matchesFilters,
   parseFieldFilters,
 } from "@/features/customFields/values";
+import {
+  matchesColumns,
+  parseColumnMatch,
+} from "@/features/people/columnMatch";
 import { personName } from "@/features/people/types";
 
+import type { ColumnMatch } from "@/features/people/columnMatch";
 import type { Person } from "@/features/people/types";
 import type { ViewFilters } from "@/features/savedViews/filters";
 
@@ -22,6 +27,8 @@ export interface ContactFilters {
   company: string;
   /** A tag, or "" for any tag */
   tag: string;
+  /** Column "contains" filters: name, email, phone */
+  match: ColumnMatch;
 }
 
 /** The contact filters a saved view stores, so it applies outside the list */
@@ -36,6 +43,7 @@ export const contactFiltersFromView = (
   fields: parseFieldFilters(filters.fields ?? ""),
   company: filters.company ?? "",
   tag: filters.tag ?? "",
+  match: parseColumnMatch(filters.match ?? ""),
 });
 
 /** Which companies each contact belongs to, from company membership rows */
@@ -83,6 +91,10 @@ export const filterContacts = (
       (!filters.company ||
         (companiesByPerson.get(p.id) ?? []).includes(filters.company)) &&
       (!filters.tag || (p.tags ?? []).includes(filters.tag)) &&
+      matchesColumns(
+        { name: personName(p), email: p.emails, phone: p.phone },
+        filters.match,
+      ) &&
       matchesFilters(p.customFields, filters.fields)
     );
   });

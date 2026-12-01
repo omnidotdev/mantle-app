@@ -26,11 +26,14 @@ import {
 } from "@/features/customFields/components/CustomFieldTable";
 import useCustomFields from "@/features/customFields/useCustomFields";
 import {
-  matchesFilters,
   parseFieldFilters,
   serializeFieldFilters,
   toValues,
 } from "@/features/customFields/values";
+import {
+  parseColumnMatch,
+  serializeColumnMatch,
+} from "@/features/people/columnMatch";
 import ImportExportDialog from "@/features/people/components/ImportExportDialog";
 import NetworkSection from "@/features/people/components/NetworkSection";
 import {
@@ -39,6 +42,7 @@ import {
   StopRowClick,
 } from "@/features/people/components/RowActions";
 import TagChip from "@/features/people/components/TagChip";
+import { filterCompanies } from "@/features/people/filterCompanies";
 import {
   companiesByPersonFrom,
   filterContacts,
@@ -58,9 +62,10 @@ import {
 import { useUrlSort } from "@/lib/hooks/util/useUrlSort";
 import { useWorkspaceSlug } from "@/lib/hooks/util/useWorkspaceSlug";
 
-import type { SortingState } from "@tanstack/react-table";
+import type { RowData, SortingState } from "@tanstack/react-table";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 import type { CustomField } from "@/features/customFields/types";
+import type { ColumnMatch } from "@/features/people/columnMatch";
 import type { ContactTypeFilter } from "@/features/people/filterContacts";
 import type { ActiveTab } from "@/features/people/store/peopleStore";
 import type { Company, Person } from "@/features/people/types";
@@ -69,6 +74,35 @@ const COMPANIES_DEFAULT_SORTING: SortingState = [{ id: "name", desc: false }];
 const CONTACTS_DEFAULT_SORTING: SortingState = [
   { id: "lastName", desc: false },
 ];
+
+/**
+ * Column widths (rem) for the companies and contacts lists. Fixed widths keep
+ * the columns still while filters, sorting, and paging change the rows; any
+ * column not listed (custom fields) gets the default
+ */
+const COLUMN_WIDTHS_REM: Record<string, number> = {
+  name: 16,
+  lastName: 13,
+  company: 13,
+  industry: 12,
+  email: 16,
+  phone: 10,
+  internal: 7,
+  tags: 14,
+  actions: 6,
+};
+const DEFAULT_COLUMN_WIDTH_REM = 10;
+
+/** Columns with their fixed widths, and the table's total minimum width */
+const withWidths = <T extends RowData>(columns: DataTableColumnDef<T>[]) => {
+  let total = 0;
+  const sized = columns.map((column) => {
+    const rem = COLUMN_WIDTHS_REM[column.id ?? ""] ?? DEFAULT_COLUMN_WIDTH_REM;
+    total += rem;
+    return { ...column, meta: { ...column.meta, width: `${rem}rem` } };
+  });
+  return { columns: sized, minWidth: `${total}rem` };
+};
 
 /** Tag chips shown in a contact row before the rest collapse into "+N" */
 const MAX_ROW_TAGS = 3;
@@ -113,6 +147,15 @@ const PeoplePage = () => {
   const setFieldFilters = (filters: Record<string, string>) =>
     navigate({
       search: (prev) => ({ ...prev, fields: serializeFieldFilters(filters) }),
+      replace: true,
+    });
+  const columnMatch = useMemo(
+    () => parseColumnMatch(search.match),
+    [search.match],
+  );
+  const setColumnMatch = (match: ColumnMatch) =>
+    navigate({
+      search: (prev) => ({ ...prev, match: serializeColumnMatch(match) }),
       replace: true,
     });
 
@@ -183,6 +226,37 @@ const PeoplePage = () => {
         ];
       }),
     [peopleData],
+  );
+
+  // Export takes exactly what the open list shows, filters included
+  const exportPeople = useMemo(
+    () =>
+      filterContacts(
+        people,
+        {
+          search: searchTerm,
+          type: typeFilter,
+          fields: fieldFilters,
+          company: search.company,
+          tag: search.tag,
+          match: columnMatch,
+        },
+        companiesByPerson,
+      ),
+    [
+      people,
+      searchTerm,
+      typeFilter,
+      fieldFilters,
+      search.company,
+      search.tag,
+      columnMatch,
+      companiesByPerson,
+    ],
+  );
+  const exportCompanies = useMemo(
+    () => filterCompanies(companies, searchTerm, fieldFilters, columnMatch),
+    [companies, searchTerm, fieldFilters, columnMatch],
   );
 
   const invalidateCompanies = () => {
@@ -307,6 +381,8 @@ const PeoplePage = () => {
       {activeTab === "companies" && (
         <CompaniesTable
           organizationId={organizationId}
+          columnMatch={columnMatch}
+          onColumnMatchChange={setColumnMatch}
           hidden={hidden.company}
           companies={companies}
           fields={companyFields}
@@ -330,6 +406,8 @@ const PeoplePage = () => {
       {activeTab === "contacts" && (
         <ContactsTable
           organizationId={organizationId}
+          columnMatch={columnMatch}
+          onColumnMatchChange={setColumnMatch}
           hidden={hidden.person}
           people={people}
           companies={companies}
@@ -383,8 +461,13 @@ const PeoplePage = () => {
         onOpenChange={setImportExportOpen}
         context={activeTab === "companies" ? "companies" : "contacts"}
         organizationId={organizationId}
-        companies={companies}
-        people={people}
+        companies={exportCompanies}
+        people={exportPeople}
+        filtered={
+          activeTab === "companies"
+            ? exportCompanies.length < companies.length
+            : exportPeople.length < people.length
+        }
         fields={activeTab === "companies" ? companyFields : personFields}
       />
 
@@ -416,6 +499,8 @@ type PeopleNavigate = ReturnType<typeof Route.useNavigate>;
 
 const CompaniesTable = ({
   organizationId,
+  columnMatch,
+  onColumnMatchChange,
   hidden,
   companies,
   fields,
@@ -428,6 +513,8 @@ const CompaniesTable = ({
   onDelete,
 }: {
   organizationId: string;
+  columnMatch: ColumnMatch;
+  onColumnMatchChange: (match: ColumnMatch) => void;
   hidden: ReadonlySet<string>;
   companies: Company[];
   fields: CustomField[];
@@ -448,18 +535,22 @@ const CompaniesTable = ({
     navigate: routeNavigate,
   });
 
-  const filteredCompanies = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
+  const filteredCompanies = useMemo(
+    () => filterCompanies(companies, searchTerm, fieldFilters, columnMatch),
+    [companies, searchTerm, fieldFilters, columnMatch],
+  );
 
-    return companies.filter(
-      (c) =>
-        (!term ||
-          [c.name, c.industry, c.email, c.phone, c.website].some((field) =>
-            (field ?? "").toLowerCase().includes(term),
-          )) &&
-        matchesFilters(c.customFields, fieldFilters),
-    );
-  }, [companies, searchTerm, fieldFilters]);
+  /** A header "contains" filter on one column */
+  const textFilter = useCallback(
+    (column: string, label: string) => ({
+      kind: "text" as const,
+      label,
+      value: columnMatch[column] ?? "",
+      onChange: (text: string) =>
+        onColumnMatchChange({ ...columnMatch, [column]: text }),
+    }),
+    [columnMatch, onColumnMatchChange],
+  );
 
   const openCompany = useCallback(
     (company: Company) =>
@@ -476,6 +567,7 @@ const CompaniesTable = ({
         id: "name",
         accessorKey: "name",
         header: "Name",
+        meta: { filter: textFilter("name", "Name") },
         cell: ({ getValue }) => (
           <span className="font-medium">{getValue<string>()}</span>
         ),
@@ -484,6 +576,7 @@ const CompaniesTable = ({
         id: "industry",
         accessorKey: "industry",
         header: "Industry",
+        meta: { filter: textFilter("industry", "Industry") },
         cell: ({ getValue }) => (
           <span className="text-muted-foreground">
             {getValue<string | null>() ?? <EmptyValue />}
@@ -494,12 +587,14 @@ const CompaniesTable = ({
         id: "email",
         accessorKey: "email",
         header: "Email",
+        meta: { filter: textFilter("email", "Email") },
         cell: ({ getValue }) => getValue<string | null>() ?? <EmptyValue />,
       },
       {
         id: "phone",
         accessorKey: "phone",
         header: "Phone",
+        meta: { filter: textFilter("phone", "Phone") },
         cell: ({ getValue }) => (
           <PhoneDisplay value={getValue<string | null>()} />
         ),
@@ -524,12 +619,19 @@ const CompaniesTable = ({
         ),
       },
     ],
-    [onDelete, openCompany, fields, fieldFilters, onFieldFiltersChange],
+    [
+      onDelete,
+      openCompany,
+      fields,
+      fieldFilters,
+      onFieldFiltersChange,
+      textFilter,
+    ],
   );
 
   // Columns for built-in fields the workspace turned off are left out
-  const visibleColumns = useMemo(
-    () => columns.filter((column) => !hidden.has(column.id ?? "")),
+  const { columns: visibleColumns, minWidth: tableMinWidth } = useMemo(
+    () => withWidths(columns.filter((column) => !hidden.has(column.id ?? ""))),
     [columns, hidden],
   );
 
@@ -597,7 +699,8 @@ const CompaniesTable = ({
         columns={visibleColumns}
         sorting={sorting}
         onSortingChange={setSorting}
-        minWidth="640px"
+        minWidth={tableMinWidth}
+        fixedLayout
         pageSize={PAGE_SIZE}
         onRowClick={openCompany}
         rowLabel={(company) => `Open company ${company.name}`}
@@ -619,6 +722,7 @@ const CompaniesTable = ({
                 onClick={() => {
                   onSearchChange("");
                   onFieldFiltersChange({});
+                  onColumnMatchChange({});
                 }}
               >
                 Clear filters
@@ -633,6 +737,8 @@ const CompaniesTable = ({
 
 const ContactsTable = ({
   organizationId,
+  columnMatch,
+  onColumnMatchChange,
   hidden,
   people,
   companies,
@@ -650,6 +756,8 @@ const ContactsTable = ({
   onDelete,
 }: {
   organizationId: string;
+  columnMatch: ColumnMatch;
+  onColumnMatchChange: (match: ColumnMatch) => void;
   hidden: ReadonlySet<string>;
   people: Person[];
   companies: Company[];
@@ -685,6 +793,7 @@ const ContactsTable = ({
           fields: fieldFilters,
           company: search.company,
           tag: search.tag,
+          match: columnMatch,
         },
         companiesByPerson,
       ),
@@ -695,8 +804,21 @@ const ContactsTable = ({
       fieldFilters,
       search.company,
       search.tag,
+      columnMatch,
       companiesByPerson,
     ],
+  );
+
+  /** A header "contains" filter on one column */
+  const textFilter = useCallback(
+    (column: string, label: string) => ({
+      kind: "text" as const,
+      label,
+      value: columnMatch[column] ?? "",
+      onChange: (text: string) =>
+        onColumnMatchChange({ ...columnMatch, [column]: text }),
+    }),
+    [columnMatch, onColumnMatchChange],
   );
 
   const companyName = useMemo(
@@ -751,6 +873,7 @@ const ContactsTable = ({
         accessorFn: (row) =>
           `${row.lastName || row.firstName} ${row.firstName}`,
         header: "Name",
+        meta: { filter: textFilter("name", "Name") },
         cell: ({ row }) => (
           <span className="font-medium">{fullName(row.original)}</span>
         ),
@@ -794,6 +917,7 @@ const ContactsTable = ({
         id: "email",
         accessorFn: (row) => row.emails[0] ?? "",
         header: "Email",
+        meta: { filter: textFilter("email", "Email") },
         cell: ({ row }) => {
           const [first, ...rest] = row.original.emails;
           if (!first) return <EmptyValue />;
@@ -812,6 +936,7 @@ const ContactsTable = ({
         id: "phone",
         accessorKey: "phone",
         header: "Phone",
+        meta: { filter: textFilter("phone", "Phone") },
         cell: ({ getValue }) => (
           <PhoneDisplay value={getValue<string | null>()} />
         ),
@@ -892,12 +1017,13 @@ const ContactsTable = ({
       search.company,
       search.tag,
       onColumnFilterChange,
+      textFilter,
     ],
   );
 
   // Columns for built-in fields the workspace turned off are left out
-  const visibleColumns = useMemo(
-    () => columns.filter((column) => !hidden.has(column.id ?? "")),
+  const { columns: visibleColumns, minWidth: tableMinWidth } = useMemo(
+    () => withWidths(columns.filter((column) => !hidden.has(column.id ?? ""))),
     [columns, hidden],
   );
 
@@ -978,7 +1104,8 @@ const ContactsTable = ({
         columns={visibleColumns}
         sorting={sorting}
         onSortingChange={setSorting}
-        minWidth="760px"
+        minWidth={tableMinWidth}
+        fixedLayout
         pageSize={PAGE_SIZE}
         onRowClick={openContact}
         rowLabel={(person) => `Open contact ${fullName(person)}`}
@@ -1020,6 +1147,7 @@ const ContactsTable = ({
                   onFieldFiltersChange({});
                   onColumnFilterChange("company", "");
                   onColumnFilterChange("tag", "");
+                  onColumnMatchChange({});
                 }}
               >
                 Clear filters

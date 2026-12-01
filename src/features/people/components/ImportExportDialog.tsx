@@ -33,7 +33,10 @@ interface ImportExportDialogProps {
   context: "contacts" | "companies";
   organizationId: string;
   companies: Company[];
+  /** The records to export: what the list shows, filters included */
   people: Person[];
+  /** Whether the list is filtered, so the export says it is a subset */
+  filtered?: boolean;
   /** Custom fields of the open tab's record type, exported by name */
   fields: CustomField[];
 }
@@ -62,6 +65,7 @@ const ImportExportDialog = ({
   organizationId,
   companies,
   people,
+  filtered = false,
   fields,
 }: ImportExportDialogProps) => {
   const queryClient = useQueryClient();
@@ -299,8 +303,17 @@ const ImportExportDialog = ({
             {mode === "export" ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  Download all <span className="tabular">{countLabel}</span> as
-                  a file.
+                  {filtered ? (
+                    <>
+                      Download the <span className="tabular">{countLabel}</span>{" "}
+                      matching your filters as a file.
+                    </>
+                  ) : (
+                    <>
+                      Download all <span className="tabular">{countLabel}</span>{" "}
+                      as a file.
+                    </>
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={exportJSON}>
