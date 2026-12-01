@@ -185,7 +185,11 @@ describe("resolveDemoOperation", () => {
     }>("mutation SendEmailCampaign($input: X!) { x }", {
       input: { campaignId: draft.rowId },
     });
-    expect(sent.sendEmailCampaign).toEqual({ sent: pendingBefore, failed: 0 });
+    expect(sent.sendEmailCampaign).toEqual({
+      sent: pendingBefore,
+      failed: 0,
+      scheduledAt: null,
+    });
 
     const after = (await campaigns()).find((c) => c.rowId === draft.rowId);
     expect(after?.status).toBe("sent");

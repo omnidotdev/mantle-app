@@ -12,7 +12,7 @@ import StatusBadge from "@/components/core/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { summarizeRecipients } from "@/features/campaigns/recipients";
-import { formatSentDate } from "@/features/campaigns/types";
+import { formatSendTime, formatSentDate } from "@/features/campaigns/types";
 import { useEmailCampaignsQuery } from "@/generated/graphql";
 
 import type { SortingState } from "@tanstack/react-table";
@@ -27,6 +27,7 @@ interface CampaignRow {
   subject: string;
   status: string;
   sentAt: string | null;
+  scheduledAt: string | null;
   createdAt: string;
   summary: RecipientSummary;
 }
@@ -70,6 +71,7 @@ const CampaignsPage = () => {
                 subject: node.subject,
                 status: node.status,
                 sentAt: node.sentAt,
+                scheduledAt: node.scheduledAt ?? null,
                 createdAt: node.createdAt ?? "",
                 summary: summarizeRecipients(
                   node.emailRecipientsByCampaignId.nodes.flatMap((r) =>
@@ -122,6 +124,10 @@ const CampaignsPage = () => {
           row.original.sentAt ? (
             <span className="tabular whitespace-nowrap">
               {formatSentDate(row.original.sentAt)}
+            </span>
+          ) : row.original.scheduledAt ? (
+            <span className="tabular whitespace-nowrap">
+              Scheduled {formatSendTime(row.original.scheduledAt)}
             </span>
           ) : (
             <EmptyValue>Not sent</EmptyValue>

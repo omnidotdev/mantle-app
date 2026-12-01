@@ -826,6 +826,8 @@ export type SavedViewPatch = {
 
 export type SendEmailCampaignInput = {
   campaignId: string;
+  /** Send at this time instead of now (the campaign waits as scheduled) */
+  sendAt?: Date | null | undefined;
   /** Send one preview copy here instead of sending the campaign */
   testEmail?: string | null | undefined;
 };
@@ -1126,14 +1128,14 @@ export type EmailCampaignsQueryVariables = Exact<{
 }>;
 
 
-export type EmailCampaignsQuery = { emailCampaigns: { nodes: Array<{ rowId: string, name: string, subject: string, status: string, sentAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, status: string, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, repliedAt: string | null } | null> } } | null> } | null };
+export type EmailCampaignsQuery = { emailCampaigns: { nodes: Array<{ rowId: string, name: string, subject: string, status: string, sentAt: string | null, scheduledAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, status: string, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, repliedAt: string | null } | null> } } | null> } | null };
 
 export type EmailCampaignQueryVariables = Exact<{
   rowId: string;
 }>;
 
 
-export type EmailCampaignQuery = { emailCampaign: { rowId: string, organizationId: string, name: string, fromAddress: string, replyTo: string | null, subject: string, html: string, text: string, status: string, sentAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, campaignId: string, personId: string | null, email: string, variables: unknown, status: string, error: string | null, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, openCount: number, clickedAt: string | null, repliedAt: string | null, createdAt: string | null } | null> } } | null };
+export type EmailCampaignQuery = { emailCampaign: { rowId: string, organizationId: string, name: string, fromAddress: string, replyTo: string | null, subject: string, html: string, text: string, status: string, sentAt: string | null, scheduledAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, campaignId: string, personId: string | null, email: string, variables: unknown, status: string, error: string | null, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, openCount: number, clickedAt: string | null, repliedAt: string | null, createdAt: string | null } | null> } } | null };
 
 export type EmailRecipientsByPersonQueryVariables = Exact<{
   personId: string;
@@ -1196,7 +1198,14 @@ export type SendEmailCampaignMutationVariables = Exact<{
 }>;
 
 
-export type SendEmailCampaignMutation = { sendEmailCampaign: { sent: number, failed: number } };
+export type SendEmailCampaignMutation = { sendEmailCampaign: { sent: number, failed: number, scheduledAt: string | null } };
+
+export type CancelScheduledEmailCampaignMutationVariables = Exact<{
+  campaignId: string;
+}>;
+
+
+export type CancelScheduledEmailCampaignMutation = { cancelScheduledEmailCampaign: boolean };
 
 export type ConnectHeraldMutationVariables = Exact<{
   input: ConnectHeraldInput;
@@ -1770,6 +1779,7 @@ export const EmailCampaignsDocument = gql`
       subject
       status
       sentAt
+      scheduledAt
       createdAt
       updatedAt
       emailRecipientsByCampaignId {
@@ -1799,6 +1809,7 @@ export const EmailCampaignDocument = gql`
     text
     status
     sentAt
+    scheduledAt
     createdAt
     updatedAt
     emailRecipientsByCampaignId {
@@ -1909,7 +1920,13 @@ export const SendEmailCampaignDocument = gql`
   sendEmailCampaign(input: $input) {
     sent
     failed
+    scheduledAt
   }
+}
+    `;
+export const CancelScheduledEmailCampaignDocument = gql`
+    mutation CancelScheduledEmailCampaign($campaignId: UUID!) {
+  cancelScheduledEmailCampaign(campaignId: $campaignId)
 }
     `;
 export const ConnectHeraldDocument = gql`
@@ -2508,6 +2525,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     SendEmailCampaign(variables: SendEmailCampaignMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<SendEmailCampaignMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<SendEmailCampaignMutation>({ document: SendEmailCampaignDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'SendEmailCampaign', 'mutation', variables);
+    },
+    CancelScheduledEmailCampaign(variables: CancelScheduledEmailCampaignMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CancelScheduledEmailCampaignMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CancelScheduledEmailCampaignMutation>({ document: CancelScheduledEmailCampaignDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CancelScheduledEmailCampaign', 'mutation', variables);
     },
     ConnectHerald(variables: ConnectHeraldMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ConnectHeraldMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<ConnectHeraldMutation>({ document: ConnectHeraldDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ConnectHerald', 'mutation', variables);

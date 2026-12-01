@@ -826,6 +826,8 @@ export type SavedViewPatch = {
 
 export type SendEmailCampaignInput = {
   campaignId: string;
+  /** Send at this time instead of now (the campaign waits as scheduled) */
+  sendAt?: Date | null | undefined;
   /** Send one preview copy here instead of sending the campaign */
   testEmail?: string | null | undefined;
 };
@@ -1126,14 +1128,14 @@ export type EmailCampaignsQueryVariables = Exact<{
 }>;
 
 
-export type EmailCampaignsQuery = { emailCampaigns: { nodes: Array<{ rowId: string, name: string, subject: string, status: string, sentAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, status: string, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, repliedAt: string | null } | null> } } | null> } | null };
+export type EmailCampaignsQuery = { emailCampaigns: { nodes: Array<{ rowId: string, name: string, subject: string, status: string, sentAt: string | null, scheduledAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, status: string, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, repliedAt: string | null } | null> } } | null> } | null };
 
 export type EmailCampaignQueryVariables = Exact<{
   rowId: string;
 }>;
 
 
-export type EmailCampaignQuery = { emailCampaign: { rowId: string, organizationId: string, name: string, fromAddress: string, replyTo: string | null, subject: string, html: string, text: string, status: string, sentAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, campaignId: string, personId: string | null, email: string, variables: unknown, status: string, error: string | null, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, openCount: number, clickedAt: string | null, repliedAt: string | null, createdAt: string | null } | null> } } | null };
+export type EmailCampaignQuery = { emailCampaign: { rowId: string, organizationId: string, name: string, fromAddress: string, replyTo: string | null, subject: string, html: string, text: string, status: string, sentAt: string | null, scheduledAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, campaignId: string, personId: string | null, email: string, variables: unknown, status: string, error: string | null, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, openCount: number, clickedAt: string | null, repliedAt: string | null, createdAt: string | null } | null> } } | null };
 
 export type EmailRecipientsByPersonQueryVariables = Exact<{
   personId: string;
@@ -1196,7 +1198,14 @@ export type SendEmailCampaignMutationVariables = Exact<{
 }>;
 
 
-export type SendEmailCampaignMutation = { sendEmailCampaign: { sent: number, failed: number } };
+export type SendEmailCampaignMutation = { sendEmailCampaign: { sent: number, failed: number, scheduledAt: string | null } };
+
+export type CancelScheduledEmailCampaignMutationVariables = Exact<{
+  campaignId: string;
+}>;
+
+
+export type CancelScheduledEmailCampaignMutation = { cancelScheduledEmailCampaign: boolean };
 
 export type ConnectHeraldMutationVariables = Exact<{
   input: ConnectHeraldInput;
@@ -2629,6 +2638,7 @@ export const EmailCampaignsDocument = new TypedDocumentString(`
       subject
       status
       sentAt
+      scheduledAt
       createdAt
       updatedAt
       emailRecipientsByCampaignId {
@@ -2740,6 +2750,7 @@ export const EmailCampaignDocument = new TypedDocumentString(`
     text
     status
     sentAt
+    scheduledAt
     createdAt
     updatedAt
     emailRecipientsByCampaignId {
@@ -3210,6 +3221,7 @@ export const SendEmailCampaignDocument = new TypedDocumentString(`
   sendEmailCampaign(input: $input) {
     sent
     failed
+    scheduledAt
   }
 }
     `);
@@ -3231,6 +3243,30 @@ useSendEmailCampaignMutation.getKey = () => ['SendEmailCampaign'];
 
 
 useSendEmailCampaignMutation.fetcher = (variables: SendEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<SendEmailCampaignMutation, SendEmailCampaignMutationVariables>(SendEmailCampaignDocument, variables, options);
+
+export const CancelScheduledEmailCampaignDocument = new TypedDocumentString(`
+    mutation CancelScheduledEmailCampaign($campaignId: UUID!) {
+  cancelScheduledEmailCampaign(campaignId: $campaignId)
+}
+    `);
+
+export const useCancelScheduledEmailCampaignMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CancelScheduledEmailCampaignMutation, TError, CancelScheduledEmailCampaignMutationVariables, TContext>) => {
+    
+    return useMutation<CancelScheduledEmailCampaignMutation, TError, CancelScheduledEmailCampaignMutationVariables, TContext>(
+      {
+    mutationKey: ['CancelScheduledEmailCampaign'],
+    mutationFn: (variables?: CancelScheduledEmailCampaignMutationVariables) => graphqlFetch<CancelScheduledEmailCampaignMutation, CancelScheduledEmailCampaignMutationVariables>(CancelScheduledEmailCampaignDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCancelScheduledEmailCampaignMutation.getKey = () => ['CancelScheduledEmailCampaign'];
+
+
+useCancelScheduledEmailCampaignMutation.fetcher = (variables: CancelScheduledEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CancelScheduledEmailCampaignMutation, CancelScheduledEmailCampaignMutationVariables>(CancelScheduledEmailCampaignDocument, variables, options);
 
 export const ConnectHeraldDocument = new TypedDocumentString(`
     mutation ConnectHerald($input: ConnectHeraldInput!) {
