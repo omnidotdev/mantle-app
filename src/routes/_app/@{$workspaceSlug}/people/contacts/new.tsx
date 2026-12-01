@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import BackLink from "@/components/core/BackLink";
 import EmptyState from "@/components/core/EmptyState";
+import LoadingState from "@/components/core/LoadingState";
 import MobileActionBar from "@/components/core/MobileActionBar";
 import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
@@ -37,7 +38,7 @@ const defaultPerson: Partial<Person> = {
 const NewContactPage = () => {
   const { organizationId } = Route.useRouteContext();
   const { fields: customFields } = useCustomFields(organizationId, "person");
-  const { hidden } = useHiddenFields(organizationId);
+  const { hidden, isLoading: hiddenLoading } = useHiddenFields(organizationId);
   const { workspaceSlug } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -126,6 +127,16 @@ const NewContactPage = () => {
           title="No workspace selected"
           description="Select a workspace to create contacts."
         />
+      </PageContainer>
+    );
+  }
+
+  // The workspace's hidden fields decide which fields the form shows, so wait
+  // for them rather than show fields that then disappear
+  if (hiddenLoading) {
+    return (
+      <PageContainer width="narrow">
+        <LoadingState label="Loading form" />
       </PageContainer>
     );
   }

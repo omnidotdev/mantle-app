@@ -24,7 +24,7 @@ const ContactCompanies = ({
   const [newCompanyId, setNewCompanyId] = useState("");
   const [newTitle, setNewTitle] = useState("");
 
-  const { data } = useCompanyMembersByPersonQuery(
+  const { data, isLoading } = useCompanyMembersByPersonQuery(
     { personId },
     { enabled: !!personId },
   );
@@ -109,6 +109,7 @@ const ContactCompanies = ({
         title: membership.title ?? null,
         isPrimary: membership.isPrimary ?? false,
       }))}
+      loading={isLoading}
       emptyLabel="No companies yet"
       primaryLabel="Primary company"
       removeDescription="The company stays in People. Only this contact's link to it is removed."

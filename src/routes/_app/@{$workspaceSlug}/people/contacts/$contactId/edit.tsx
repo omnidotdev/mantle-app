@@ -32,7 +32,7 @@ import type { Person } from "@/features/people/types";
 const EditContactPage = () => {
   const { organizationId } = Route.useRouteContext();
   const { fields: customFields } = useCustomFields(organizationId, "person");
-  const { hidden } = useHiddenFields(organizationId);
+  const { hidden, isLoading: hiddenLoading } = useHiddenFields(organizationId);
   const { workspaceSlug, contactId } = Route.useParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -199,7 +199,9 @@ const EditContactPage = () => {
     );
   }
 
-  if (isLoading) {
+  // Keep loading until the record (and the workspace's hidden fields) fill
+  // the form, so it never shows blank or with fields about to hide
+  if (isLoading || hiddenLoading || (person && !initialized)) {
     return (
       <PageContainer width="narrow">
         <LoadingState label="Loading contact" />

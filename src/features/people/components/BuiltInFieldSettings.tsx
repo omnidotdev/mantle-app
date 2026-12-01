@@ -7,6 +7,7 @@ import {
 } from "@omnidotdev/thornberry/switch";
 import { toast } from "sonner";
 
+import LoadingState from "@/components/core/LoadingState";
 import SectionCard from "@/components/core/SectionCard";
 import { BUILT_IN_FIELDS } from "@/features/people/builtInFields";
 import useHiddenFields from "@/features/people/useHiddenFields";
@@ -29,7 +30,7 @@ const BuiltInFieldSettings = ({
   organizationId: string;
   canManage: boolean;
 }) => {
-  const { hidden, setHidden } = useHiddenFields(organizationId);
+  const { hidden, isLoading, setHidden } = useHiddenFields(organizationId);
 
   return (
     <SectionCard title="Standard fields">
@@ -38,33 +39,38 @@ const BuiltInFieldSettings = ({
         forms and lists; anything already saved is kept.
         {!canManage && " Only workspace owners and admins can change these."}
       </p>
-      <div className="grid gap-6 sm:grid-cols-2">
-        {GROUPS.map(({ entity, title }) => (
-          <fieldset key={entity} className="space-y-2.5">
-            <legend className="mb-2 text-sm font-medium">{title}</legend>
-            {BUILT_IN_FIELDS[entity].map((field) => (
-              <SwitchRoot
-                key={field.key}
-                ids={{ hiddenInput: `field-${entity}-${field.key}` }}
-                checked={!hidden[entity].has(field.key)}
-                disabled={!canManage}
-                onCheckedChange={(details) =>
-                  setHidden(entity, field.key, !details.checked).catch(() =>
-                    toast.error("Could not update the field"),
-                  )
-                }
-                className="flex items-center justify-between gap-3"
-              >
-                <SwitchLabel className="text-sm">{field.label}</SwitchLabel>
-                <SwitchControl>
-                  <SwitchThumb />
-                </SwitchControl>
-                <SwitchHiddenInput />
-              </SwitchRoot>
-            ))}
-          </fieldset>
-        ))}
-      </div>
+      {/* Until the saved choices load, every switch would read as on */}
+      {isLoading ? (
+        <LoadingState label="Loading standard fields" />
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2">
+          {GROUPS.map(({ entity, title }) => (
+            <fieldset key={entity} className="space-y-2.5">
+              <legend className="mb-2 text-sm font-medium">{title}</legend>
+              {BUILT_IN_FIELDS[entity].map((field) => (
+                <SwitchRoot
+                  key={field.key}
+                  ids={{ hiddenInput: `field-${entity}-${field.key}` }}
+                  checked={!hidden[entity].has(field.key)}
+                  disabled={!canManage}
+                  onCheckedChange={(details) =>
+                    setHidden(entity, field.key, !details.checked).catch(() =>
+                      toast.error("Could not update the field"),
+                    )
+                  }
+                  className="flex items-center justify-between gap-3"
+                >
+                  <SwitchLabel className="text-sm">{field.label}</SwitchLabel>
+                  <SwitchControl>
+                    <SwitchThumb />
+                  </SwitchControl>
+                  <SwitchHiddenInput />
+                </SwitchRoot>
+              ))}
+            </fieldset>
+          ))}
+        </div>
+      )}
     </SectionCard>
   );
 };

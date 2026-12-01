@@ -322,7 +322,8 @@ const EditQuotePage = () => {
     );
   }
 
-  if (isLoading) {
+  // Keep loading until the record fills the form, so it never shows blank
+  if (isLoading || (quote && !initialized)) {
     return (
       <PageContainer>
         <LoadingState label="Loading quote" />

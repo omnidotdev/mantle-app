@@ -162,6 +162,7 @@ const EmailSendingCard = ({
           organizationId={organizationId}
           canManage={canManage}
           connected={replyTracking}
+          loading={isLoading}
           onConnected={(status) =>
             queryClient.setQueryData(useEmailSendingQuery.getKey(variables), {
               emailSending: { ...data?.emailSending, ...status },
@@ -247,11 +248,14 @@ const ReplyMailbox = ({
   organizationId,
   canManage,
   connected,
+  loading,
   onConnected,
 }: {
   organizationId: string;
   canManage: boolean;
   connected: boolean;
+  /** The status is still loading, so it is not shown as off yet */
+  loading: boolean;
   onConnected: (status: { replyTracking: boolean }) => void;
 }) => {
   const connectMutation = useConnectReplyMailboxMutation();
@@ -296,10 +300,12 @@ const ReplyMailbox = ({
     <div className="space-y-3 border-t border-border pt-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium">Reply tracking</p>
-        <StatusBadge
-          status={connected ? "active" : "inactive"}
-          label={connected ? "On" : "Off"}
-        />
+        {!loading && (
+          <StatusBadge
+            status={connected ? "active" : "inactive"}
+            label={connected ? "On" : "Off"}
+          />
+        )}
       </div>
       <p className="text-sm text-muted-foreground">
         Replies go to your own mailbox, not through Herald. Connect that mailbox

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import EmptyState from "@/components/core/EmptyState";
+import LoadingState from "@/components/core/LoadingState";
 import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
 import SectionCard from "@/components/core/SectionCard";
@@ -90,7 +91,11 @@ const LogoPreview = ({ url }: { url: string }) => {
 
 const SettingsPage = () => {
   const { organizationId, workspaceSlug, session } = Route.useRouteContext();
-  const { profile: existing, save } = useWorkspaceProfile(organizationId);
+  const {
+    profile: existing,
+    isLoading: profileLoading,
+    save,
+  } = useWorkspaceProfile(organizationId);
   const loginHint = useHubLoginHint();
   const [saving, setSaving] = useState(false);
 
@@ -121,6 +126,8 @@ const SettingsPage = () => {
   };
 
   const [form, setForm] = useState<FormState>(defaultForm);
+  // Whether the saved profile has filled the form yet
+  const [filled, setFilled] = useState(false);
 
   useEffect(() => {
     if (existing) {
@@ -143,7 +150,9 @@ const SettingsPage = () => {
         accentColor: existing.accentColor,
       });
     }
-  }, [existing]);
+    // Filled once the saved profile is in, or the load found none
+    if (existing || !profileLoading) setFilled(true);
+  }, [existing, profileLoading]);
 
   const handleChange = (field: keyof FormState, value: string | null) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -194,213 +203,224 @@ const SettingsPage = () => {
 
       <div className="grid gap-4 md:gap-6">
         <SectionCard title="Workspace profile">
-          <form
-            method="post"
-            className="space-y-6"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (isValid && canEdit) void handleSave();
-            }}
-          >
-            {!canEdit && (
-              <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-                Only workspace owners and admins can change the workspace
-                profile.
-              </p>
-            )}
-            <fieldset
-              disabled={!canEdit}
-              className="m-0 min-w-0 space-y-6 border-0 p-0"
+          {/* Until the saved profile fills the form, show it loading, not blank */}
+          {!filled ? (
+            <LoadingState label="Loading workspace profile" />
+          ) : (
+            <form
+              method="post"
+              className="space-y-6"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (isValid && canEdit) void handleSave();
+              }}
             >
-              <div className="space-y-4">
-                <GroupHeading>Company</GroupHeading>
+              {!canEdit && (
+                <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                  Only workspace owners and admins can change the workspace
+                  profile.
+                </p>
+              )}
+              <fieldset
+                disabled={!canEdit}
+                className="m-0 min-w-0 space-y-6 border-0 p-0"
+              >
+                <div className="space-y-4">
+                  <GroupHeading>Company</GroupHeading>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field id="org-company-name" label="Company name" required>
-                    <Input
-                      id="org-company-name"
-                      value={form.companyName}
-                      onChange={(e) =>
-                        handleChange("companyName", e.target.value)
-                      }
-                      placeholder="Your company name"
-                      required
-                    />
-                  </Field>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field id="org-company-name" label="Company name" required>
+                      <Input
+                        id="org-company-name"
+                        value={form.companyName}
+                        onChange={(e) =>
+                          handleChange("companyName", e.target.value)
+                        }
+                        placeholder="Your company name"
+                        required
+                      />
+                    </Field>
 
-                  <Field id="org-website" label="Website">
-                    <Input
-                      id="org-website"
-                      value={form.website ?? ""}
-                      onChange={(e) =>
-                        handleChange("website", e.target.value || null)
-                      }
-                      placeholder="https://example.com"
-                    />
-                  </Field>
+                    <Field id="org-website" label="Website">
+                      <Input
+                        id="org-website"
+                        value={form.website ?? ""}
+                        onChange={(e) =>
+                          handleChange("website", e.target.value || null)
+                        }
+                        placeholder="https://example.com"
+                      />
+                    </Field>
 
-                  <Field id="org-logo-url" label="Logo URL" wide>
-                    <Input
-                      id="org-logo-url"
-                      value={form.logoUrl ?? ""}
-                      onChange={(e) =>
-                        handleChange("logoUrl", e.target.value || null)
-                      }
-                      placeholder="https://example.com/logo.svg"
-                    />
-                    {form.logoUrl && <LogoPreview url={form.logoUrl} />}
-                  </Field>
+                    <Field id="org-logo-url" label="Logo URL" wide>
+                      <Input
+                        id="org-logo-url"
+                        value={form.logoUrl ?? ""}
+                        onChange={(e) =>
+                          handleChange("logoUrl", e.target.value || null)
+                        }
+                        placeholder="https://example.com/logo.svg"
+                      />
+                      {form.logoUrl && <LogoPreview url={form.logoUrl} />}
+                    </Field>
 
-                  <Field id="org-registration-state" label="Registration state">
-                    <Input
+                    <Field
                       id="org-registration-state"
-                      value={form.registrationState ?? ""}
-                      onChange={(e) =>
-                        handleChange(
-                          "registrationState",
-                          e.target.value || null,
-                        )
-                      }
-                      placeholder="e.g. Minnesota"
-                    />
-                  </Field>
+                      label="Registration state"
+                    >
+                      <Input
+                        id="org-registration-state"
+                        value={form.registrationState ?? ""}
+                        onChange={(e) =>
+                          handleChange(
+                            "registrationState",
+                            e.target.value || null,
+                          )
+                        }
+                        placeholder="e.g. Minnesota"
+                      />
+                    </Field>
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-4">
-                <GroupHeading>Primary contact</GroupHeading>
+                <div className="space-y-4">
+                  <GroupHeading>Primary contact</GroupHeading>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field id="org-contact-name" label="Contact name" required>
-                    <Input
-                      id="org-contact-name"
-                      value={form.contactName}
-                      onChange={(e) =>
-                        handleChange("contactName", e.target.value)
-                      }
-                      placeholder="Full name"
-                      required
-                    />
-                  </Field>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field id="org-contact-name" label="Contact name" required>
+                      <Input
+                        id="org-contact-name"
+                        value={form.contactName}
+                        onChange={(e) =>
+                          handleChange("contactName", e.target.value)
+                        }
+                        placeholder="Full name"
+                        required
+                      />
+                    </Field>
 
-                  <Field id="org-contact-title" label="Title">
-                    <Input
-                      id="org-contact-title"
-                      value={form.contactTitle ?? ""}
-                      onChange={(e) =>
-                        handleChange("contactTitle", e.target.value || null)
-                      }
-                      placeholder="e.g. CEO"
-                    />
-                  </Field>
+                    <Field id="org-contact-title" label="Title">
+                      <Input
+                        id="org-contact-title"
+                        value={form.contactTitle ?? ""}
+                        onChange={(e) =>
+                          handleChange("contactTitle", e.target.value || null)
+                        }
+                        placeholder="e.g. CEO"
+                      />
+                    </Field>
 
-                  <Field id="org-email" label="Email" required>
-                    <Input
-                      id="org-email"
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => handleChange("email", e.target.value)}
-                      placeholder="contact@company.com"
-                      required
-                    />
-                  </Field>
+                    <Field id="org-email" label="Email" required>
+                      <Input
+                        id="org-email"
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => handleChange("email", e.target.value)}
+                        placeholder="contact@company.com"
+                        required
+                      />
+                    </Field>
 
-                  <Field id="org-phone" label="Phone">
-                    <PhoneInput
-                      id="org-phone"
-                      value={form.phone ?? null}
-                      onChange={(phone) => handleChange("phone", phone)}
-                      region={resolveRegion(form.country)}
-                      placeholder="(555) 555-5555"
-                    />
-                  </Field>
+                    <Field id="org-phone" label="Phone">
+                      <PhoneInput
+                        id="org-phone"
+                        value={form.phone ?? null}
+                        onChange={(phone) => handleChange("phone", phone)}
+                        region={resolveRegion(form.country)}
+                        placeholder="(555) 555-5555"
+                      />
+                    </Field>
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-4">
-                <GroupHeading>Address</GroupHeading>
+                <div className="space-y-4">
+                  <GroupHeading>Address</GroupHeading>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field id="org-address1" label="Address line 1" wide>
-                    <Input
-                      id="org-address1"
-                      value={form.addressLine1 ?? ""}
-                      onChange={(e) =>
-                        handleChange("addressLine1", e.target.value || null)
-                      }
-                      placeholder="Street address"
-                    />
-                  </Field>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field id="org-address1" label="Address line 1" wide>
+                      <Input
+                        id="org-address1"
+                        value={form.addressLine1 ?? ""}
+                        onChange={(e) =>
+                          handleChange("addressLine1", e.target.value || null)
+                        }
+                        placeholder="Street address"
+                      />
+                    </Field>
 
-                  <Field id="org-address2" label="Address line 2" wide>
-                    <Input
-                      id="org-address2"
-                      value={form.addressLine2 ?? ""}
-                      onChange={(e) =>
-                        handleChange("addressLine2", e.target.value || null)
-                      }
-                      placeholder="Suite, unit, etc."
-                    />
-                  </Field>
+                    <Field id="org-address2" label="Address line 2" wide>
+                      <Input
+                        id="org-address2"
+                        value={form.addressLine2 ?? ""}
+                        onChange={(e) =>
+                          handleChange("addressLine2", e.target.value || null)
+                        }
+                        placeholder="Suite, unit, etc."
+                      />
+                    </Field>
 
-                  <Field id="org-city" label="City">
-                    <Input
-                      id="org-city"
-                      value={form.city ?? ""}
-                      onChange={(e) =>
-                        handleChange("city", e.target.value || null)
-                      }
-                      placeholder="City"
-                    />
-                  </Field>
+                    <Field id="org-city" label="City">
+                      <Input
+                        id="org-city"
+                        value={form.city ?? ""}
+                        onChange={(e) =>
+                          handleChange("city", e.target.value || null)
+                        }
+                        placeholder="City"
+                      />
+                    </Field>
 
-                  <Field id="org-state" label="State">
-                    <Input
-                      id="org-state"
-                      value={form.state ?? ""}
-                      onChange={(e) =>
-                        handleChange("state", e.target.value || null)
-                      }
-                      placeholder="State"
-                    />
-                  </Field>
+                    <Field id="org-state" label="State">
+                      <Input
+                        id="org-state"
+                        value={form.state ?? ""}
+                        onChange={(e) =>
+                          handleChange("state", e.target.value || null)
+                        }
+                        placeholder="State"
+                      />
+                    </Field>
 
-                  <Field id="org-postal" label="Postal code">
-                    <Input
-                      id="org-postal"
-                      value={form.postalCode ?? ""}
-                      onChange={(e) =>
-                        handleChange("postalCode", e.target.value || null)
-                      }
-                      placeholder="12345"
-                    />
-                  </Field>
+                    <Field id="org-postal" label="Postal code">
+                      <Input
+                        id="org-postal"
+                        value={form.postalCode ?? ""}
+                        onChange={(e) =>
+                          handleChange("postalCode", e.target.value || null)
+                        }
+                        placeholder="12345"
+                      />
+                    </Field>
 
-                  <Field id="org-country" label="Country">
-                    <Input
-                      id="org-country"
-                      value={form.country ?? ""}
-                      onChange={(e) =>
-                        handleChange("country", e.target.value || null)
-                      }
-                      placeholder="Country"
-                    />
-                  </Field>
+                    <Field id="org-country" label="Country">
+                      <Input
+                        id="org-country"
+                        value={form.country ?? ""}
+                        onChange={(e) =>
+                          handleChange("country", e.target.value || null)
+                        }
+                        placeholder="Country"
+                      />
+                    </Field>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex flex-col-reverse items-stretch gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end">
-                {!isValid && (
-                  <p className="text-xs text-muted-foreground">
-                    Company name, contact name, and email are required.
-                  </p>
-                )}
-                <Button type="submit" disabled={!isValid || !canEdit || saving}>
-                  {saving ? "Saving..." : "Save profile"}
-                </Button>
-              </div>
-            </fieldset>
-          </form>
+                <div className="flex flex-col-reverse items-stretch gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end">
+                  {!isValid && (
+                    <p className="text-xs text-muted-foreground">
+                      Company name, contact name, and email are required.
+                    </p>
+                  )}
+                  <Button
+                    type="submit"
+                    disabled={!isValid || !canEdit || saving}
+                  >
+                    {saving ? "Saving..." : "Save profile"}
+                  </Button>
+                </div>
+              </fieldset>
+            </form>
+          )}
         </SectionCard>
 
         <WorkspacePlanCard

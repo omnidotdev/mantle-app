@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import LoadingState from "@/components/core/LoadingState";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -45,7 +46,9 @@ const ClientInvoiceNumbering = ({
 }: ClientInvoiceNumberingProps) => {
   const queryClient = useQueryClient();
 
-  const { data } = useDocumentNumberingConfigsQuery({ organizationId });
+  const { data, isError } = useDocumentNumberingConfigsQuery({
+    organizationId,
+  });
 
   const configs = data?.documentNumberingConfigs?.nodes;
   const existing = configs?.find(
@@ -143,6 +146,16 @@ const ClientInvoiceNumbering = ({
   };
 
   const preview = formatPreview({ ...base, prefix, idStrategy });
+
+  // Until the saved override is read into the form, the toggle would show off
+  // for a client that has one
+  if (!initialized && !isError) {
+    return (
+      <SectionCard title="Invoice numbering" className="mt-6">
+        <LoadingState label="Loading invoice numbering" />
+      </SectionCard>
+    );
+  }
 
   return (
     <SectionCard title="Invoice numbering" className="mt-6">

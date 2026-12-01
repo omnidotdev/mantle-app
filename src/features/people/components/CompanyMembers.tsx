@@ -23,7 +23,7 @@ const CompanyMembers = ({ companyId, organizationId }: CompanyMembersProps) => {
   const [newPersonId, setNewPersonId] = useState("");
   const [newTitle, setNewTitle] = useState("");
 
-  const { data } = useCompanyMembersByCompanyQuery(
+  const { data, isLoading } = useCompanyMembersByCompanyQuery(
     { companyId },
     { enabled: !!companyId },
   );
@@ -132,6 +132,7 @@ const CompanyMembers = ({ companyId, organizationId }: CompanyMembersProps) => {
         title: member.title ?? null,
         isPrimary: member.isPrimary ?? false,
       }))}
+      loading={isLoading}
       emptyLabel="No members yet"
       primaryLabel="Primary contact"
       removeDescription="The contact stays in People. Only their link to this company is removed."

@@ -2,6 +2,7 @@ import { Input } from "@omnidotdev/thornberry/input";
 import { Plus, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 
+import LoadingState from "@/components/core/LoadingState";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
@@ -21,6 +22,8 @@ interface MembershipListProps {
   /** Card heading ("Members", "Companies") */
   heading: string;
   items: MembershipItem[];
+  /** The rows are still loading, so neither they nor the empty label show yet */
+  loading?: boolean;
   /** Shown when there are no rows yet ("No members yet") */
   emptyLabel: string;
   /** Tooltip for the filled star ("Primary contact") */
@@ -46,6 +49,7 @@ interface MembershipListProps {
 const MembershipList = ({
   heading,
   items,
+  loading = false,
   emptyLabel,
   primaryLabel,
   removeDescription,
@@ -62,7 +66,9 @@ const MembershipList = ({
 
   return (
     <SectionCard title={heading}>
-      {items.length > 0 ? (
+      {loading ? (
+        <LoadingState label={`Loading ${heading.toLowerCase()}`} />
+      ) : items.length > 0 ? (
         <ul className="mb-4 space-y-2">
           {items.map((item) => (
             <li
