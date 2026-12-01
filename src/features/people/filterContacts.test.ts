@@ -102,6 +102,7 @@ describe("contactFiltersFromView", () => {
         fields: "stage:customer",
         company: "c1",
         tag: "vip",
+        consent: "yes",
         match: "name:ada;email:wapo.com",
         sortBy: "lastName",
       }),
@@ -111,6 +112,7 @@ describe("contactFiltersFromView", () => {
       fields: { stage: "customer" },
       company: "c1",
       tag: "vip",
+      consent: "yes",
       match: { name: "ada", email: "wapo.com" },
     });
   });

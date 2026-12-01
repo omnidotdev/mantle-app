@@ -10,6 +10,7 @@ const VIEW_FILTER_KEYS = [
   "fields",
   "company",
   "tag",
+  "consent",
   "match",
   "sortBy",
   "sortDir",
@@ -53,6 +54,9 @@ export const viewSearch = (filters: ViewFilters) => ({
   fields: filters.fields ?? "",
   company: filters.company ?? "",
   tag: filters.tag ?? "",
+  consent: (filters.consent === "yes" || filters.consent === "no"
+    ? filters.consent
+    : "") as "" | "yes" | "no",
   match: filters.match ?? "",
   sortBy: filters.sortBy,
   sortDir:

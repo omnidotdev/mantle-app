@@ -88,6 +88,7 @@ const COLUMN_WIDTHS_REM: Record<string, number> = {
   email: 16,
   phone: 10,
   internal: 7,
+  emailConsent: 9,
   tags: 14,
   actions: 6,
 };
@@ -240,6 +241,7 @@ const PeoplePage = () => {
           fields: fieldFilters,
           company: search.company,
           tag: search.tag,
+          consent: search.consent,
           match: columnMatch,
         },
         companiesByPerson,
@@ -251,6 +253,7 @@ const PeoplePage = () => {
       fieldFilters,
       search.company,
       search.tag,
+      search.consent,
       columnMatch,
       companiesByPerson,
     ],
@@ -763,7 +766,10 @@ const ContactsTable = ({
   people: Person[];
   companies: Company[];
   companiesByPerson: Map<string, string[]>;
-  onColumnFilterChange: (key: "company" | "tag", value: string) => void;
+  onColumnFilterChange: (
+    key: "company" | "tag" | "consent",
+    value: string,
+  ) => void;
   fields: CustomField[];
   fieldFilters: Record<string, string>;
   onFieldFiltersChange: (filters: Record<string, string>) => void;
@@ -794,6 +800,7 @@ const ContactsTable = ({
           fields: fieldFilters,
           company: search.company,
           tag: search.tag,
+          consent: search.consent,
           match: columnMatch,
         },
         companiesByPerson,
@@ -805,6 +812,7 @@ const ContactsTable = ({
       fieldFilters,
       search.company,
       search.tag,
+      search.consent,
       columnMatch,
       companiesByPerson,
     ],
@@ -856,6 +864,14 @@ const ContactsTable = ({
     () => people.filter((p) => p.internal).length,
     [people],
   );
+
+  const consentOptions = useMemo(() => {
+    const consented = people.filter((p) => p.emailConsent).length;
+    return [
+      { value: "yes", label: "Consented", count: consented },
+      { value: "no", label: "No consent", count: people.length - consented },
+    ];
+  }, [people]);
 
   const openContact = useCallback(
     (person: Person) =>
@@ -943,6 +959,25 @@ const ContactsTable = ({
         ),
       },
       {
+        id: "emailConsent",
+        accessorKey: "emailConsent",
+        header: "Email consent",
+        meta: {
+          filter: {
+            label: "Email consent",
+            options: consentOptions,
+            value: search.consent,
+            onChange: (value) => onColumnFilterChange("consent", value),
+          },
+        },
+        cell: ({ getValue }) =>
+          getValue<boolean>() ? (
+            <span>Consented</span>
+          ) : (
+            <EmptyValue>No</EmptyValue>
+          ),
+      },
+      {
         id: "internal",
         accessorKey: "internal",
         header: "Type",
@@ -1017,6 +1052,8 @@ const ContactsTable = ({
       tagOptions,
       search.company,
       search.tag,
+      consentOptions,
+      search.consent,
       onColumnFilterChange,
       textFilter,
     ],
@@ -1148,6 +1185,7 @@ const ContactsTable = ({
                   onFieldFiltersChange({});
                   onColumnFilterChange("company", "");
                   onColumnFilterChange("tag", "");
+                  onColumnFilterChange("consent", "");
                   onColumnMatchChange({});
                 }}
               >

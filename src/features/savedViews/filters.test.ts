@@ -40,6 +40,7 @@ describe("saved view filters", () => {
       fields: "a:b",
       company: "",
       tag: "",
+      consent: "",
       match: "",
       sortBy: undefined,
       sortDir: undefined,
