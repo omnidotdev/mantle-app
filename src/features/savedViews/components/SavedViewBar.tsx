@@ -10,7 +10,7 @@ import {
 import { Input } from "@omnidotdev/thornberry/input";
 import { Label } from "@omnidotdev/thornberry/label";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bookmark, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -48,6 +48,9 @@ interface SavedViewBarProps {
   activeViewId: string;
   /** Open a view (null for the unfiltered list) */
   onOpen: (view: SavedView | null) => void;
+  /** Records the list shows now, and in all */
+  count: number;
+  total: number;
 }
 
 const MAX_NAME_LENGTH = 80;
@@ -63,6 +66,8 @@ const SavedViewBar = ({
   filters,
   activeViewId,
   onOpen,
+  count,
+  total,
 }: SavedViewBarProps) => {
   const queryClient = useQueryClient();
   const variables = { organizationId };
@@ -167,8 +172,6 @@ const SavedViewBar = ({
     );
   };
 
-  const canSaveNew = hasFilters(filters) && (!active || changed);
-
   return (
     <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 sm:px-5">
       <ul
@@ -215,12 +218,18 @@ const SavedViewBar = ({
             Save changes
           </Button>
         )}
-        {canSaveNew && (
-          <Button variant="outline" size="sm" onClick={() => setNaming(true)}>
-            <Bookmark />
-            Save view
-          </Button>
-        )}
+        <p
+          className="tabular px-1 text-xs text-muted-foreground"
+          aria-live="polite"
+        >
+          {count === total
+            ? `${total} ${noun}`
+            : `${count} of ${total} ${noun}`}
+        </p>
+        <Button variant="outline" size="sm" onClick={() => setNaming(true)}>
+          <Plus />
+          New view
+        </Button>
       </div>
 
       <DialogRoot
@@ -245,10 +254,11 @@ const SavedViewBar = ({
                 }}
               >
                 <div className="flex flex-col gap-1.5">
-                  <DialogTitle>Save view</DialogTitle>
+                  <DialogTitle>New view</DialogTitle>
                   <DialogDescription>
-                    Everyone in the workspace sees this view with its current
-                    search, filters, and sort.
+                    {hasFilters(filters)
+                      ? "The view keeps the list's current search, filters, and sort. Everyone in the workspace sees it."
+                      : "Name the view, then filter the list and choose Save changes. Everyone in the workspace sees it."}
                   </DialogDescription>
                 </div>
                 <div className="space-y-1.5">
@@ -281,7 +291,7 @@ const SavedViewBar = ({
                     variant="solid"
                     disabled={!trimmed || nameTaken || createView.isPending}
                   >
-                    {createView.isPending ? "Saving" : "Save view"}
+                    {createView.isPending ? "Creating" : "Create view"}
                   </Button>
                 </div>
               </form>
