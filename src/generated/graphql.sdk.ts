@@ -1149,7 +1149,7 @@ export type EmailSendingQueryVariables = Exact<{
 }>;
 
 
-export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean } };
+export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
 export type CreateEmailCampaignMutationVariables = Exact<{
   input: CreateEmailCampaignInput;
@@ -1212,7 +1212,14 @@ export type ConnectHeraldMutationVariables = Exact<{
 }>;
 
 
-export type ConnectHeraldMutation = { connectHerald: { connected: boolean, domains: Array<string> } };
+export type ConnectHeraldMutation = { connectHerald: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
+
+export type LinkHeraldContactsMutationVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type LinkHeraldContactsMutation = { linkHeraldContacts: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
 export type AllInvoicesQueryVariables = Exact<{
   organizationId: string;
@@ -1862,6 +1869,7 @@ export const EmailSendingDocument = gql`
     connected
     domains
     replyTracking
+    contactsLinked
   }
 }
     `;
@@ -1934,6 +1942,18 @@ export const ConnectHeraldDocument = gql`
   connectHerald(input: $input) {
     connected
     domains
+    replyTracking
+    contactsLinked
+  }
+}
+    `;
+export const LinkHeraldContactsDocument = gql`
+    mutation LinkHeraldContacts($organizationId: String!) {
+  linkHeraldContacts(organizationId: $organizationId) {
+    connected
+    domains
+    replyTracking
+    contactsLinked
   }
 }
     `;
@@ -2531,6 +2551,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     ConnectHerald(variables: ConnectHeraldMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ConnectHeraldMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<ConnectHeraldMutation>({ document: ConnectHeraldDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ConnectHerald', 'mutation', variables);
+    },
+    LinkHeraldContacts(variables: LinkHeraldContactsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<LinkHeraldContactsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<LinkHeraldContactsMutation>({ document: LinkHeraldContactsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'LinkHeraldContacts', 'mutation', variables);
     },
     AllInvoices(variables: AllInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllInvoicesQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllInvoicesQuery>({ document: AllInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllInvoices', 'query', variables);

@@ -11,6 +11,7 @@ import {
   useConnectHeraldMutation,
   useConnectReplyMailboxMutation,
   useEmailSendingQuery,
+  useLinkHeraldContactsMutation,
 } from "@/generated/graphql";
 
 interface EmailSendingCardProps {
@@ -21,8 +22,9 @@ interface EmailSendingCardProps {
 
 /**
  * Settings card for email campaigns: whether the workspace can send through
- * Herald and from which verified domains, plus a form to connect or replace
- * the Herald API key. The key travels in a POST body only, never a URL
+ * Herald and from which verified domains, whether Herald audiences can use the
+ * workspace's contacts, plus a form to connect or replace the Herald API key.
+ * The key travels in a POST body only, never a URL
  */
 const EmailSendingCard = ({
   organizationId,
@@ -39,6 +41,7 @@ const EmailSendingCard = ({
   const connected = data?.emailSending.connected ?? false;
   const domains = data?.emailSending.domains ?? [];
   const replyTracking = data?.emailSending.replyTracking ?? false;
+  const contactsLinked = data?.emailSending.contactsLinked ?? false;
 
   const connect = async () => {
     const key = apiKey.trim();
@@ -52,7 +55,11 @@ const EmailSendingCard = ({
         emailSending: result.connectHerald,
       });
       setApiKey("");
-      toast.success("Email sending connected");
+      toast.success(
+        result.connectHerald.contactsLinked
+          ? "Email sending connected"
+          : "Email sending connected, but contacts could not be linked to Herald yet",
+      );
     } catch {
       toast.error("Could not connect. Check the API key and try again.");
     }
@@ -99,6 +106,19 @@ const EmailSendingCard = ({
               </p>
             )}
           </div>
+        )}
+
+        {connected && (
+          <HeraldContacts
+            organizationId={organizationId}
+            canManage={canManage}
+            linked={contactsLinked}
+            onLinked={(status) =>
+              queryClient.setQueryData(useEmailSendingQuery.getKey(variables), {
+                emailSending: status,
+              })
+            }
+          />
         )}
 
         {canManage ? (
@@ -154,6 +174,70 @@ const EmailSendingCard = ({
 };
 
 export default EmailSendingCard;
+
+/**
+ * Whether Herald audiences can use the workspace's contacts (read live from
+ * Mantle when Herald sends, never copied), with a retry for owners and admins
+ * when linking did not go through
+ */
+const HeraldContacts = ({
+  organizationId,
+  canManage,
+  linked,
+  onLinked,
+}: {
+  organizationId: string;
+  canManage: boolean;
+  linked: boolean;
+  onLinked: (status: {
+    connected: boolean;
+    domains: string[];
+    replyTracking: boolean;
+    contactsLinked: boolean;
+  }) => void;
+}) => {
+  const linkMutation = useLinkHeraldContactsMutation();
+
+  const link = async () => {
+    if (linkMutation.isPending) return;
+    try {
+      const result = await linkMutation.mutateAsync({ organizationId });
+      onLinked(result.linkHeraldContacts);
+      toast.success("Contacts linked to Herald");
+    } catch {
+      toast.error("Could not link contacts to Herald. Try again shortly.");
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium">
+          Mantle contacts available in Herald
+        </p>
+        <StatusBadge
+          status={linked ? "active" : "inactive"}
+          label={linked ? "On" : "Off"}
+        />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {linked
+          ? "Herald audiences can use your contacts and saved views. They are read from Mantle when Herald sends, so nothing is copied."
+          : "Herald audiences cannot use your contacts yet."}
+      </p>
+      {!linked && canManage && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void link()}
+          disabled={linkMutation.isPending}
+        >
+          {linkMutation.isPending ? "Linking..." : "Link contacts"}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 /**
  * The mailbox campaign replies land in, connected over IMAP so recipients who
