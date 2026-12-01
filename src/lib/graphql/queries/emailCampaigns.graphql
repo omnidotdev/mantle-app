@@ -83,6 +83,7 @@ query EmailSending($organizationId: String!) {
   emailSending(organizationId: $organizationId) {
     connected
     domains
+    replyTracking
   }
 }
 

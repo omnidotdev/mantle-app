@@ -62,7 +62,8 @@ const SendTestDialog = ({
               <DialogTitle>Send a test</DialogTitle>
               <DialogDescription>
                 Sends one copy, filled in with the first recipient's details.
-                Nobody on the campaign receives it.
+                Nobody on the campaign receives it, and it is not counted on
+                this campaign; find it in your Herald message log.
               </DialogDescription>
             </div>
             <form

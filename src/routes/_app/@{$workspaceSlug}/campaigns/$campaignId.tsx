@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   FlaskConicalIcon,
+  MailCheckIcon,
   MailIcon,
   SendIcon,
   Trash2Icon,
@@ -39,6 +40,7 @@ import {
   toRecipient,
 } from "@/features/campaigns/types";
 import {
+  useCheckCampaignRepliesMutation,
   useDeleteEmailCampaignMutation,
   useDeleteEmailRecipientMutation,
   useEmailCampaignQuery,
@@ -82,6 +84,22 @@ const CampaignPage = () => {
   const isDraft = campaign?.status === "draft";
   const connected = sendingData?.emailSending.connected ?? false;
   const domains = sendingData?.emailSending.domains ?? [];
+  const replyTracking = sendingData?.emailSending.replyTracking ?? false;
+  const checkRepliesMutation = useCheckCampaignRepliesMutation();
+  const checkReplies = async () => {
+    try {
+      const { checkCampaignReplies: found } =
+        await checkRepliesMutation.mutateAsync({ campaignId });
+      await queryClient.invalidateQueries({ queryKey: campaignKey });
+      toast.success(
+        found > 0
+          ? `${found} new ${found === 1 ? "reply" : "replies"} found`
+          : "No new replies",
+      );
+    } catch {
+      toast.error("Could not check for replies right now");
+    }
+  };
 
   const saved = useMemo<CampaignContent>(
     () =>
@@ -382,6 +400,18 @@ const CampaignPage = () => {
                 {updateMutation.isPending ? "Saving..." : "Save"}
               </Button>
             )}
+            {!isDraft && replyTracking && (
+              <Button
+                variant="outline"
+                onClick={() => void checkReplies()}
+                disabled={checkRepliesMutation.isPending}
+              >
+                <MailCheckIcon />
+                {checkRepliesMutation.isPending
+                  ? "Checking..."
+                  : "Check replies"}
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() => setTestOpen(true)}
@@ -417,15 +447,27 @@ const CampaignPage = () => {
         )}
 
         {summary.total > 0 && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {stats.map((stat) => (
-              <StatCard
-                key={stat.label}
-                label={stat.label}
-                value={stat.value}
-                sub={stat.sub}
-              />
-            ))}
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {stats.map((stat) => (
+                <StatCard
+                  key={stat.label}
+                  label={stat.label}
+                  value={stat.value}
+                  sub={stat.sub}
+                />
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Delivered and bounced come from the receiving mail server. Opened
+              counts when the email's images load, so it is approximate: some
+              mail apps load images on their own and others block them.{" "}
+              {replyTracking
+                ? "Replies are picked up from your connected mailbox every 10 minutes."
+                : "Connect a reply mailbox in Settings to mark replies automatically, or mark them by hand."}{" "}
+              Location and device are not tracked, and test sends are not
+              counted here.
+            </p>
           </div>
         )}
 
