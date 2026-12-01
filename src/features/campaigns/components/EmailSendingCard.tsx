@@ -9,6 +9,7 @@ import StatusBadge from "@/components/core/StatusBadge";
 import { Button } from "@/components/ui/button";
 import {
   useConnectHeraldMutation,
+  useConnectReplyMailboxMutation,
   useEmailSendingQuery,
 } from "@/generated/graphql";
 
@@ -37,6 +38,7 @@ const EmailSendingCard = ({
 
   const connected = data?.emailSending.connected ?? false;
   const domains = data?.emailSending.domains ?? [];
+  const replyTracking = data?.emailSending.replyTracking ?? false;
 
   const connect = async () => {
     const key = apiKey.trim();
@@ -71,7 +73,9 @@ const EmailSendingCard = ({
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           Campaigns send through Herald, from domains verified in your Herald
-          account. Opens, bounces, and deliveries are tracked on each recipient.
+          account. Deliveries, bounces, and opens are tracked on each recipient.
+          Opens are approximate: some mail apps load images on their own
+          (counted as opened) and others block them (not counted).
         </p>
 
         {connected && (
@@ -133,9 +137,158 @@ const EmailSendingCard = ({
             Only workspace owners and admins can connect email sending.
           </p>
         )}
+
+        <ReplyMailbox
+          organizationId={organizationId}
+          canManage={canManage}
+          connected={replyTracking}
+          onConnected={(status) =>
+            queryClient.setQueryData(useEmailSendingQuery.getKey(variables), {
+              emailSending: { ...data?.emailSending, ...status },
+            })
+          }
+        />
       </div>
     </SectionCard>
   );
 };
 
 export default EmailSendingCard;
+
+/**
+ * The mailbox campaign replies land in, connected over IMAP so recipients who
+ * write back are marked replied. The password travels in a POST body only
+ */
+const ReplyMailbox = ({
+  organizationId,
+  canManage,
+  connected,
+  onConnected,
+}: {
+  organizationId: string;
+  canManage: boolean;
+  connected: boolean;
+  onConnected: (status: { replyTracking: boolean }) => void;
+}) => {
+  const connectMutation = useConnectReplyMailboxMutation();
+  const [form, setForm] = useState({
+    host: "",
+    port: "993",
+    username: "",
+    password: "",
+  });
+  const set = (field: keyof typeof form) => (value: string) =>
+    setForm((prev) => ({ ...prev, [field]: value }));
+
+  const ready =
+    !!form.host.trim() &&
+    !!form.username.trim() &&
+    !!form.password &&
+    Number(form.port) > 0;
+
+  const connect = async () => {
+    if (!ready || connectMutation.isPending) return;
+    try {
+      const result = await connectMutation.mutateAsync({
+        input: {
+          organizationId,
+          host: form.host.trim(),
+          port: Number(form.port),
+          username: form.username.trim(),
+          password: form.password,
+        },
+      });
+      onConnected({ replyTracking: result.connectReplyMailbox.replyTracking });
+      setForm((prev) => ({ ...prev, password: "" }));
+      toast.success("Reply mailbox connected");
+    } catch {
+      toast.error(
+        "Could not sign in to the mailbox. Check the details and try again.",
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-t border-border pt-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium">Reply tracking</p>
+        <StatusBadge
+          status={connected ? "active" : "inactive"}
+          label={connected ? "On" : "Off"}
+        />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Replies go to your own mailbox, not through Herald. Connect that mailbox
+        and recipients who write back are marked replied, checked every 10
+        minutes. Nothing in the mailbox is changed or marked read.
+      </p>
+
+      {canManage && (
+        <form
+          method="post"
+          className="grid gap-3 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void connect();
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="reply-host">IMAP server</Label>
+            <Input
+              id="reply-host"
+              name="host"
+              value={form.host}
+              onChange={(e) => set("host")(e.target.value)}
+              placeholder="imap.example.com"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reply-port">Port</Label>
+            <Input
+              id="reply-port"
+              name="port"
+              inputMode="numeric"
+              value={form.port}
+              onChange={(e) => set("port")(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reply-username">Username</Label>
+            <Input
+              id="reply-username"
+              name="username"
+              autoComplete="off"
+              value={form.username}
+              onChange={(e) => set("username")(e.target.value)}
+              placeholder="press@example.com"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reply-password">Password</Label>
+            <Input
+              id="reply-password"
+              name="password"
+              type="password"
+              autoComplete="off"
+              value={form.password}
+              onChange={(e) => set("password")(e.target.value)}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={!ready || connectMutation.isPending}
+            >
+              {connectMutation.isPending
+                ? "Connecting..."
+                : connected
+                  ? "Replace mailbox"
+                  : "Connect mailbox"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+};

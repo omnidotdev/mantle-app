@@ -1,17 +1,3 @@
-# Reply tracking operations for the API's reply mailbox support. The schema
-# fields these read do not exist in the committed API schema yet, so codegen
-# skips this file (see `codegen.config.ts`); drop that exclusion and
-# regenerate once the API ships `replyTracking`, `connectReplyMailbox`, and
-# `checkCampaignReplies`
-
-query EmailReplyTracking($organizationId: String!) {
-  emailSending(organizationId: $organizationId) {
-    connected
-    domains
-    replyTracking
-  }
-}
-
 mutation ConnectReplyMailbox($input: ConnectReplyMailboxInput!) {
   connectReplyMailbox(input: $input) {
     connected

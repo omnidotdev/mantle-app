@@ -403,7 +403,11 @@ const campaignView = (campaign: Row) => ({
 });
 
 /** The demo workspace sends from its own domain; nothing leaves the browser */
-const DEMO_EMAIL_SENDING = { connected: true, domains: ["basaltstudio.co"] };
+const DEMO_EMAIL_SENDING = {
+  connected: true,
+  domains: ["basaltstudio.co"],
+  replyTracking: false,
+};
 
 /** Merge values for a contact, as the API stores them on a recipient */
 const recipientVariables = (person: Row) => {

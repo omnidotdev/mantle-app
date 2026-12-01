@@ -83,6 +83,14 @@ export type ConnectHeraldInput = {
   organizationId: string;
 };
 
+export type ConnectReplyMailboxInput = {
+  host: string;
+  organizationId: string;
+  password: string;
+  port: number;
+  username: string;
+};
+
 export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
 };
@@ -1139,7 +1147,7 @@ export type EmailSendingQueryVariables = Exact<{
 }>;
 
 
-export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string> } };
+export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean } };
 
 export type CreateEmailCampaignMutationVariables = Exact<{
   input: CreateEmailCampaignInput;
@@ -1371,6 +1379,20 @@ export type ConvertQuoteToInvoiceMutationVariables = Exact<{
 
 
 export type ConvertQuoteToInvoiceMutation = { convertQuoteToInvoice: { invoiceId: string, invoiceNumber: string, skippedLineItems: Array<{ rowId: string, description: string, pricingType: string }> } | null };
+
+export type ConnectReplyMailboxMutationVariables = Exact<{
+  input: ConnectReplyMailboxInput;
+}>;
+
+
+export type ConnectReplyMailboxMutation = { connectReplyMailbox: { connected: boolean, domains: Array<string>, replyTracking: boolean } };
+
+export type CheckCampaignRepliesMutationVariables = Exact<{
+  campaignId: string;
+}>;
+
+
+export type CheckCampaignRepliesMutation = { checkCampaignReplies: number };
 
 export type SavedViewsQueryVariables = Exact<{
   organizationId: string;
@@ -2933,6 +2955,7 @@ export const EmailSendingDocument = new TypedDocumentString(`
   emailSending(organizationId: $organizationId) {
     connected
     domains
+    replyTracking
   }
 }
     `);
@@ -4388,6 +4411,58 @@ useConvertQuoteToInvoiceMutation.getKey = () => ['ConvertQuoteToInvoice'];
 
 
 useConvertQuoteToInvoiceMutation.fetcher = (variables: ConvertQuoteToInvoiceMutationVariables, options?: RequestInit['headers']) => graphqlFetch<ConvertQuoteToInvoiceMutation, ConvertQuoteToInvoiceMutationVariables>(ConvertQuoteToInvoiceDocument, variables, options);
+
+export const ConnectReplyMailboxDocument = new TypedDocumentString(`
+    mutation ConnectReplyMailbox($input: ConnectReplyMailboxInput!) {
+  connectReplyMailbox(input: $input) {
+    connected
+    domains
+    replyTracking
+  }
+}
+    `);
+
+export const useConnectReplyMailboxMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<ConnectReplyMailboxMutation, TError, ConnectReplyMailboxMutationVariables, TContext>) => {
+    
+    return useMutation<ConnectReplyMailboxMutation, TError, ConnectReplyMailboxMutationVariables, TContext>(
+      {
+    mutationKey: ['ConnectReplyMailbox'],
+    mutationFn: (variables?: ConnectReplyMailboxMutationVariables) => graphqlFetch<ConnectReplyMailboxMutation, ConnectReplyMailboxMutationVariables>(ConnectReplyMailboxDocument, variables)(),
+    ...options
+  }
+    )};
+
+useConnectReplyMailboxMutation.getKey = () => ['ConnectReplyMailbox'];
+
+
+useConnectReplyMailboxMutation.fetcher = (variables: ConnectReplyMailboxMutationVariables, options?: RequestInit['headers']) => graphqlFetch<ConnectReplyMailboxMutation, ConnectReplyMailboxMutationVariables>(ConnectReplyMailboxDocument, variables, options);
+
+export const CheckCampaignRepliesDocument = new TypedDocumentString(`
+    mutation CheckCampaignReplies($campaignId: UUID!) {
+  checkCampaignReplies(campaignId: $campaignId)
+}
+    `);
+
+export const useCheckCampaignRepliesMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CheckCampaignRepliesMutation, TError, CheckCampaignRepliesMutationVariables, TContext>) => {
+    
+    return useMutation<CheckCampaignRepliesMutation, TError, CheckCampaignRepliesMutationVariables, TContext>(
+      {
+    mutationKey: ['CheckCampaignReplies'],
+    mutationFn: (variables?: CheckCampaignRepliesMutationVariables) => graphqlFetch<CheckCampaignRepliesMutation, CheckCampaignRepliesMutationVariables>(CheckCampaignRepliesDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCheckCampaignRepliesMutation.getKey = () => ['CheckCampaignReplies'];
+
+
+useCheckCampaignRepliesMutation.fetcher = (variables: CheckCampaignRepliesMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CheckCampaignRepliesMutation, CheckCampaignRepliesMutationVariables>(CheckCampaignRepliesDocument, variables, options);
 
 export const SavedViewsDocument = new TypedDocumentString(`
     query SavedViews($organizationId: String!) {
