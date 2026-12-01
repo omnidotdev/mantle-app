@@ -1,4 +1,12 @@
 import { ark } from "@ark-ui/react";
+import {
+  SheetBackdrop,
+  SheetContent,
+  SheetPortal,
+  SheetPositioner,
+  SheetRoot,
+  SheetTitle,
+} from "@omnidotdev/thornberry/sheet";
 import { GLOBAL_HOTKEYS, useHotkeys } from "@omnidotdev/thornberry/use-hotkeys";
 import { useLocation } from "@tanstack/react-router";
 import { MenuIcon } from "lucide-react";
@@ -114,17 +122,11 @@ const SidebarProvider = ({
     setOpenMobile(false);
   }, [pathname]);
 
-  // Escape closes the phone drawer from anywhere, not only the backdrop
+  // Close the phone drawer when the window widens to the desktop sidebar, so
+  // its page scroll lock never outlives the drawer it belongs to
   useEffect(() => {
-    if (!openMobile) return;
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenMobile(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [openMobile]);
+    if (!isMobile) setOpenMobile(false);
+  }, [isMobile]);
 
   const state = open ? "expanded" : "collapsed";
 
@@ -202,43 +204,34 @@ const Sidebar = ({
     );
   }
 
-  // Mobile: fixed overlay with backdrop
+  // Mobile: the shared sheet portals out of the shell, locks the page behind
+  // it (Escape, backdrop, and swipe close it), and scrolls its own content
   if (isMobile) {
     return (
-      <>
-        {openMobile && (
-          <div
-            data-slot="sidebar-backdrop"
-            aria-hidden
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]"
-            onClick={() => setOpenMobile(false)}
-          />
-        )}
-        <div
-          data-slot="sidebar"
-          data-sidebar="sidebar"
-          data-mobile="true"
-          role="dialog"
-          aria-modal={openMobile}
-          aria-label="Navigation"
-          // Keep the closed drawer out of the tab order and accessibility tree
-          inert={!openMobile}
-          className={cn(
-            "fixed inset-y-0 z-50 flex w-4/5 max-w-xs flex-col bg-sidebar pt-[env(safe-area-inset-top)] text-sidebar-foreground shadow-2xl transition-transform duration-200 ease-in-out",
-            side === "left"
-              ? openMobile
-                ? "left-0 translate-x-0"
-                : "left-0 -translate-x-full"
-              : openMobile
-                ? "right-0 translate-x-0"
-                : "right-0 translate-x-full",
-            className,
-          )}
-          {...rest}
-        >
-          {children}
-        </div>
-      </>
+      <SheetRoot
+        open={openMobile}
+        onOpenChange={({ open }) => setOpenMobile(open)}
+      >
+        <SheetPortal>
+          <SheetBackdrop />
+          <SheetPositioner>
+            <SheetContent
+              side={side}
+              data-slot="sidebar"
+              data-sidebar="sidebar"
+              data-mobile="true"
+              className={cn(
+                "flex w-4/5 max-w-xs flex-col border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] text-sidebar-foreground shadow-2xl",
+                className,
+              )}
+              {...rest}
+            >
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
+              {children}
+            </SheetContent>
+          </SheetPositioner>
+        </SheetPortal>
+      </SheetRoot>
     );
   }
 
@@ -346,7 +339,7 @@ const SidebarContent = ({ className, ...rest }: ComponentProps<"div">) => {
       data-slot="sidebar-content"
       data-sidebar="content"
       className={cn(
-        "mb-2 flex min-h-0 flex-1 flex-col gap-4 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+        "mb-2 flex min-h-0 flex-1 flex-col gap-4 overflow-auto overscroll-contain group-data-[collapsible=icon]:overflow-hidden",
         className,
       )}
       {...rest}

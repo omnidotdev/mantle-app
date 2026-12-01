@@ -1,5 +1,8 @@
 import { workspacesUrl } from "@omnidotdev/providers/react";
-import { WorkspaceSwitcher as SharedWorkspaceSwitcher } from "@omnidotdev/thornberry/workspace-switcher";
+import {
+  WorkspaceSwitcher as SharedWorkspaceSwitcher,
+  toWorkspaceOption,
+} from "@omnidotdev/thornberry/workspace-switcher";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 
 import { useSidebar } from "@/components/ui/sidebar";
@@ -44,9 +47,13 @@ const WorkspaceSwitcher = () => {
   const isDemo = useIsDemo();
   const loginHint = useHubLoginHint();
 
+  // The shared mapping marks the personal workspace with the Personal badge
   const workspaces: SwitchableWorkspace[] = (
     workspaceCtx?.workspaces ?? []
-  ).map(({ id, name, slug, logo }) => ({ id, name, slug, logo }));
+  ).map((workspace) => ({
+    ...toWorkspaceOption(workspace),
+    slug: workspace.slug,
+  }));
 
   const handleSelect = (id: string) => {
     const slug = getWorkspaceSlugToOpen(workspaces, organizationId, id);
