@@ -1149,7 +1149,7 @@ export type EmailSendingQueryVariables = Exact<{
 }>;
 
 
-export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean } };
+export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
 export type CreateEmailCampaignMutationVariables = Exact<{
   input: CreateEmailCampaignInput;
@@ -1212,7 +1212,14 @@ export type ConnectHeraldMutationVariables = Exact<{
 }>;
 
 
-export type ConnectHeraldMutation = { connectHerald: { connected: boolean, domains: Array<string> } };
+export type ConnectHeraldMutation = { connectHerald: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
+
+export type LinkHeraldContactsMutationVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type LinkHeraldContactsMutation = { linkHeraldContacts: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
 export type AllInvoicesQueryVariables = Exact<{
   organizationId: string;
@@ -2967,6 +2974,7 @@ export const EmailSendingDocument = new TypedDocumentString(`
     connected
     domains
     replyTracking
+    contactsLinked
   }
 }
     `);
@@ -3273,6 +3281,8 @@ export const ConnectHeraldDocument = new TypedDocumentString(`
   connectHerald(input: $input) {
     connected
     domains
+    replyTracking
+    contactsLinked
   }
 }
     `);
@@ -3294,6 +3304,35 @@ useConnectHeraldMutation.getKey = () => ['ConnectHerald'];
 
 
 useConnectHeraldMutation.fetcher = (variables: ConnectHeraldMutationVariables, options?: RequestInit['headers']) => graphqlFetch<ConnectHeraldMutation, ConnectHeraldMutationVariables>(ConnectHeraldDocument, variables, options);
+
+export const LinkHeraldContactsDocument = new TypedDocumentString(`
+    mutation LinkHeraldContacts($organizationId: String!) {
+  linkHeraldContacts(organizationId: $organizationId) {
+    connected
+    domains
+    replyTracking
+    contactsLinked
+  }
+}
+    `);
+
+export const useLinkHeraldContactsMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<LinkHeraldContactsMutation, TError, LinkHeraldContactsMutationVariables, TContext>) => {
+    
+    return useMutation<LinkHeraldContactsMutation, TError, LinkHeraldContactsMutationVariables, TContext>(
+      {
+    mutationKey: ['LinkHeraldContacts'],
+    mutationFn: (variables?: LinkHeraldContactsMutationVariables) => graphqlFetch<LinkHeraldContactsMutation, LinkHeraldContactsMutationVariables>(LinkHeraldContactsDocument, variables)(),
+    ...options
+  }
+    )};
+
+useLinkHeraldContactsMutation.getKey = () => ['LinkHeraldContacts'];
+
+
+useLinkHeraldContactsMutation.fetcher = (variables: LinkHeraldContactsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<LinkHeraldContactsMutation, LinkHeraldContactsMutationVariables>(LinkHeraldContactsDocument, variables, options);
 
 export const AllInvoicesDocument = new TypedDocumentString(`
     query AllInvoices($organizationId: String!) {

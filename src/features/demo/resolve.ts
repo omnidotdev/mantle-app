@@ -407,6 +407,7 @@ const DEMO_EMAIL_SENDING = {
   connected: true,
   domains: ["basaltstudio.co"],
   replyTracking: false,
+  contactsLinked: true,
 };
 
 /** Merge values for a contact, as the API stores them on a recipient */
@@ -781,6 +782,7 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   }),
   EmailSending: () => ({ emailSending: DEMO_EMAIL_SENDING }),
   ConnectHerald: () => ({ connectHerald: DEMO_EMAIL_SENDING }),
+  LinkHeraldContacts: () => ({ linkHeraldContacts: DEMO_EMAIL_SENDING }),
   CreateEmailCampaign: (vars) => ({
     createEmailCampaign: create("emailCampaigns", "emailCampaign")(vars),
   }),
