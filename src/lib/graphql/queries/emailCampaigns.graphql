@@ -1,0 +1,145 @@
+query EmailCampaigns($organizationId: String!) {
+  emailCampaigns(condition: { organizationId: $organizationId }) {
+    nodes {
+      rowId
+      name
+      subject
+      status
+      sentAt
+      createdAt
+      updatedAt
+      emailRecipientsByCampaignId {
+        nodes {
+          rowId
+          status
+          sentAt
+          deliveredAt
+          openedAt
+          repliedAt
+        }
+      }
+    }
+  }
+}
+
+query EmailCampaign($rowId: UUID!) {
+  emailCampaign(rowId: $rowId) {
+    rowId
+    organizationId
+    name
+    fromAddress
+    replyTo
+    subject
+    html
+    text
+    status
+    sentAt
+    createdAt
+    updatedAt
+    emailRecipientsByCampaignId {
+      nodes {
+        rowId
+        campaignId
+        personId
+        email
+        variables
+        status
+        error
+        sentAt
+        deliveredAt
+        openedAt
+        openCount
+        clickedAt
+        repliedAt
+        createdAt
+      }
+    }
+  }
+}
+
+query EmailRecipientsByPerson($personId: UUID!) {
+  emailRecipients(condition: { personId: $personId }) {
+    nodes {
+      rowId
+      campaignId
+      email
+      status
+      error
+      sentAt
+      deliveredAt
+      openedAt
+      openCount
+      repliedAt
+      campaign {
+        rowId
+        name
+        subject
+      }
+    }
+  }
+}
+
+query EmailSending($organizationId: String!) {
+  emailSending(organizationId: $organizationId) {
+    connected
+    domains
+  }
+}
+
+mutation CreateEmailCampaign($input: CreateEmailCampaignInput!) {
+  createEmailCampaign(input: $input) {
+    emailCampaign {
+      rowId
+    }
+  }
+}
+
+mutation UpdateEmailCampaign($input: UpdateEmailCampaignInput!) {
+  updateEmailCampaign(input: $input) {
+    emailCampaign {
+      rowId
+    }
+  }
+}
+
+mutation DeleteEmailCampaign($input: DeleteEmailCampaignInput!) {
+  deleteEmailCampaign(input: $input) {
+    deletedEmailCampaignId
+  }
+}
+
+mutation UpdateEmailRecipient($input: UpdateEmailRecipientInput!) {
+  updateEmailRecipient(input: $input) {
+    emailRecipient {
+      rowId
+      repliedAt
+    }
+  }
+}
+
+mutation DeleteEmailRecipient($input: DeleteEmailRecipientInput!) {
+  deleteEmailRecipient(input: $input) {
+    deletedEmailRecipientId
+  }
+}
+
+mutation AddEmailCampaignRecipients($input: AddEmailCampaignRecipientsInput!) {
+  addEmailCampaignRecipients(input: $input) {
+    added
+    skipped
+  }
+}
+
+mutation SendEmailCampaign($input: SendEmailCampaignInput!) {
+  sendEmailCampaign(input: $input) {
+    sent
+    failed
+  }
+}
+
+mutation ConnectHerald($input: ConnectHeraldInput!) {
+  connectHerald(input: $input) {
+    connected
+    domains
+  }
+}

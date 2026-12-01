@@ -12,6 +12,7 @@ import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
+import ContactEmailActivity from "@/features/campaigns/components/ContactEmailActivity";
 import useCustomFields from "@/features/customFields/useCustomFields";
 import { savableValues, toValues } from "@/features/customFields/values";
 import ContactCompanies from "@/features/people/components/ContactCompanies";
@@ -24,6 +25,7 @@ import {
   useDeletePersonMutation,
   useUpdatePersonMutation,
 } from "@/generated/graphql";
+import app from "@/lib/config/app.config";
 
 import type { Person } from "@/features/people/types";
 
@@ -246,6 +248,13 @@ const EditContactPage = () => {
           personId={contactId}
           organizationId={organizationId}
         />
+
+        {app.modules.campaigns.enabled && (
+          <ContactEmailActivity
+            personId={contactId}
+            workspaceSlug={workspaceSlug}
+          />
+        )}
       </div>
 
       <MobileActionBar>

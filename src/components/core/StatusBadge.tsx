@@ -1,9 +1,9 @@
 import cn, { formatStatus } from "@/lib/utils";
 
 /**
- * Tone per status, shared by invoices, quotes, and inventory so a status reads
- * the same everywhere. Every tone pairs color with a dot and a text label, so
- * state is never carried by color alone
+ * Tone per status, shared by invoices, quotes, inventory, and campaigns so a
+ * status reads the same everywhere. Every tone pairs color with a dot and a
+ * text label, so state is never carried by color alone
  */
 const tones = {
   neutral: "bg-muted text-muted-foreground",
@@ -36,6 +36,15 @@ const statusTones: Record<string, Tone> = {
   inactive: "neutral",
   low: "warning",
   out: "danger",
+  // email campaigns and their recipients
+  sending: "warning",
+  pending: "neutral",
+  delivered: "success",
+  opened: "viewed",
+  replied: "brand",
+  bounced: "danger",
+  complained: "danger",
+  failed: "danger",
 };
 
 interface StatusBadgeProps {

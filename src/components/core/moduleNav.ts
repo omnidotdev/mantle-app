@@ -2,6 +2,7 @@ import {
   BoxesIcon,
   FileTextIcon,
   LayoutDashboardIcon,
+  MailIcon,
   ReceiptIcon,
   UsersIcon,
 } from "lucide-react";
@@ -23,7 +24,8 @@ interface ModuleNavItem {
     | "/@{$workspaceSlug}/people"
     | "/@{$workspaceSlug}/invoices"
     | "/@{$workspaceSlug}/quotes"
-    | "/@{$workspaceSlug}/inventory";
+    | "/@{$workspaceSlug}/inventory"
+    | "/@{$workspaceSlug}/campaigns";
 }
 
 const moduleMeta: Record<
@@ -49,6 +51,11 @@ const moduleMeta: Record<
     icon: BoxesIcon,
     to: "/@{$workspaceSlug}/inventory",
     shortLabel: "Inventory",
+  },
+  campaigns: {
+    icon: MailIcon,
+    to: "/@{$workspaceSlug}/campaigns",
+    shortLabel: "Campaigns",
   },
 };
 

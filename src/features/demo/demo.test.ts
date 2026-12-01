@@ -141,6 +141,61 @@ describe("resolveDemoOperation", () => {
     expect(restocked?.currentQuantity).toBe(tote.currentQuantity + 20);
   });
 
+  it("adds contacts to a draft campaign and sends it", async () => {
+    type Campaign = {
+      rowId: string;
+      name: string;
+      status: string;
+      emailRecipientsByCampaignId: {
+        nodes: { personId: string; status: string; sentAt: string | null }[];
+      };
+    };
+    const campaigns = async () =>
+      (
+        await resolveDemoOperation<{ emailCampaigns: { nodes: Campaign[] } }>(
+          "query EmailCampaigns($organizationId: String!) { x }",
+        )
+      ).emailCampaigns.nodes;
+    const draft = (await campaigns()).find((c) => c.status === "draft");
+    if (!draft) throw new Error("missing sample draft campaign");
+
+    const people = (
+      await resolveDemoOperation<{
+        people: { nodes: { rowId: string; internal: boolean }[] };
+      }>("query AllPeople($organizationId: String!) { x }")
+    ).people.nodes;
+    const already = new Set(
+      draft.emailRecipientsByCampaignId.nodes.map((r) => r.personId),
+    );
+    const fresh = people.filter((p) => !already.has(p.rowId)).slice(0, 2);
+
+    const added = await resolveDemoOperation<{
+      addEmailCampaignRecipients: { added: number; skipped: number };
+    }>("mutation AddEmailCampaignRecipients($input: X!) { x }", {
+      input: {
+        campaignId: draft.rowId,
+        personIds: [...fresh.map((p) => p.rowId), [...already][0]],
+      },
+    });
+    expect(added.addEmailCampaignRecipients).toEqual({ added: 2, skipped: 1 });
+
+    const pendingBefore = draft.emailRecipientsByCampaignId.nodes.length + 2;
+    const sent = await resolveDemoOperation<{
+      sendEmailCampaign: { sent: number; failed: number };
+    }>("mutation SendEmailCampaign($input: X!) { x }", {
+      input: { campaignId: draft.rowId },
+    });
+    expect(sent.sendEmailCampaign).toEqual({ sent: pendingBefore, failed: 0 });
+
+    const after = (await campaigns()).find((c) => c.rowId === draft.rowId);
+    expect(after?.status).toBe("sent");
+    expect(
+      after?.emailRecipientsByCampaignId.nodes.every(
+        (r) => r.status === "queued" && r.sentAt,
+      ),
+    ).toBe(true);
+  });
+
   it("refuses operations the demo does not support", async () => {
     await expect(
       resolveDemoOperation("mutation ApplyInvoiceCredit { x }"),

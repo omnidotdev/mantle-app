@@ -10,6 +10,7 @@ import {
   BoxesIcon,
   Building2Icon,
   FileTextIcon,
+  MailPlusIcon,
   PlusIcon,
   ReceiptIcon,
   UserPlusIcon,
@@ -34,7 +35,8 @@ const createActions: {
     | "/@{$workspaceSlug}/quotes/new"
     | "/@{$workspaceSlug}/people/contacts/new"
     | "/@{$workspaceSlug}/people/companies/new"
-    | "/@{$workspaceSlug}/inventory/new";
+    | "/@{$workspaceSlug}/inventory/new"
+    | "/@{$workspaceSlug}/campaigns/new";
 }[] = [
   {
     module: "invoices",
@@ -65,6 +67,12 @@ const createActions: {
     label: "New product",
     icon: BoxesIcon,
     to: "/@{$workspaceSlug}/inventory/new",
+  },
+  {
+    module: "campaigns",
+    label: "New campaign",
+    icon: MailPlusIcon,
+    to: "/@{$workspaceSlug}/campaigns/new",
   },
 ];
 

@@ -14,6 +14,7 @@ const moduleTones: Record<ModuleNavItem["key"], ChipTone> = {
   invoices: "brand",
   quotes: "warning",
   inventory: "neutral",
+  campaigns: "info",
 };
 
 interface ModulesCardProps {
@@ -22,12 +23,15 @@ interface ModulesCardProps {
   summaries: Partial<Record<ModuleNavItem["key"], string>>;
 }
 
-/** Two-by-two grid linking to every enabled module, with a count line each */
+/**
+ * Two-column grid linking to every enabled module, with a count line each. An
+ * odd last module spans the row, so no empty cell shows
+ */
 const ModulesCard = ({ workspaceSlug, summaries }: ModulesCardProps) => (
   <SectionCard title="Modules" flush>
     <ul className="grid grid-cols-2 gap-px bg-border">
       {moduleNav.map((item) => (
-        <li key={item.key} className="bg-card">
+        <li key={item.key} className="bg-card odd:last:col-span-2">
           <Link
             to={item.to}
             params={{ workspaceSlug }}

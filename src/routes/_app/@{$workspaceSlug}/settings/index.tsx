@@ -11,6 +11,7 @@ import PageHeader from "@/components/core/PageHeader";
 import SectionCard from "@/components/core/SectionCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PhoneInput } from "@/components/ui/phone-input";
+import EmailSendingCard from "@/features/campaigns/components/EmailSendingCard";
 import CustomFieldSettings from "@/features/customFields/components/CustomFieldSettings";
 import { isDemoHref } from "@/features/demo/config";
 import BuiltInFieldSettings from "@/features/people/components/BuiltInFieldSettings";
@@ -188,7 +189,7 @@ const SettingsPage = () => {
     <PageContainer width="narrow">
       <PageHeader
         title="Settings"
-        description="Company details that fill in your invoices and contracts, your plan, and how documents are numbered"
+        description="Company details that fill in your invoices and contracts, your plan, how documents are numbered, and email sending"
       />
 
       <div className="grid gap-4 md:gap-6">
@@ -420,6 +421,8 @@ const SettingsPage = () => {
         />
 
         <DocumentNumberingSettings organizationId={organizationId} />
+
+        <EmailSendingCard organizationId={organizationId} canManage={canEdit} />
       </div>
     </PageContainer>
   );

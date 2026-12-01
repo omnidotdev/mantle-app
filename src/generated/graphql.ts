@@ -6,6 +6,11 @@ import { graphqlFetch } from '@/lib/graphql/graphqlFetch';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type AddEmailCampaignRecipientsInput = {
+  campaignId: string;
+  personIds: Array<string>;
+};
+
 export type ApplyInvoiceCreditInput = {
   amount: string;
   invoiceId: string;
@@ -73,6 +78,11 @@ export type CompanyPatch = {
   website?: string | null | undefined;
 };
 
+export type ConnectHeraldInput = {
+  apiKey: string;
+  organizationId: string;
+};
+
 export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
 };
@@ -119,6 +129,17 @@ export type CreateDocumentNumberingConfigInput = {
   clientMutationId?: string | null | undefined;
   /** The `DocumentNumberingConfig` to be created by this mutation. */
   documentNumberingConfig: DocumentNumberingConfigInput;
+};
+
+/** All input for the create `EmailCampaign` mutation. */
+export type CreateEmailCampaignInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `EmailCampaign` to be created by this mutation. */
+  emailCampaign: EmailCampaignInput;
 };
 
 /** All input for the create `InventoryAdjustment` mutation. */
@@ -294,6 +315,26 @@ export type DeleteDocumentNumberingConfigInput = {
   rowId: string;
 };
 
+/** All input for the `deleteEmailCampaign` mutation. */
+export type DeleteEmailCampaignInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deleteEmailRecipient` mutation. */
+export type DeleteEmailRecipientInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
 /** All input for the `deleteInvoice` mutation. */
 export type DeleteInvoiceInput = {
   /**
@@ -407,6 +448,40 @@ export type DocumentNumberingConfigPatch = {
   separator?: string | null | undefined;
   sequentialPadding?: number | null | undefined;
   updatedAt?: Date | null | undefined;
+};
+
+/** An input for mutations affecting `EmailCampaign` */
+export type EmailCampaignInput = {
+  createdAt?: Date | null | undefined;
+  fromAddress: string;
+  html?: string | null | undefined;
+  name: string;
+  organizationId: string;
+  replyTo?: string | null | undefined;
+  rowId?: string | null | undefined;
+  subject: string;
+  text?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `EmailCampaign`. Fields that are set will be updated. */
+export type EmailCampaignPatch = {
+  createdAt?: Date | null | undefined;
+  fromAddress?: string | null | undefined;
+  html?: string | null | undefined;
+  name?: string | null | undefined;
+  replyTo?: string | null | undefined;
+  rowId?: string | null | undefined;
+  subject?: string | null | undefined;
+  text?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `EmailRecipient`. Fields that are set will be updated. */
+export type EmailRecipientPatch = {
+  createdAt?: Date | null | undefined;
+  repliedAt?: Date | null | undefined;
+  rowId?: string | null | undefined;
 };
 
 export type GenerateDocumentNumberInput = {
@@ -741,6 +816,12 @@ export type SavedViewPatch = {
   updatedAt?: Date | null | undefined;
 };
 
+export type SendEmailCampaignInput = {
+  campaignId: string;
+  /** Send one preview copy here instead of sending the campaign */
+  testEmail?: string | null | undefined;
+};
+
 /** All input for the `updateCompany` mutation. */
 export type UpdateCompanyInput = {
   /**
@@ -786,6 +867,30 @@ export type UpdateDocumentNumberingConfigInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `DocumentNumberingConfig` being updated. */
   patch: DocumentNumberingConfigPatch;
+  rowId: string;
+};
+
+/** All input for the `updateEmailCampaign` mutation. */
+export type UpdateEmailCampaignInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `EmailCampaign` being updated. */
+  patch: EmailCampaignPatch;
+  rowId: string;
+};
+
+/** All input for the `updateEmailRecipient` mutation. */
+export type UpdateEmailRecipientInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `EmailRecipient` being updated. */
+  patch: EmailRecipientPatch;
   rowId: string;
 };
 
@@ -1007,6 +1112,90 @@ export type GenerateDocumentNumberMutationVariables = Exact<{
 
 
 export type GenerateDocumentNumberMutation = { generateDocumentNumber: { documentNumber: string } | null };
+
+export type EmailCampaignsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type EmailCampaignsQuery = { emailCampaigns: { nodes: Array<{ rowId: string, name: string, subject: string, status: string, sentAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, status: string, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, repliedAt: string | null } | null> } } | null> } | null };
+
+export type EmailCampaignQueryVariables = Exact<{
+  rowId: string;
+}>;
+
+
+export type EmailCampaignQuery = { emailCampaign: { rowId: string, organizationId: string, name: string, fromAddress: string, replyTo: string | null, subject: string, html: string, text: string, status: string, sentAt: string | null, createdAt: string | null, updatedAt: string | null, emailRecipientsByCampaignId: { nodes: Array<{ rowId: string, campaignId: string, personId: string | null, email: string, variables: unknown, status: string, error: string | null, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, openCount: number, clickedAt: string | null, repliedAt: string | null, createdAt: string | null } | null> } } | null };
+
+export type EmailRecipientsByPersonQueryVariables = Exact<{
+  personId: string;
+}>;
+
+
+export type EmailRecipientsByPersonQuery = { emailRecipients: { nodes: Array<{ rowId: string, campaignId: string, email: string, status: string, error: string | null, sentAt: string | null, deliveredAt: string | null, openedAt: string | null, openCount: number, repliedAt: string | null, campaign: { rowId: string, name: string, subject: string } | null } | null> } | null };
+
+export type EmailSendingQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string> } };
+
+export type CreateEmailCampaignMutationVariables = Exact<{
+  input: CreateEmailCampaignInput;
+}>;
+
+
+export type CreateEmailCampaignMutation = { createEmailCampaign: { emailCampaign: { rowId: string } | null } | null };
+
+export type UpdateEmailCampaignMutationVariables = Exact<{
+  input: UpdateEmailCampaignInput;
+}>;
+
+
+export type UpdateEmailCampaignMutation = { updateEmailCampaign: { emailCampaign: { rowId: string } | null } | null };
+
+export type DeleteEmailCampaignMutationVariables = Exact<{
+  input: DeleteEmailCampaignInput;
+}>;
+
+
+export type DeleteEmailCampaignMutation = { deleteEmailCampaign: { deletedEmailCampaignId: string | null } | null };
+
+export type UpdateEmailRecipientMutationVariables = Exact<{
+  input: UpdateEmailRecipientInput;
+}>;
+
+
+export type UpdateEmailRecipientMutation = { updateEmailRecipient: { emailRecipient: { rowId: string, repliedAt: string | null } | null } | null };
+
+export type DeleteEmailRecipientMutationVariables = Exact<{
+  input: DeleteEmailRecipientInput;
+}>;
+
+
+export type DeleteEmailRecipientMutation = { deleteEmailRecipient: { deletedEmailRecipientId: string | null } | null };
+
+export type AddEmailCampaignRecipientsMutationVariables = Exact<{
+  input: AddEmailCampaignRecipientsInput;
+}>;
+
+
+export type AddEmailCampaignRecipientsMutation = { addEmailCampaignRecipients: { added: number, skipped: number } };
+
+export type SendEmailCampaignMutationVariables = Exact<{
+  input: SendEmailCampaignInput;
+}>;
+
+
+export type SendEmailCampaignMutation = { sendEmailCampaign: { sent: number, failed: number } };
+
+export type ConnectHeraldMutationVariables = Exact<{
+  input: ConnectHeraldInput;
+}>;
+
+
+export type ConnectHeraldMutation = { connectHerald: { connected: boolean, domains: Array<string> } };
 
 export type AllInvoicesQueryVariables = Exact<{
   organizationId: string;
@@ -2408,6 +2597,644 @@ useGenerateDocumentNumberMutation.getKey = () => ['GenerateDocumentNumber'];
 
 
 useGenerateDocumentNumberMutation.fetcher = (variables: GenerateDocumentNumberMutationVariables, options?: RequestInit['headers']) => graphqlFetch<GenerateDocumentNumberMutation, GenerateDocumentNumberMutationVariables>(GenerateDocumentNumberDocument, variables, options);
+
+export const EmailCampaignsDocument = new TypedDocumentString(`
+    query EmailCampaigns($organizationId: String!) {
+  emailCampaigns(condition: { organizationId: $organizationId }) {
+    nodes {
+      rowId
+      name
+      subject
+      status
+      sentAt
+      createdAt
+      updatedAt
+      emailRecipientsByCampaignId {
+        nodes {
+          rowId
+          status
+          sentAt
+          deliveredAt
+          openedAt
+          repliedAt
+        }
+      }
+    }
+  }
+}
+    `);
+
+export const useEmailCampaignsQuery = <
+      TData = EmailCampaignsQuery,
+      TError = unknown
+    >(
+      variables: EmailCampaignsQueryVariables,
+      options?: Omit<UseQueryOptions<EmailCampaignsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<EmailCampaignsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<EmailCampaignsQuery, TError, TData>(
+      {
+    queryKey: ['EmailCampaigns', variables],
+    queryFn: graphqlFetch<EmailCampaignsQuery, EmailCampaignsQueryVariables>(EmailCampaignsDocument, variables),
+    ...options
+  }
+    )};
+
+useEmailCampaignsQuery.getKey = (variables: EmailCampaignsQueryVariables) => ['EmailCampaigns', variables];
+
+export const useSuspenseEmailCampaignsQuery = <
+      TData = EmailCampaignsQuery,
+      TError = unknown
+    >(
+      variables: EmailCampaignsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<EmailCampaignsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<EmailCampaignsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<EmailCampaignsQuery, TError, TData>(
+      {
+    queryKey: ['EmailCampaigns', variables],
+    queryFn: graphqlFetch<EmailCampaignsQuery, EmailCampaignsQueryVariables>(EmailCampaignsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseEmailCampaignsQuery.getKey = (variables: EmailCampaignsQueryVariables) => ['EmailCampaigns', variables];
+
+export const useInfiniteEmailCampaignsQuery = <
+      TData = InfiniteData<EmailCampaignsQuery>,
+      TError = unknown
+    >(
+      variables: EmailCampaignsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<EmailCampaignsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<EmailCampaignsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<EmailCampaignsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailCampaigns.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailCampaignsQuery, EmailCampaignsQueryVariables>(EmailCampaignsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteEmailCampaignsQuery.getKey = (variables: EmailCampaignsQueryVariables) => ['EmailCampaigns.infinite', variables];
+
+export const useSuspenseInfiniteEmailCampaignsQuery = <
+      TData = InfiniteData<EmailCampaignsQuery>,
+      TError = unknown
+    >(
+      variables: EmailCampaignsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<EmailCampaignsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<EmailCampaignsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<EmailCampaignsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailCampaigns.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailCampaignsQuery, EmailCampaignsQueryVariables>(EmailCampaignsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteEmailCampaignsQuery.getKey = (variables: EmailCampaignsQueryVariables) => ['EmailCampaigns.infinite', variables];
+
+
+useEmailCampaignsQuery.fetcher = (variables: EmailCampaignsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<EmailCampaignsQuery, EmailCampaignsQueryVariables>(EmailCampaignsDocument, variables, options);
+
+export const EmailCampaignDocument = new TypedDocumentString(`
+    query EmailCampaign($rowId: UUID!) {
+  emailCampaign(rowId: $rowId) {
+    rowId
+    organizationId
+    name
+    fromAddress
+    replyTo
+    subject
+    html
+    text
+    status
+    sentAt
+    createdAt
+    updatedAt
+    emailRecipientsByCampaignId {
+      nodes {
+        rowId
+        campaignId
+        personId
+        email
+        variables
+        status
+        error
+        sentAt
+        deliveredAt
+        openedAt
+        openCount
+        clickedAt
+        repliedAt
+        createdAt
+      }
+    }
+  }
+}
+    `);
+
+export const useEmailCampaignQuery = <
+      TData = EmailCampaignQuery,
+      TError = unknown
+    >(
+      variables: EmailCampaignQueryVariables,
+      options?: Omit<UseQueryOptions<EmailCampaignQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<EmailCampaignQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<EmailCampaignQuery, TError, TData>(
+      {
+    queryKey: ['EmailCampaign', variables],
+    queryFn: graphqlFetch<EmailCampaignQuery, EmailCampaignQueryVariables>(EmailCampaignDocument, variables),
+    ...options
+  }
+    )};
+
+useEmailCampaignQuery.getKey = (variables: EmailCampaignQueryVariables) => ['EmailCampaign', variables];
+
+export const useSuspenseEmailCampaignQuery = <
+      TData = EmailCampaignQuery,
+      TError = unknown
+    >(
+      variables: EmailCampaignQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<EmailCampaignQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<EmailCampaignQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<EmailCampaignQuery, TError, TData>(
+      {
+    queryKey: ['EmailCampaign', variables],
+    queryFn: graphqlFetch<EmailCampaignQuery, EmailCampaignQueryVariables>(EmailCampaignDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseEmailCampaignQuery.getKey = (variables: EmailCampaignQueryVariables) => ['EmailCampaign', variables];
+
+export const useInfiniteEmailCampaignQuery = <
+      TData = InfiniteData<EmailCampaignQuery>,
+      TError = unknown
+    >(
+      variables: EmailCampaignQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<EmailCampaignQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<EmailCampaignQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<EmailCampaignQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailCampaign.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailCampaignQuery, EmailCampaignQueryVariables>(EmailCampaignDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteEmailCampaignQuery.getKey = (variables: EmailCampaignQueryVariables) => ['EmailCampaign.infinite', variables];
+
+export const useSuspenseInfiniteEmailCampaignQuery = <
+      TData = InfiniteData<EmailCampaignQuery>,
+      TError = unknown
+    >(
+      variables: EmailCampaignQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<EmailCampaignQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<EmailCampaignQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<EmailCampaignQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailCampaign.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailCampaignQuery, EmailCampaignQueryVariables>(EmailCampaignDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteEmailCampaignQuery.getKey = (variables: EmailCampaignQueryVariables) => ['EmailCampaign.infinite', variables];
+
+
+useEmailCampaignQuery.fetcher = (variables: EmailCampaignQueryVariables, options?: RequestInit['headers']) => graphqlFetch<EmailCampaignQuery, EmailCampaignQueryVariables>(EmailCampaignDocument, variables, options);
+
+export const EmailRecipientsByPersonDocument = new TypedDocumentString(`
+    query EmailRecipientsByPerson($personId: UUID!) {
+  emailRecipients(condition: { personId: $personId }) {
+    nodes {
+      rowId
+      campaignId
+      email
+      status
+      error
+      sentAt
+      deliveredAt
+      openedAt
+      openCount
+      repliedAt
+      campaign {
+        rowId
+        name
+        subject
+      }
+    }
+  }
+}
+    `);
+
+export const useEmailRecipientsByPersonQuery = <
+      TData = EmailRecipientsByPersonQuery,
+      TError = unknown
+    >(
+      variables: EmailRecipientsByPersonQueryVariables,
+      options?: Omit<UseQueryOptions<EmailRecipientsByPersonQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<EmailRecipientsByPersonQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<EmailRecipientsByPersonQuery, TError, TData>(
+      {
+    queryKey: ['EmailRecipientsByPerson', variables],
+    queryFn: graphqlFetch<EmailRecipientsByPersonQuery, EmailRecipientsByPersonQueryVariables>(EmailRecipientsByPersonDocument, variables),
+    ...options
+  }
+    )};
+
+useEmailRecipientsByPersonQuery.getKey = (variables: EmailRecipientsByPersonQueryVariables) => ['EmailRecipientsByPerson', variables];
+
+export const useSuspenseEmailRecipientsByPersonQuery = <
+      TData = EmailRecipientsByPersonQuery,
+      TError = unknown
+    >(
+      variables: EmailRecipientsByPersonQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<EmailRecipientsByPersonQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<EmailRecipientsByPersonQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<EmailRecipientsByPersonQuery, TError, TData>(
+      {
+    queryKey: ['EmailRecipientsByPerson', variables],
+    queryFn: graphqlFetch<EmailRecipientsByPersonQuery, EmailRecipientsByPersonQueryVariables>(EmailRecipientsByPersonDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseEmailRecipientsByPersonQuery.getKey = (variables: EmailRecipientsByPersonQueryVariables) => ['EmailRecipientsByPerson', variables];
+
+export const useInfiniteEmailRecipientsByPersonQuery = <
+      TData = InfiniteData<EmailRecipientsByPersonQuery>,
+      TError = unknown
+    >(
+      variables: EmailRecipientsByPersonQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<EmailRecipientsByPersonQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<EmailRecipientsByPersonQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<EmailRecipientsByPersonQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailRecipientsByPerson.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailRecipientsByPersonQuery, EmailRecipientsByPersonQueryVariables>(EmailRecipientsByPersonDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteEmailRecipientsByPersonQuery.getKey = (variables: EmailRecipientsByPersonQueryVariables) => ['EmailRecipientsByPerson.infinite', variables];
+
+export const useSuspenseInfiniteEmailRecipientsByPersonQuery = <
+      TData = InfiniteData<EmailRecipientsByPersonQuery>,
+      TError = unknown
+    >(
+      variables: EmailRecipientsByPersonQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<EmailRecipientsByPersonQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<EmailRecipientsByPersonQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<EmailRecipientsByPersonQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailRecipientsByPerson.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailRecipientsByPersonQuery, EmailRecipientsByPersonQueryVariables>(EmailRecipientsByPersonDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteEmailRecipientsByPersonQuery.getKey = (variables: EmailRecipientsByPersonQueryVariables) => ['EmailRecipientsByPerson.infinite', variables];
+
+
+useEmailRecipientsByPersonQuery.fetcher = (variables: EmailRecipientsByPersonQueryVariables, options?: RequestInit['headers']) => graphqlFetch<EmailRecipientsByPersonQuery, EmailRecipientsByPersonQueryVariables>(EmailRecipientsByPersonDocument, variables, options);
+
+export const EmailSendingDocument = new TypedDocumentString(`
+    query EmailSending($organizationId: String!) {
+  emailSending(organizationId: $organizationId) {
+    connected
+    domains
+  }
+}
+    `);
+
+export const useEmailSendingQuery = <
+      TData = EmailSendingQuery,
+      TError = unknown
+    >(
+      variables: EmailSendingQueryVariables,
+      options?: Omit<UseQueryOptions<EmailSendingQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<EmailSendingQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<EmailSendingQuery, TError, TData>(
+      {
+    queryKey: ['EmailSending', variables],
+    queryFn: graphqlFetch<EmailSendingQuery, EmailSendingQueryVariables>(EmailSendingDocument, variables),
+    ...options
+  }
+    )};
+
+useEmailSendingQuery.getKey = (variables: EmailSendingQueryVariables) => ['EmailSending', variables];
+
+export const useSuspenseEmailSendingQuery = <
+      TData = EmailSendingQuery,
+      TError = unknown
+    >(
+      variables: EmailSendingQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<EmailSendingQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<EmailSendingQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<EmailSendingQuery, TError, TData>(
+      {
+    queryKey: ['EmailSending', variables],
+    queryFn: graphqlFetch<EmailSendingQuery, EmailSendingQueryVariables>(EmailSendingDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseEmailSendingQuery.getKey = (variables: EmailSendingQueryVariables) => ['EmailSending', variables];
+
+export const useInfiniteEmailSendingQuery = <
+      TData = InfiniteData<EmailSendingQuery>,
+      TError = unknown
+    >(
+      variables: EmailSendingQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<EmailSendingQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<EmailSendingQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<EmailSendingQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailSending.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailSendingQuery, EmailSendingQueryVariables>(EmailSendingDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteEmailSendingQuery.getKey = (variables: EmailSendingQueryVariables) => ['EmailSending.infinite', variables];
+
+export const useSuspenseInfiniteEmailSendingQuery = <
+      TData = InfiniteData<EmailSendingQuery>,
+      TError = unknown
+    >(
+      variables: EmailSendingQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<EmailSendingQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<EmailSendingQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<EmailSendingQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['EmailSending.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<EmailSendingQuery, EmailSendingQueryVariables>(EmailSendingDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteEmailSendingQuery.getKey = (variables: EmailSendingQueryVariables) => ['EmailSending.infinite', variables];
+
+
+useEmailSendingQuery.fetcher = (variables: EmailSendingQueryVariables, options?: RequestInit['headers']) => graphqlFetch<EmailSendingQuery, EmailSendingQueryVariables>(EmailSendingDocument, variables, options);
+
+export const CreateEmailCampaignDocument = new TypedDocumentString(`
+    mutation CreateEmailCampaign($input: CreateEmailCampaignInput!) {
+  createEmailCampaign(input: $input) {
+    emailCampaign {
+      rowId
+    }
+  }
+}
+    `);
+
+export const useCreateEmailCampaignMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreateEmailCampaignMutation, TError, CreateEmailCampaignMutationVariables, TContext>) => {
+    
+    return useMutation<CreateEmailCampaignMutation, TError, CreateEmailCampaignMutationVariables, TContext>(
+      {
+    mutationKey: ['CreateEmailCampaign'],
+    mutationFn: (variables?: CreateEmailCampaignMutationVariables) => graphqlFetch<CreateEmailCampaignMutation, CreateEmailCampaignMutationVariables>(CreateEmailCampaignDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreateEmailCampaignMutation.getKey = () => ['CreateEmailCampaign'];
+
+
+useCreateEmailCampaignMutation.fetcher = (variables: CreateEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateEmailCampaignMutation, CreateEmailCampaignMutationVariables>(CreateEmailCampaignDocument, variables, options);
+
+export const UpdateEmailCampaignDocument = new TypedDocumentString(`
+    mutation UpdateEmailCampaign($input: UpdateEmailCampaignInput!) {
+  updateEmailCampaign(input: $input) {
+    emailCampaign {
+      rowId
+    }
+  }
+}
+    `);
+
+export const useUpdateEmailCampaignMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateEmailCampaignMutation, TError, UpdateEmailCampaignMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateEmailCampaignMutation, TError, UpdateEmailCampaignMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateEmailCampaign'],
+    mutationFn: (variables?: UpdateEmailCampaignMutationVariables) => graphqlFetch<UpdateEmailCampaignMutation, UpdateEmailCampaignMutationVariables>(UpdateEmailCampaignDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdateEmailCampaignMutation.getKey = () => ['UpdateEmailCampaign'];
+
+
+useUpdateEmailCampaignMutation.fetcher = (variables: UpdateEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateEmailCampaignMutation, UpdateEmailCampaignMutationVariables>(UpdateEmailCampaignDocument, variables, options);
+
+export const DeleteEmailCampaignDocument = new TypedDocumentString(`
+    mutation DeleteEmailCampaign($input: DeleteEmailCampaignInput!) {
+  deleteEmailCampaign(input: $input) {
+    deletedEmailCampaignId
+  }
+}
+    `);
+
+export const useDeleteEmailCampaignMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DeleteEmailCampaignMutation, TError, DeleteEmailCampaignMutationVariables, TContext>) => {
+    
+    return useMutation<DeleteEmailCampaignMutation, TError, DeleteEmailCampaignMutationVariables, TContext>(
+      {
+    mutationKey: ['DeleteEmailCampaign'],
+    mutationFn: (variables?: DeleteEmailCampaignMutationVariables) => graphqlFetch<DeleteEmailCampaignMutation, DeleteEmailCampaignMutationVariables>(DeleteEmailCampaignDocument, variables)(),
+    ...options
+  }
+    )};
+
+useDeleteEmailCampaignMutation.getKey = () => ['DeleteEmailCampaign'];
+
+
+useDeleteEmailCampaignMutation.fetcher = (variables: DeleteEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteEmailCampaignMutation, DeleteEmailCampaignMutationVariables>(DeleteEmailCampaignDocument, variables, options);
+
+export const UpdateEmailRecipientDocument = new TypedDocumentString(`
+    mutation UpdateEmailRecipient($input: UpdateEmailRecipientInput!) {
+  updateEmailRecipient(input: $input) {
+    emailRecipient {
+      rowId
+      repliedAt
+    }
+  }
+}
+    `);
+
+export const useUpdateEmailRecipientMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateEmailRecipientMutation, TError, UpdateEmailRecipientMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateEmailRecipientMutation, TError, UpdateEmailRecipientMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateEmailRecipient'],
+    mutationFn: (variables?: UpdateEmailRecipientMutationVariables) => graphqlFetch<UpdateEmailRecipientMutation, UpdateEmailRecipientMutationVariables>(UpdateEmailRecipientDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdateEmailRecipientMutation.getKey = () => ['UpdateEmailRecipient'];
+
+
+useUpdateEmailRecipientMutation.fetcher = (variables: UpdateEmailRecipientMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateEmailRecipientMutation, UpdateEmailRecipientMutationVariables>(UpdateEmailRecipientDocument, variables, options);
+
+export const DeleteEmailRecipientDocument = new TypedDocumentString(`
+    mutation DeleteEmailRecipient($input: DeleteEmailRecipientInput!) {
+  deleteEmailRecipient(input: $input) {
+    deletedEmailRecipientId
+  }
+}
+    `);
+
+export const useDeleteEmailRecipientMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DeleteEmailRecipientMutation, TError, DeleteEmailRecipientMutationVariables, TContext>) => {
+    
+    return useMutation<DeleteEmailRecipientMutation, TError, DeleteEmailRecipientMutationVariables, TContext>(
+      {
+    mutationKey: ['DeleteEmailRecipient'],
+    mutationFn: (variables?: DeleteEmailRecipientMutationVariables) => graphqlFetch<DeleteEmailRecipientMutation, DeleteEmailRecipientMutationVariables>(DeleteEmailRecipientDocument, variables)(),
+    ...options
+  }
+    )};
+
+useDeleteEmailRecipientMutation.getKey = () => ['DeleteEmailRecipient'];
+
+
+useDeleteEmailRecipientMutation.fetcher = (variables: DeleteEmailRecipientMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteEmailRecipientMutation, DeleteEmailRecipientMutationVariables>(DeleteEmailRecipientDocument, variables, options);
+
+export const AddEmailCampaignRecipientsDocument = new TypedDocumentString(`
+    mutation AddEmailCampaignRecipients($input: AddEmailCampaignRecipientsInput!) {
+  addEmailCampaignRecipients(input: $input) {
+    added
+    skipped
+  }
+}
+    `);
+
+export const useAddEmailCampaignRecipientsMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<AddEmailCampaignRecipientsMutation, TError, AddEmailCampaignRecipientsMutationVariables, TContext>) => {
+    
+    return useMutation<AddEmailCampaignRecipientsMutation, TError, AddEmailCampaignRecipientsMutationVariables, TContext>(
+      {
+    mutationKey: ['AddEmailCampaignRecipients'],
+    mutationFn: (variables?: AddEmailCampaignRecipientsMutationVariables) => graphqlFetch<AddEmailCampaignRecipientsMutation, AddEmailCampaignRecipientsMutationVariables>(AddEmailCampaignRecipientsDocument, variables)(),
+    ...options
+  }
+    )};
+
+useAddEmailCampaignRecipientsMutation.getKey = () => ['AddEmailCampaignRecipients'];
+
+
+useAddEmailCampaignRecipientsMutation.fetcher = (variables: AddEmailCampaignRecipientsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<AddEmailCampaignRecipientsMutation, AddEmailCampaignRecipientsMutationVariables>(AddEmailCampaignRecipientsDocument, variables, options);
+
+export const SendEmailCampaignDocument = new TypedDocumentString(`
+    mutation SendEmailCampaign($input: SendEmailCampaignInput!) {
+  sendEmailCampaign(input: $input) {
+    sent
+    failed
+  }
+}
+    `);
+
+export const useSendEmailCampaignMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<SendEmailCampaignMutation, TError, SendEmailCampaignMutationVariables, TContext>) => {
+    
+    return useMutation<SendEmailCampaignMutation, TError, SendEmailCampaignMutationVariables, TContext>(
+      {
+    mutationKey: ['SendEmailCampaign'],
+    mutationFn: (variables?: SendEmailCampaignMutationVariables) => graphqlFetch<SendEmailCampaignMutation, SendEmailCampaignMutationVariables>(SendEmailCampaignDocument, variables)(),
+    ...options
+  }
+    )};
+
+useSendEmailCampaignMutation.getKey = () => ['SendEmailCampaign'];
+
+
+useSendEmailCampaignMutation.fetcher = (variables: SendEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<SendEmailCampaignMutation, SendEmailCampaignMutationVariables>(SendEmailCampaignDocument, variables, options);
+
+export const ConnectHeraldDocument = new TypedDocumentString(`
+    mutation ConnectHerald($input: ConnectHeraldInput!) {
+  connectHerald(input: $input) {
+    connected
+    domains
+  }
+}
+    `);
+
+export const useConnectHeraldMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<ConnectHeraldMutation, TError, ConnectHeraldMutationVariables, TContext>) => {
+    
+    return useMutation<ConnectHeraldMutation, TError, ConnectHeraldMutationVariables, TContext>(
+      {
+    mutationKey: ['ConnectHerald'],
+    mutationFn: (variables?: ConnectHeraldMutationVariables) => graphqlFetch<ConnectHeraldMutation, ConnectHeraldMutationVariables>(ConnectHeraldDocument, variables)(),
+    ...options
+  }
+    )};
+
+useConnectHeraldMutation.getKey = () => ['ConnectHerald'];
+
+
+useConnectHeraldMutation.fetcher = (variables: ConnectHeraldMutationVariables, options?: RequestInit['headers']) => graphqlFetch<ConnectHeraldMutation, ConnectHeraldMutationVariables>(ConnectHeraldDocument, variables, options);
 
 export const AllInvoicesDocument = new TypedDocumentString(`
     query AllInvoices($organizationId: String!) {

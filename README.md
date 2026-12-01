@@ -1,6 +1,6 @@
 # 🌋 Mantle App
 
-Web app for [Mantle](https://mantle.omni.dev), the Omni business operations suite: people, invoices, quotes and contracts, and inventory. Built with [TanStack Start](https://tanstack.com/start).
+Web app for [Mantle](https://mantle.omni.dev), the Omni business operations suite: people, invoices, quotes and contracts, inventory, and email campaigns. Built with [TanStack Start](https://tanstack.com/start).
 
 Product documentation lives at [docs.omni.dev](https://docs.omni.dev/products/mantle). To run the whole stack (database, API, and app) together, see the [Mantle metarepo](https://github.com/omnidotdev/mantle-stack).
 
