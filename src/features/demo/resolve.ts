@@ -85,6 +85,7 @@ const COLUMNS: Record<Table, string[]> = {
     "emails",
     "phone",
     "internal",
+    "emailConsent",
     "avatarUrl",
     "tags",
     "notes",
@@ -264,7 +265,13 @@ const COLUMNS: Record<Table, string[]> = {
 
 /** Defaults the database would fill in on insert */
 const DEFAULTS: Partial<Record<Table, Record<string, unknown>>> = {
-  people: { emails: [], tags: [], internal: false, customFields: {} },
+  people: {
+    emails: [],
+    tags: [],
+    internal: false,
+    emailConsent: false,
+    customFields: {},
+  },
   companies: { customFields: {} },
   invoices: { status: "draft", currency: "USD", taxAmount: "0.00" },
   quotes: { status: "draft", currency: "USD", additionalTerms: [] },

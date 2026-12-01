@@ -30,6 +30,7 @@ const defaultPerson: Partial<Person> = {
   avatarUrl: null,
   tags: null,
   internal: false,
+  emailConsent: false,
   notes: null,
 };
 
@@ -69,6 +70,7 @@ const NewContactPage = () => {
             avatarUrl: currentPerson.avatarUrl ?? null,
             tags: currentPerson.tags ?? null,
             internal: currentPerson.internal ?? false,
+            emailConsent: currentPerson.emailConsent ?? false,
             notes: currentPerson.notes ?? null,
             customFields: savableValues(
               currentPerson.customFields ?? {},
