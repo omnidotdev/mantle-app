@@ -15,6 +15,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import EmptyState from "@/components/core/EmptyState";
+import LoadingState from "@/components/core/LoadingState";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
@@ -75,7 +76,11 @@ const CustomFieldSettings = ({
   canManage: boolean;
 }) => {
   const [entity, setEntity] = useState<CustomFieldEntity>("person");
-  const { fields: all, invalidate } = useCustomFields(organizationId);
+  const {
+    fields: all,
+    isLoading,
+    invalidate,
+  } = useCustomFields(organizationId);
   const fields = all.filter((field) => field.entity === entity);
 
   const [editing, setEditing] = useState<CustomField | "new" | null>(null);
@@ -217,7 +222,9 @@ const CustomFieldSettings = ({
         className="mb-4 w-fit"
       />
 
-      {fields.length === 0 ? (
+      {isLoading ? (
+        <LoadingState label="Loading custom fields" />
+      ) : fields.length === 0 ? (
         <EmptyState
           icon={ListPlus}
           title={`No fields on ${ENTITY_LABELS[entity].toLowerCase()} yet`}

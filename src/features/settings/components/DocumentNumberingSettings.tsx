@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import LoadingState from "@/components/core/LoadingState";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -84,6 +85,33 @@ const documentTypeNames: Record<DocumentType, string> = {
   invoice: "Invoice",
 };
 
+/** A saved numbering config, as the API returns it */
+interface SavedConfig {
+  rowId: string;
+  globalPrefix?: string | null;
+  prefix: string;
+  separator: string;
+  dateFormat?: string | null;
+  idStrategy: string;
+  sequentialPadding: number;
+  randomLength: number;
+}
+
+/** The form fields for a saved numbering config */
+const toForm = (config: SavedConfig): FormState => ({
+  globalPrefix: config.globalPrefix ?? "",
+  prefix: config.prefix,
+  separator: config.separator,
+  dateFormat: config.dateFormat ?? null,
+  idStrategy: (["sequential", "random", "timestamp"] as const).includes(
+    config.idStrategy as IdStrategy,
+  )
+    ? (config.idStrategy as IdStrategy)
+    : "sequential",
+  sequentialPadding: config.sequentialPadding,
+  randomLength: config.randomLength,
+});
+
 const DocumentNumberingForm = ({
   organizationId,
   documentType,
@@ -91,37 +119,18 @@ const DocumentNumberingForm = ({
 }: {
   organizationId: string;
   documentType: DocumentType;
-  existingConfig?: {
-    rowId: string;
-    globalPrefix?: string | null;
-    prefix: string;
-    separator: string;
-    dateFormat?: string | null;
-    idStrategy: string;
-    sequentialPadding: number;
-    randomLength: number;
-  } | null;
+  existingConfig?: SavedConfig | null;
 }) => {
   const queryClient = useQueryClient();
 
-  const [form, setForm] = useState<FormState>(defaultConfig[documentType]);
+  // Start from the saved format when there is one, so the defaults never show
+  // first
+  const [form, setForm] = useState<FormState>(() =>
+    existingConfig ? toForm(existingConfig) : defaultConfig[documentType],
+  );
 
   useEffect(() => {
-    if (existingConfig) {
-      setForm({
-        globalPrefix: existingConfig.globalPrefix ?? "",
-        prefix: existingConfig.prefix,
-        separator: existingConfig.separator,
-        dateFormat: existingConfig.dateFormat ?? null,
-        idStrategy: (["sequential", "random", "timestamp"] as const).includes(
-          existingConfig.idStrategy as IdStrategy,
-        )
-          ? (existingConfig.idStrategy as IdStrategy)
-          : "sequential",
-        sequentialPadding: existingConfig.sequentialPadding,
-        randomLength: existingConfig.randomLength,
-      });
-    }
+    if (existingConfig) setForm(toForm(existingConfig));
   }, [existingConfig]);
 
   const createMutation = useCreateDocumentNumberingConfigMutation();
@@ -321,7 +330,9 @@ const DocumentNumberingSettings = ({
 }: {
   organizationId: string;
 }) => {
-  const { data } = useDocumentNumberingConfigsQuery({ organizationId });
+  const { data, isLoading } = useDocumentNumberingConfigsQuery({
+    organizationId,
+  });
 
   const [documentType, setDocumentType] = useState<DocumentType>("quote");
 
@@ -343,21 +354,28 @@ const DocumentNumberingSettings = ({
         className="mt-4 mb-5 w-fit"
       />
 
-      {/* Both forms stay mounted so unsaved edits survive switching */}
-      <div hidden={documentType !== "quote"}>
-        <DocumentNumberingForm
-          organizationId={organizationId}
-          documentType="quote"
-          existingConfig={quoteConfig}
-        />
-      </div>
-      <div hidden={documentType !== "invoice"}>
-        <DocumentNumberingForm
-          organizationId={organizationId}
-          documentType="invoice"
-          existingConfig={invoiceConfig}
-        />
-      </div>
+      {/* The forms wait for the saved formats, so they never show the defaults
+          first. Both then stay mounted so unsaved edits survive switching */}
+      {isLoading ? (
+        <LoadingState label="Loading document numbering" />
+      ) : (
+        <>
+          <div hidden={documentType !== "quote"}>
+            <DocumentNumberingForm
+              organizationId={organizationId}
+              documentType="quote"
+              existingConfig={quoteConfig}
+            />
+          </div>
+          <div hidden={documentType !== "invoice"}>
+            <DocumentNumberingForm
+              organizationId={organizationId}
+              documentType="invoice"
+              existingConfig={invoiceConfig}
+            />
+          </div>
+        </>
+      )}
     </SectionCard>
   );
 };

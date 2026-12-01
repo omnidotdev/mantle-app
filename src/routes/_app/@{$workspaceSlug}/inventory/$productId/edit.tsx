@@ -97,7 +97,8 @@ const EditProductPage = () => {
     );
   }
 
-  if (isLoading) {
+  // Keep loading until the record fills the form, so it never shows blank
+  if (isLoading || (product && !initialized)) {
     return (
       <PageContainer width="narrow">
         <LoadingState label="Loading product" />

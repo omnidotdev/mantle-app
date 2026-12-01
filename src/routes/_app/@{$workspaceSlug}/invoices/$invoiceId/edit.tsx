@@ -347,7 +347,8 @@ const EditInvoicePage = () => {
     );
   }
 
-  if (isLoading) {
+  // Keep loading until the record fills the form, so it never shows blank
+  if (isLoading || (invoice && !initialized)) {
     return (
       <PageContainer>
         <LoadingState label="Loading invoice" />

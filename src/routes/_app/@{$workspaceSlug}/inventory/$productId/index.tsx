@@ -63,10 +63,8 @@ const ProductDetailPage = () => {
     [productsData, productId],
   );
 
-  const { data: adjustmentsData } = useInventoryAdjustmentsQuery(
-    { productId },
-    { enabled: !!productId },
-  );
+  const { data: adjustmentsData, isLoading: adjustmentsLoading } =
+    useInventoryAdjustmentsQuery({ productId }, { enabled: !!productId });
 
   // Newest first
   const adjustments = useMemo(
@@ -334,7 +332,11 @@ const ProductDetailPage = () => {
           </form>
         )}
 
-        <AdjustmentLog adjustments={adjustments} onAdd={openAdjustmentForm} />
+        <AdjustmentLog
+          adjustments={adjustments}
+          loading={adjustmentsLoading}
+          onAdd={openAdjustmentForm}
+        />
       </section>
 
       <MobileActionBar>

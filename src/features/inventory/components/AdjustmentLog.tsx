@@ -2,6 +2,7 @@ import { ClipboardListIcon, PlusIcon } from "lucide-react";
 
 import EmptyState from "@/components/core/EmptyState";
 import EmptyValue from "@/components/core/EmptyValue";
+import LoadingState from "@/components/core/LoadingState";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/features/invoices/types/invoice";
 import cn from "@/lib/utils";
@@ -10,6 +11,8 @@ import type { InventoryAdjustment } from "@/features/inventory/types/product";
 
 interface AdjustmentLogProps {
   adjustments: InventoryAdjustment[];
+  /** The adjustments are still loading, so the empty state must not show yet */
+  loading?: boolean;
   /** Open the adjustment form (offered from the empty state) */
   onAdd?: () => void;
 }
@@ -45,7 +48,13 @@ const QuantityChange = ({ value }: { value: number }) => (
 );
 
 /** Stock movements for a product: a table on wide screens, stacked rows on phones */
-const AdjustmentLog = ({ adjustments, onAdd }: AdjustmentLogProps) => {
+const AdjustmentLog = ({
+  adjustments,
+  loading = false,
+  onAdd,
+}: AdjustmentLogProps) => {
+  if (loading) return <LoadingState label="Loading adjustments" />;
+
   if (adjustments.length === 0) {
     return (
       <EmptyState
