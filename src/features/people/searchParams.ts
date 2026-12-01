@@ -17,6 +17,8 @@ const peopleListSearchSchema = z.object({
   /** Column filters: a company's id, and a tag */
   company: fallback(z.string(), "").default(""),
   tag: fallback(z.string(), "").default(""),
+  /** Email consent column filter: "yes", "no", or "" for anyone */
+  consent: fallback(z.enum(["", "yes", "no"]), "").default(""),
   /** Custom field filters, `fieldId:optionId` pairs (see customFields/values) */
   fields: fallback(z.string(), "").default(""),
   sortBy: fallback(z.string().optional(), undefined).default(undefined),

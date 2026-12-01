@@ -26,6 +26,7 @@ const people: Person[] = contract.people.map((p) => ({
   avatarUrl: null,
   tags: p.tags ?? null,
   internal: p.internal,
+  emailConsent: p.emailConsent,
   notes: p.notes ?? null,
   customFields: p.customFields as Person["customFields"],
   createdAt: "",

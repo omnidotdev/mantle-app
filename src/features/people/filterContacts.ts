@@ -14,6 +14,9 @@ import type { ViewFilters } from "@/features/savedViews/filters";
 
 export type ContactTypeFilter = "all" | "internal" | "external";
 
+/** Email consent: "yes", "no", or "" for anyone */
+export type ConsentFilter = "" | "yes" | "no";
+
 /**
  * The filters the contacts list applies: free-text search, internal or
  * external, custom field filters, and the company and tag column filters
@@ -27,6 +30,8 @@ export interface ContactFilters {
   company: string;
   /** A tag, or "" for any tag */
   tag: string;
+  /** Email consent, or "" for anyone */
+  consent: ConsentFilter;
   /** Column "contains" filters: name, email, phone */
   match: ColumnMatch;
 }
@@ -43,6 +48,10 @@ export const contactFiltersFromView = (
   fields: parseFieldFilters(filters.fields ?? ""),
   company: filters.company ?? "",
   tag: filters.tag ?? "",
+  consent:
+    filters.consent === "yes" || filters.consent === "no"
+      ? filters.consent
+      : "",
   match: parseColumnMatch(filters.match ?? ""),
 });
 
@@ -91,6 +100,7 @@ export const filterContacts = (
       (!filters.company ||
         (companiesByPerson.get(p.id) ?? []).includes(filters.company)) &&
       (!filters.tag || (p.tags ?? []).includes(filters.tag)) &&
+      (!filters.consent || p.emailConsent === (filters.consent === "yes")) &&
       matchesColumns(
         { name: personName(p), email: p.emails, phone: p.phone },
         filters.match,
