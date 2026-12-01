@@ -8,6 +8,7 @@ query AllPeople($organizationId: String!) {
       emails
       phone
       internal
+      emailConsent
       avatarUrl
       tags
       notes

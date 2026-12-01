@@ -30,6 +30,8 @@ export interface Person {
   avatarUrl: string | null;
   tags: string[] | null;
   internal: boolean;
+  /** Agreed to receive marketing email; Herald audiences read from Mantle only include these people */
+  emailConsent: boolean;
   notes: string | null;
   customFields: CustomFieldValues;
   createdAt: string;

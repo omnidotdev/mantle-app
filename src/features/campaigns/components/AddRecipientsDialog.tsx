@@ -87,6 +87,7 @@ const AddRecipientsDialog = ({
                 avatarUrl: node.avatarUrl ?? null,
                 tags: (node.tags as string[]) ?? null,
                 internal: node.internal ?? false,
+                emailConsent: node.emailConsent ?? false,
                 notes: node.notes ?? null,
                 customFields: toValues(node.customFields),
                 createdAt: node.createdAt ?? "",

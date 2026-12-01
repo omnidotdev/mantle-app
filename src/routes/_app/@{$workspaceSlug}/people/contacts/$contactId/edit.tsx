@@ -63,6 +63,7 @@ const EditContactPage = () => {
             avatarUrl: node.avatarUrl ?? null,
             tags: (node.tags as string[]) ?? null,
             internal: node.internal ?? false,
+            emailConsent: node.emailConsent ?? false,
             notes: node.notes ?? null,
             customFields: toValues(node.customFields),
             createdAt: node.createdAt ?? "",
@@ -109,6 +110,7 @@ const EditContactPage = () => {
             avatarUrl: currentPerson.avatarUrl,
             tags: currentPerson.tags,
             internal: currentPerson.internal,
+            emailConsent: currentPerson.emailConsent,
             notes: currentPerson.notes,
             customFields: savableValues(
               currentPerson.customFields ?? {},

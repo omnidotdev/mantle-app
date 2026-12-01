@@ -170,6 +170,7 @@ const ImportExportDialog = ({
             avatarUrl: record.avatarUrl ?? null,
             tags: record.tags ?? null,
             internal: record.internal ?? false,
+            emailConsent: record.emailConsent ?? false,
             notes: record.notes ?? null,
           },
         },
@@ -221,6 +222,7 @@ const ImportExportDialog = ({
               avatarUrl: row.avatarUrl || null,
               tags: row.tags ? row.tags.split(";").filter(Boolean) : null,
               internal: row.internal === "true",
+              emailConsent: row.emailConsent === "true",
               notes: row.notes || null,
             }));
             await importPeople(parsed);

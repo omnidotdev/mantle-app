@@ -102,6 +102,29 @@ const ContactForm = ({
           emails={person.emails ?? []}
           onChange={(emails) => handleChange("emails", emails)}
         />
+
+        <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-border px-3 py-2">
+          <div className="space-y-0.5">
+            <Label htmlFor="contact-email-consent">Email consent</Label>
+            <p className="text-xs text-muted-foreground">
+              They agreed to receive marketing email. Herald audiences built
+              from Mantle only include people with consent, and an unsubscribe
+              turns it off.
+            </p>
+          </div>
+          <SwitchRoot
+            ids={{ hiddenInput: "contact-email-consent" }}
+            checked={person.emailConsent ?? false}
+            onCheckedChange={(details) =>
+              handleChange("emailConsent", details.checked)
+            }
+          >
+            <SwitchControl>
+              <SwitchThumb />
+            </SwitchControl>
+            <SwitchHiddenInput />
+          </SwitchRoot>
+        </div>
       </SectionCard>
 
       {!hidden.has("tags") && (
