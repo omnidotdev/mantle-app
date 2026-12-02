@@ -43,7 +43,9 @@ import { Route as AppAtChar123workspaceSlugChar125PeopleCompaniesNewRouteImport 
 import { Route as AppAtChar123workspaceSlugChar125PeopleContactsNewRouteImport } from './routes/_app/@{$workspaceSlug}/people/contacts/new'
 import { Route as AppAtChar123workspaceSlugChar125QuotesQuoteIdIndexRouteImport } from './routes/_app/@{$workspaceSlug}/quotes/$quoteId/index'
 import { Route as AppAtChar123workspaceSlugChar125QuotesQuoteIdEditRouteImport } from './routes/_app/@{$workspaceSlug}/quotes/$quoteId/edit'
+import { Route as AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRouteImport } from './routes/_app/@{$workspaceSlug}/people/companies/$companyId/index'
 import { Route as AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRouteImport } from './routes/_app/@{$workspaceSlug}/people/companies/$companyId/edit'
+import { Route as AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRouteImport } from './routes/_app/@{$workspaceSlug}/people/contacts/$contactId/index'
 import { Route as AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRouteImport } from './routes/_app/@{$workspaceSlug}/people/contacts/$contactId/edit'
 
 const AppRoute = AppRouteImport.update({
@@ -247,11 +249,27 @@ const AppAtChar123workspaceSlugChar125QuotesQuoteIdEditRoute =
     path: '/edit',
     getParentRoute: () => AppAtChar123workspaceSlugChar125QuotesQuoteIdRoute,
   } as any)
+const AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute =
+  AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRouteImport.update(
+    {
+      id: '/companies/$companyId/',
+      path: '/companies/$companyId/',
+      getParentRoute: () => AppAtChar123workspaceSlugChar125PeopleRoute,
+    } as any,
+  )
 const AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRoute =
   AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRouteImport.update(
     {
       id: '/companies/$companyId/edit',
       path: '/companies/$companyId/edit',
+      getParentRoute: () => AppAtChar123workspaceSlugChar125PeopleRoute,
+    } as any,
+  )
+const AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute =
+  AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRouteImport.update(
+    {
+      id: '/contacts/$contactId/',
+      path: '/contacts/$contactId/',
       getParentRoute: () => AppAtChar123workspaceSlugChar125PeopleRoute,
     } as any,
   )
@@ -299,6 +317,8 @@ export interface FileRoutesByFullPath {
   '/@{$workspaceSlug}/quotes/$quoteId/': typeof AppAtChar123workspaceSlugChar125QuotesQuoteIdIndexRoute
   '/@{$workspaceSlug}/people/companies/$companyId/edit': typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRoute
   '/@{$workspaceSlug}/people/contacts/$contactId/edit': typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRoute
+  '/@{$workspaceSlug}/people/companies/$companyId/': typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute
+  '/@{$workspaceSlug}/people/contacts/$contactId/': typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
@@ -326,6 +346,8 @@ export interface FileRoutesByTo {
   '/@{$workspaceSlug}/quotes/$quoteId': typeof AppAtChar123workspaceSlugChar125QuotesQuoteIdIndexRoute
   '/@{$workspaceSlug}/people/companies/$companyId/edit': typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRoute
   '/@{$workspaceSlug}/people/contacts/$contactId/edit': typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRoute
+  '/@{$workspaceSlug}/people/companies/$companyId': typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute
+  '/@{$workspaceSlug}/people/contacts/$contactId': typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -365,6 +387,8 @@ export interface FileRoutesById {
   '/_app/@{$workspaceSlug}/quotes/$quoteId/': typeof AppAtChar123workspaceSlugChar125QuotesQuoteIdIndexRoute
   '/_app/@{$workspaceSlug}/people/companies/$companyId/edit': typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRoute
   '/_app/@{$workspaceSlug}/people/contacts/$contactId/edit': typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRoute
+  '/_app/@{$workspaceSlug}/people/companies/$companyId/': typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute
+  '/_app/@{$workspaceSlug}/people/contacts/$contactId/': typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -403,6 +427,8 @@ export interface FileRouteTypes {
     | '/@{$workspaceSlug}/quotes/$quoteId/'
     | '/@{$workspaceSlug}/people/companies/$companyId/edit'
     | '/@{$workspaceSlug}/people/contacts/$contactId/edit'
+    | '/@{$workspaceSlug}/people/companies/$companyId/'
+    | '/@{$workspaceSlug}/people/contacts/$contactId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -430,6 +456,8 @@ export interface FileRouteTypes {
     | '/@{$workspaceSlug}/quotes/$quoteId'
     | '/@{$workspaceSlug}/people/companies/$companyId/edit'
     | '/@{$workspaceSlug}/people/contacts/$contactId/edit'
+    | '/@{$workspaceSlug}/people/companies/$companyId'
+    | '/@{$workspaceSlug}/people/contacts/$contactId'
   id:
     | '__root__'
     | '/_app'
@@ -468,6 +496,8 @@ export interface FileRouteTypes {
     | '/_app/@{$workspaceSlug}/quotes/$quoteId/'
     | '/_app/@{$workspaceSlug}/people/companies/$companyId/edit'
     | '/_app/@{$workspaceSlug}/people/contacts/$contactId/edit'
+    | '/_app/@{$workspaceSlug}/people/companies/$companyId/'
+    | '/_app/@{$workspaceSlug}/people/contacts/$contactId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -716,11 +746,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAtChar123workspaceSlugChar125QuotesQuoteIdEditRouteImport
       parentRoute: typeof AppAtChar123workspaceSlugChar125QuotesQuoteIdRoute
     }
+    '/_app/@{$workspaceSlug}/people/companies/$companyId/': {
+      id: '/_app/@{$workspaceSlug}/people/companies/$companyId/'
+      path: '/companies/$companyId'
+      fullPath: '/@{$workspaceSlug}/people/companies/$companyId/'
+      preLoaderRoute: typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRouteImport
+      parentRoute: typeof AppAtChar123workspaceSlugChar125PeopleRoute
+    }
     '/_app/@{$workspaceSlug}/people/companies/$companyId/edit': {
       id: '/_app/@{$workspaceSlug}/people/companies/$companyId/edit'
       path: '/companies/$companyId/edit'
       fullPath: '/@{$workspaceSlug}/people/companies/$companyId/edit'
       preLoaderRoute: typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRouteImport
+      parentRoute: typeof AppAtChar123workspaceSlugChar125PeopleRoute
+    }
+    '/_app/@{$workspaceSlug}/people/contacts/$contactId/': {
+      id: '/_app/@{$workspaceSlug}/people/contacts/$contactId/'
+      path: '/contacts/$contactId'
+      fullPath: '/@{$workspaceSlug}/people/contacts/$contactId/'
+      preLoaderRoute: typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRouteImport
       parentRoute: typeof AppAtChar123workspaceSlugChar125PeopleRoute
     }
     '/_app/@{$workspaceSlug}/people/contacts/$contactId/edit': {
@@ -838,6 +882,8 @@ interface AppAtChar123workspaceSlugChar125PeopleRouteChildren {
   AppAtChar123workspaceSlugChar125PeopleContactsNewRoute: typeof AppAtChar123workspaceSlugChar125PeopleContactsNewRoute
   AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRoute: typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRoute
   AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRoute: typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRoute
+  AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute: typeof AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute
+  AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute: typeof AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute
 }
 
 const AppAtChar123workspaceSlugChar125PeopleRouteChildren: AppAtChar123workspaceSlugChar125PeopleRouteChildren =
@@ -852,6 +898,10 @@ const AppAtChar123workspaceSlugChar125PeopleRouteChildren: AppAtChar123workspace
       AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdEditRoute,
     AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRoute:
       AppAtChar123workspaceSlugChar125PeopleContactsContactIdEditRoute,
+    AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute:
+      AppAtChar123workspaceSlugChar125PeopleCompaniesCompanyIdIndexRoute,
+    AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute:
+      AppAtChar123workspaceSlugChar125PeopleContactsContactIdIndexRoute,
   }
 
 const AppAtChar123workspaceSlugChar125PeopleRouteWithChildren =
