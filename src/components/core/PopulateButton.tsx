@@ -13,7 +13,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import CompanyPicker from "@/features/people/components/CompanyPicker";
 import ContactPicker from "@/features/people/components/ContactPicker";
 import { personName } from "@/features/people/types";
-import { useAllCompaniesQuery, useAllPeopleQuery } from "@/generated/graphql";
+import { useAllCompanies, useAllPeople } from "@/lib/graphql/listQueries";
 
 interface PopulateButtonProps {
   onPopulateClient: (fields: {
@@ -34,12 +34,12 @@ const PopulateButton = ({
   const [selectedCompany, setSelectedCompany] = useState("");
   const [selectedContact, setSelectedContact] = useState("");
 
-  const { data: companiesData } = useAllCompaniesQuery(
+  const { data: companiesData } = useAllCompanies(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );
 
-  const { data: peopleData } = useAllPeopleQuery(
+  const { data: peopleData } = useAllPeople(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );

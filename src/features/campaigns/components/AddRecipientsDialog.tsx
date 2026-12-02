@@ -23,10 +23,12 @@ import {
 import { toViewFilters } from "@/features/savedViews/filters";
 import {
   useAddEmailCampaignRecipientsMutation,
-  useAllPeopleQuery,
   useSavedViewsQuery,
-  useWorkspaceCompanyMembersQuery,
 } from "@/generated/graphql";
+import {
+  useAllPeople,
+  useWorkspaceCompanyMembers,
+} from "@/lib/graphql/listQueries";
 
 import type { Person } from "@/features/people/types";
 
@@ -63,12 +65,12 @@ const AddRecipientsDialog = ({
   const variables = { organizationId };
   const enabled = open && !!organizationId;
 
-  const { data: peopleData, isLoading: peopleLoading } = useAllPeopleQuery(
+  const { data: peopleData, isLoading: peopleLoading } = useAllPeople(
     variables,
     { enabled },
   );
   const { data: membersData, isLoading: membersLoading } =
-    useWorkspaceCompanyMembersQuery(variables, { enabled });
+    useWorkspaceCompanyMembers(variables, { enabled });
   const { data: viewsData } = useSavedViewsQuery(variables, { enabled });
   const addMutation = useAddEmailCampaignRecipientsMutation();
 

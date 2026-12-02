@@ -57,8 +57,12 @@ import {
   useAllPeopleQuery,
   useDeleteCompanyMutation,
   useDeletePersonMutation,
-  useWorkspaceCompanyMembersQuery,
 } from "@/generated/graphql";
+import {
+  useAllCompanies,
+  useAllPeople,
+  useWorkspaceCompanyMembers,
+} from "@/lib/graphql/listQueries";
 import { useUrlSort } from "@/lib/hooks/util/useUrlSort";
 import { useWorkspaceSlug } from "@/lib/hooks/util/useWorkspaceSlug";
 
@@ -132,11 +136,10 @@ const PeoplePage = () => {
     type: "company" | "contact";
   }>({ open: false, id: "", name: "", type: "company" });
 
-  const { data: companiesData, isLoading: companiesLoading } =
-    useAllCompaniesQuery(
-      { organizationId: organizationId ?? "" },
-      { enabled: !!organizationId },
-    );
+  const { data: companiesData, isLoading: companiesLoading } = useAllCompanies(
+    { organizationId: organizationId ?? "" },
+    { enabled: !!organizationId },
+  );
 
   const { fields: personFields } = useCustomFields(organizationId, "person");
   const { fields: companyFields } = useCustomFields(organizationId, "company");
@@ -160,7 +163,7 @@ const PeoplePage = () => {
       replace: true,
     });
 
-  const { data: peopleData, isLoading: peopleLoading } = useAllPeopleQuery(
+  const { data: peopleData, isLoading: peopleLoading } = useAllPeople(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );
@@ -195,7 +198,7 @@ const PeoplePage = () => {
   );
 
   // Which companies each contact belongs to, for the contacts list's company column
-  const { data: membersData } = useWorkspaceCompanyMembersQuery(
+  const { data: membersData } = useWorkspaceCompanyMembers(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId && activeTab === "contacts" },
   );

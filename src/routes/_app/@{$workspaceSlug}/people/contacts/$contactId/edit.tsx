@@ -26,6 +26,7 @@ import {
   useUpdatePersonMutation,
 } from "@/generated/graphql";
 import app from "@/lib/config/app.config";
+import { useAllPeople } from "@/lib/graphql/listQueries";
 
 import type { Person } from "@/features/people/types";
 
@@ -43,7 +44,7 @@ const EditContactPage = () => {
   const [currentPerson, setCurrentPerson] = useState<Partial<Person>>({});
   const [initialized, setInitialized] = useState(false);
 
-  const { data: peopleData, isLoading } = useAllPeopleQuery(
+  const { data: peopleData, isLoading } = useAllPeople(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );

@@ -9,7 +9,7 @@ import { personName } from "@/features/people/types";
 import DocumentBannerLogo from "@/features/settings/components/DocumentBannerLogo";
 import { resolveDocumentLogo } from "@/features/settings/documentBranding";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
-import { useAllCompaniesQuery, useAllPeopleQuery } from "@/generated/graphql";
+import { useAllCompanies, useAllPeople } from "@/lib/graphql/listQueries";
 import cn from "@/lib/utils";
 import { formatProjectType } from "../lib/projectType";
 import { applyTermTokens } from "../types/quote";
@@ -73,12 +73,12 @@ const QuotePreview = ({
     [orgProfile?.accentColor],
   );
 
-  const { data: companiesData } = useAllCompaniesQuery(
+  const { data: companiesData } = useAllCompanies(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );
 
-  const { data: peopleData } = useAllPeopleQuery(
+  const { data: peopleData } = useAllPeople(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );

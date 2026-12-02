@@ -24,6 +24,7 @@ import {
   useDeleteCompanyMutation,
   useUpdateCompanyMutation,
 } from "@/generated/graphql";
+import { useAllCompanies } from "@/lib/graphql/listQueries";
 
 import type { Company } from "@/features/people/types";
 
@@ -41,7 +42,7 @@ const EditCompanyPage = () => {
   const [currentCompany, setCurrentCompany] = useState<Partial<Company>>({});
   const [initialized, setInitialized] = useState(false);
 
-  const { data: companiesData, isLoading } = useAllCompaniesQuery(
+  const { data: companiesData, isLoading } = useAllCompanies(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );

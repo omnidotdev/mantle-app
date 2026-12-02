@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import LoadingState from "@/components/core/LoadingState";
 import SectionCard from "@/components/core/SectionCard";
 import { buildNetwork, groupByOptions } from "@/features/people/network";
-import { useWorkspaceCompanyMembersQuery } from "@/generated/graphql";
+import { useWorkspaceCompanyMembers } from "@/lib/graphql/listQueries";
 import NetworkGraph from "./NetworkGraph";
 
 import type { CustomField } from "@/features/customFields/types";
@@ -34,7 +34,7 @@ const NetworkSection = ({
   const activeValue = active?.value ?? "company";
   const activeLabel = active?.label ?? "Company";
 
-  const { data: membersData, isLoading } = useWorkspaceCompanyMembersQuery(
+  const { data: membersData, isLoading } = useWorkspaceCompanyMembers(
     { organizationId },
     { enabled: activeValue === "company" },
   );

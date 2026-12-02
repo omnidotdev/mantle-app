@@ -39,13 +39,12 @@ import {
 } from "@/features/dashboard/lib/metrics";
 import { appliedCredit } from "@/features/invoices/types/invoice";
 import {
-  useAllCompaniesQuery,
   useAllInvoicesQuery,
-  useAllPeopleQuery,
   useAllProductsQuery,
   useAllQuotesQuery,
   useWorkspaceCreditsQuery,
 } from "@/generated/graphql";
+import { useAllCompanies, useAllPeople } from "@/lib/graphql/listQueries";
 import cn from "@/lib/utils";
 import { useWorkspace } from "@/providers/WorkspaceProvider";
 
@@ -72,9 +71,11 @@ const DashboardPage = () => {
   const queryVars = { organizationId: organizationId ?? "" };
   const queryOptions = { enabled: !!organizationId };
 
-  const { data: companiesData, isLoading: companiesLoading } =
-    useAllCompaniesQuery(queryVars, queryOptions);
-  const { data: peopleData, isLoading: peopleLoading } = useAllPeopleQuery(
+  const { data: companiesData, isLoading: companiesLoading } = useAllCompanies(
+    queryVars,
+    queryOptions,
+  );
+  const { data: peopleData, isLoading: peopleLoading } = useAllPeople(
     queryVars,
     queryOptions,
   );

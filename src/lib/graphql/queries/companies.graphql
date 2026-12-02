@@ -1,5 +1,13 @@
-query AllCompanies($organizationId: String!) {
-  companies(condition: { organizationId: $organizationId }) {
+query AllCompanies($organizationId: String!, $first: Int, $after: Cursor) {
+  companies(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       organizationId

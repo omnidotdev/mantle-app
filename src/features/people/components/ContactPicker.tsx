@@ -2,7 +2,7 @@ import { OptionsSelect } from "@omnidotdev/thornberry/select";
 import { useMemo } from "react";
 
 import { personName } from "@/features/people/types";
-import { useAllPeopleQuery } from "@/generated/graphql";
+import { useAllPeople } from "@/lib/graphql/listQueries";
 
 interface ContactPickerProps {
   value: string;
@@ -15,7 +15,7 @@ const ContactPicker = ({
   onValueChange,
   organizationId,
 }: ContactPickerProps) => {
-  const { data } = useAllPeopleQuery(
+  const { data } = useAllPeople(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );
