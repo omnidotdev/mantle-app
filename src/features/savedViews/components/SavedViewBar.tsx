@@ -11,13 +11,14 @@ import { Input } from "@omnidotdev/thornberry/input";
 import { Label } from "@omnidotdev/thornberry/label";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import {
   hasFilters,
+  linkNeedsViewFilters,
   sameFilters,
   toViewFilters,
 } from "@/features/savedViews/filters";
@@ -101,6 +102,16 @@ const SavedViewBar = ({
 
   const active = views.find((view) => view.id === activeViewId) ?? null;
   const changed = active ? !sameFilters(active.filters, filters) : false;
+
+  // A link that names a view but carries no filters (a shared `?view=` URL)
+  // opens the view, once the views load. Only on arrival: clearing a view's
+  // filters by hand afterwards stays cleared
+  const linkChecked = useRef(false);
+  useEffect(() => {
+    if (linkChecked.current || !data) return;
+    linkChecked.current = true;
+    if (linkNeedsViewFilters(active, filters)) onOpen(active);
+  }, [data, active, filters, onOpen]);
 
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
