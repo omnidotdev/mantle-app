@@ -1,5 +1,65 @@
 # @omnidotdev/mantle-app
 
+## 0.2.0
+
+### Minor Changes
+
+- [`f7e5a7e`](https://github.com/omnidotdev/mantle-app/commit/f7e5a7ebb8fb0eeafc5f90fd2bc29ae38167b268) Thanks [@coopbri](https://github.com/coopbri)! - Filter the contacts and companies lists from any column header: pick a company, a tag, or a custom field's option, each with how many contacts match. The contacts list now shows each contact's company, and long tag lists collapse to a few chips. Saved views keep these filters
+
+- [#78](https://github.com/omnidotdev/mantle-app/pull/78) [`ba6757f`](https://github.com/omnidotdev/mantle-app/commit/ba6757fb7c87f87b1baa6b16ff9ae5789a0d4780) Thanks [@coopbri](https://github.com/coopbri)! - Add custom fields to contacts and companies from Settings: text, number, date, checkbox, select, or multi-select. Fill them in on each record's page. Select fields show as a column on the People lists and as a filter, so you can list, for example, only qualified leads. Exports include each field as its own column.
+
+- [#95](https://github.com/omnidotdev/mantle-app/pull/95) [`5edbe7d`](https://github.com/omnidotdev/mantle-app/commit/5edbe7db70733dcf413d11fdf3ba67a73a66f46f) Thanks [@coopbri](https://github.com/coopbri)! - Send email campaigns to your contacts from the new Campaigns module. Write a message with merge tags such as `{{firstName}}` and `{{company}}` beside a live preview, add everyone in a saved view of contacts, send yourself a test, then send it to the whole list. Each recipient shows whether the message was delivered, opened, or bounced, replies can be marked by hand, and a contact's page lists the campaigns sent to them. Owners and admins connect email sending under Settings, Email
+
+- [`b7e117b`](https://github.com/omnidotdev/mantle-app/commit/b7e117b8d648346615b60f568a6a8b94fc1a7543) Thanks [@coopbri](https://github.com/coopbri)! - Long people lists stay fast: search waits for a pause in typing, the companies and contacts lists show 50 rows per page, every select field can be used as a filter, and contact search also matches tags and notes
+
+- [#82](https://github.com/omnidotdev/mantle-app/pull/82) [`4088beb`](https://github.com/omnidotdev/mantle-app/commit/4088bebb469bc6061540de0eb7897ca708158af8) Thanks [@coopbri](https://github.com/coopbri)! - Signing in or out of Omni in another app now carries over here
+
+- [#101](https://github.com/omnidotdev/mantle-app/pull/101) [`f211327`](https://github.com/omnidotdev/mantle-app/commit/f211327b44e19e2985b3760e3cb523e31e9f3b2a) Thanks [@coopbri](https://github.com/coopbri)! - Settings > Email shows whether your Mantle contacts are available in Herald, so Herald audiences can use your contacts and saved views without copying them. When they are not linked, workspace owners and admins can link them with one click, without entering the Herald key again
+
+- [`c251edb`](https://github.com/omnidotdev/mantle-app/commit/c251edbc88fbd3bc2a5b40e91acb819698070247) Thanks [@coopbri](https://github.com/coopbri)! - Workspace owners and admins can turn off the standard contact and company fields their workspace does not use, such as phone or industry, in Settings. Turned-off fields leave the forms and lists; anything already saved is kept
+
+- [`b7e117b`](https://github.com/omnidotdev/mantle-app/commit/b7e117b8d648346615b60f568a6a8b94fc1a7543) Thanks [@coopbri](https://github.com/coopbri)! - The people network graph now groups contacts around their company, a tag, or any select field, so it shows how contacts actually connect and stays smooth with hundreds of contacts. Clicking a circle opens the contact, the company, or the matching contacts list
+
+- [`b7e117b`](https://github.com/omnidotdev/mantle-app/commit/b7e117b8d648346615b60f568a6a8b94fc1a7543) Thanks [@coopbri](https://github.com/coopbri)! - A contact's last name is now optional, so people who go by one name and shared inboxes such as a newsroom tips desk can be saved with a first name only
+
+- [#104](https://github.com/omnidotdev/mantle-app/pull/104) [`618d470`](https://github.com/omnidotdev/mantle-app/commit/618d47021cdc66ae56df9ff16262047f08c47c1b) Thanks [@coopbri](https://github.com/coopbri)! - The contacts list has an Email consent column with a Consented / No consent filter, and saved views can keep it
+
+- [#103](https://github.com/omnidotdev/mantle-app/pull/103) [`211319f`](https://github.com/omnidotdev/mantle-app/commit/211319f5b708bfd2f1f032311f060732a54c5a20) Thanks [@coopbri](https://github.com/coopbri)! - Set a contact's email consent on their page, and import or export it with the rest of their details. Herald audiences built from Mantle only include people with consent
+
+- [#81](https://github.com/omnidotdev/mantle-app/pull/81) [`3c27b1a`](https://github.com/omnidotdev/mantle-app/commit/3c27b1aed743a6af19614dbb53bbd6ef633541fb) Thanks [@coopbri](https://github.com/coopbri)! - Links to your Omni account now open it as the same account you use in Mantle, even when another account is signed in on the browser
+
+- [#96](https://github.com/omnidotdev/mantle-app/pull/96) [`bcc20bc`](https://github.com/omnidotdev/mantle-app/commit/bcc20bcefef3f08f038f62d294cc376720aef836) Thanks [@coopbri](https://github.com/coopbri)! - Connect the mailbox campaign replies land in (Settings > Email), and recipients who write back are marked replied automatically; a sent campaign can also check for replies on demand. Campaign pages now explain what each number means: opens are approximate, location and device are not tracked, and test sends are not counted
+
+- [`4d5a499`](https://github.com/omnidotdev/mantle-app/commit/4d5a4995d81e3fb54e655085bd2171001cd02eff) Thanks [@coopbri](https://github.com/coopbri)! - Save any filtered list of contacts or companies as a named view, such as "Press" or "Investors". Views show as chips above the list, open in one click for everyone in the workspace, and can be updated or deleted
+
+- [#99](https://github.com/omnidotdev/mantle-app/pull/99) [`931495f`](https://github.com/omnidotdev/mantle-app/commit/931495f7f9e894fc19643f2377a7bbc0c97c1528) Thanks [@coopbri](https://github.com/coopbri)! - Schedule a campaign to go out later: the send dialog now offers Send now or Schedule with a date and time in your time zone. Scheduled campaigns show when they will go out, stay editable until then, and can be rescheduled or cancelled back to a draft
+
+- [#97](https://github.com/omnidotdev/mantle-app/pull/97) [`ebb8c8c`](https://github.com/omnidotdev/mantle-app/commit/ebb8c8c78f135c1f109f49ebac2c11207858788d) Thanks [@coopbri](https://github.com/coopbri)! - Filter the contacts and companies lists by what a column contains (name, email, phone, industry) from the column header, and saved views keep these filters. Export now downloads exactly the rows the list shows, and the columns no longer jump around as filters change
+
+- [#94](https://github.com/omnidotdev/mantle-app/pull/94) [`e2a6686`](https://github.com/omnidotdev/mantle-app/commit/e2a668664e2999d2eaa68c0cda75150bac8026fc) Thanks [@coopbri](https://github.com/coopbri)! - The contacts and companies lists show how many records match ("37 of 466 contacts"), and a New view button is always there to start a fresh saved view
+
+### Patch Changes
+
+- [#87](https://github.com/omnidotdev/mantle-app/pull/87) [`833bcd4`](https://github.com/omnidotdev/mantle-app/commit/833bcd45d3406da5752744e351d398a62f61ea17) Thanks [@coopbri](https://github.com/coopbri)! - A tab left open across an update now moves onto the latest version: coming back to an idle tab reloads it, and while something would be lost (typed text, a running request, or an open dialog) a "Mantle has been updated" notice offers a Reload button. A page that hits a file removed by an update reloads once instead of showing an error
+
+- [`960456d`](https://github.com/omnidotdev/mantle-app/commit/960456d02d12b3504769bcb41ab266d2ed5169a5) Thanks [@coopbri](https://github.com/coopbri)! - The favicon, app icons, and in-app logo now use Mantle's current logo from the Omni product catalog
+
+- [#80](https://github.com/omnidotdev/mantle-app/pull/80) [`d87b829`](https://github.com/omnidotdev/mantle-app/commit/d87b829fb00dc1b39b363d2bdd8e69784e494b7d) Thanks [@coopbri](https://github.com/coopbri)! - Refresh the share image and site description copy
+
+- [#98](https://github.com/omnidotdev/mantle-app/pull/98) [`2eff2a5`](https://github.com/omnidotdev/mantle-app/commit/2eff2a5d7162ac11ba5e401ff3e918e9bf600a58) Thanks [@coopbri](https://github.com/coopbri)! - Wide lists scroll inside their card instead of making the whole page scroll sideways, and the "no matches" message stays centered in view
+
+- [#110](https://github.com/omnidotdev/mantle-app/pull/110) [`aef20d0`](https://github.com/omnidotdev/mantle-app/commit/aef20d031b9ccf6a4d1854da0c3fa877535e7247) Thanks [@coopbri](https://github.com/coopbri)! - Load every contact, company, and company membership in a workspace, so large workspaces no longer risk seeing only the first 100 of each
+
+- [#105](https://github.com/omnidotdev/mantle-app/pull/105) [`9ede8dc`](https://github.com/omnidotdev/mantle-app/commit/9ede8dc5a0392e878ec1b0b04ec57fc7c5df66db) Thanks [@coopbri](https://github.com/coopbri)! - Pages no longer flash an empty or default state before their data loads. A company's members, a contact's companies, a product's stock adjustments, a client's invoice numbering, the settings page (workspace profile, document numbering, custom and standard fields, reply tracking), and the contact, company, product, invoice, and quote forms now show a loading state until their data is in, instead of "No ... yet", blank fields, or defaults that then change
+
+- [#108](https://github.com/omnidotdev/mantle-app/pull/108) [`a766af6`](https://github.com/omnidotdev/mantle-app/commit/a766af68390b72da74509ae3070ba49cc142f859) Thanks [@coopbri](https://github.com/coopbri)! - The share image now has a fingerprinted URL that changes whenever the image does, so link previews on Threads, X, LinkedIn, and chat apps show the current card instead of a cached one.
+
+- [#107](https://github.com/omnidotdev/mantle-app/pull/107) [`03afae3`](https://github.com/omnidotdev/mantle-app/commit/03afae39a3934c1e956772cc818b83ed3d246e71) Thanks [@coopbri](https://github.com/coopbri)! - Links to a contact or company (`/people/contacts/<id>`, `/people/companies/<id>`) now open its page instead of "page not found"
+
+- [#106](https://github.com/omnidotdev/mantle-app/pull/106) [`1b16199`](https://github.com/omnidotdev/mantle-app/commit/1b16199b1db5ff0c791a8baaafd814bf356e45e0) Thanks [@coopbri](https://github.com/coopbri)! - Opening a link to a saved view now applies the view's filters, instead of showing the unfiltered list until the view is clicked again
+
+- [#102](https://github.com/omnidotdev/mantle-app/pull/102) [`72691f9`](https://github.com/omnidotdev/mantle-app/commit/72691f9e689dec91d78fe2e3e2d8c50d5f54f917) Thanks [@coopbri](https://github.com/coopbri)! - Your personal workspace now carries the Personal badge in the workspace switcher, and on a phone the menu drawer scrolls itself instead of the page behind it
+
 ## 0.1.0
 
 ### Minor Changes
