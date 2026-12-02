@@ -1,5 +1,13 @@
-query AllPeople($organizationId: String!) {
-  people(condition: { organizationId: $organizationId }) {
+query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
+  people(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       organizationId

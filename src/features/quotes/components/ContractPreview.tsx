@@ -6,7 +6,7 @@ import {
 } from "@/features/invoices/types/accentColor";
 import { personName } from "@/features/people/types";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
-import { useAllCompaniesQuery, useAllPeopleQuery } from "@/generated/graphql";
+import { useAllCompanies, useAllPeople } from "@/lib/graphql/listQueries";
 import ContractHeader from "./contract/ContractHeader";
 import ContractLegal from "./contract/ContractLegal";
 import ContractParties from "./contract/ContractParties";
@@ -41,12 +41,12 @@ const ContractPreview = ({
     [orgProfile?.accentColor],
   );
 
-  const { data: companiesData } = useAllCompaniesQuery(
+  const { data: companiesData } = useAllCompanies(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );
 
-  const { data: peopleData } = useAllPeopleQuery(
+  const { data: peopleData } = useAllPeople(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );

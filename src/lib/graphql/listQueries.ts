@@ -1,0 +1,140 @@
+import {
+  AllCompaniesDocument,
+  AllPeopleDocument,
+  CompanyMembersByCompanyDocument,
+  CompanyMembersByPersonDocument,
+  WorkspaceCompanyMembersDocument,
+  useAllCompaniesQuery,
+  useAllPeopleQuery,
+  useCompanyMembersByCompanyQuery,
+  useCompanyMembersByPersonQuery,
+  useWorkspaceCompanyMembersQuery,
+} from "@/generated/graphql";
+import { fetchAllPages } from "@/lib/graphql/fetchAllPages";
+import { graphqlFetch } from "@/lib/graphql/graphqlFetch";
+
+import type { UseQueryOptions } from "@tanstack/react-query";
+import type {
+  AllCompaniesQuery,
+  AllCompaniesQueryVariables,
+  AllPeopleQuery,
+  AllPeopleQueryVariables,
+  CompanyMembersByCompanyQuery,
+  CompanyMembersByCompanyQueryVariables,
+  CompanyMembersByPersonQuery,
+  CompanyMembersByPersonQueryVariables,
+  WorkspaceCompanyMembersQuery,
+  WorkspaceCompanyMembersQueryVariables,
+} from "@/generated/graphql";
+
+/**
+ * Workspace-wide lists, read in full
+ * The API serves at most 100 rows per connection request, so these hooks wrap
+ * the generated ones with a query function that follows every page. Query keys
+ * are unchanged, so `use*Query.getKey` still invalidates them
+ */
+
+/** Query options the hooks accept; they supply the key and query function */
+type ListOptions<TQuery> = Omit<
+  UseQueryOptions<TQuery, unknown, TQuery>,
+  "queryKey" | "queryFn"
+>;
+
+/** Every person in a workspace */
+export const useAllPeople = (
+  variables: AllPeopleQueryVariables,
+  options?: ListOptions<AllPeopleQuery>,
+) =>
+  useAllPeopleQuery<AllPeopleQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<AllPeopleQuery> => ({
+      people: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          AllPeopleQuery,
+          AllPeopleQueryVariables
+        >(AllPeopleDocument.toString(), { ...variables, ...page })();
+        return data.people;
+      }),
+    }),
+  });
+
+/** Every company in a workspace */
+export const useAllCompanies = (
+  variables: AllCompaniesQueryVariables,
+  options?: ListOptions<AllCompaniesQuery>,
+) =>
+  useAllCompaniesQuery<AllCompaniesQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<AllCompaniesQuery> => ({
+      companies: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          AllCompaniesQuery,
+          AllCompaniesQueryVariables
+        >(AllCompaniesDocument.toString(), { ...variables, ...page })();
+        return data.companies;
+      }),
+    }),
+  });
+
+/** Every company membership in a workspace */
+export const useWorkspaceCompanyMembers = (
+  variables: WorkspaceCompanyMembersQueryVariables,
+  options?: ListOptions<WorkspaceCompanyMembersQuery>,
+) =>
+  useWorkspaceCompanyMembersQuery<WorkspaceCompanyMembersQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<WorkspaceCompanyMembersQuery> => ({
+      companyMembers: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          WorkspaceCompanyMembersQuery,
+          WorkspaceCompanyMembersQueryVariables
+        >(WorkspaceCompanyMembersDocument.toString(), {
+          ...variables,
+          ...page,
+        })();
+        return data.companyMembers;
+      }),
+    }),
+  });
+
+/** Every member of one company */
+export const useCompanyMembersByCompany = (
+  variables: CompanyMembersByCompanyQueryVariables,
+  options?: ListOptions<CompanyMembersByCompanyQuery>,
+) =>
+  useCompanyMembersByCompanyQuery<CompanyMembersByCompanyQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<CompanyMembersByCompanyQuery> => ({
+      companyMembers: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          CompanyMembersByCompanyQuery,
+          CompanyMembersByCompanyQueryVariables
+        >(CompanyMembersByCompanyDocument.toString(), {
+          ...variables,
+          ...page,
+        })();
+        return data.companyMembers;
+      }),
+    }),
+  });
+
+/** Every company one person belongs to */
+export const useCompanyMembersByPerson = (
+  variables: CompanyMembersByPersonQueryVariables,
+  options?: ListOptions<CompanyMembersByPersonQuery>,
+) =>
+  useCompanyMembersByPersonQuery<CompanyMembersByPersonQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<CompanyMembersByPersonQuery> => ({
+      companyMembers: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          CompanyMembersByPersonQuery,
+          CompanyMembersByPersonQueryVariables
+        >(CompanyMembersByPersonDocument.toString(), {
+          ...variables,
+          ...page,
+        })();
+        return data.companyMembers;
+      }),
+    }),
+  });

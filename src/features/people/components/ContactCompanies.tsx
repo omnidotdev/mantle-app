@@ -8,6 +8,7 @@ import {
   useDeleteCompanyMemberMutation,
   useUpdateCompanyMemberMutation,
 } from "@/generated/graphql";
+import { useCompanyMembersByPerson } from "@/lib/graphql/listQueries";
 import CompanyPicker from "./CompanyPicker";
 import MembershipList from "./MembershipList";
 
@@ -24,7 +25,7 @@ const ContactCompanies = ({
   const [newCompanyId, setNewCompanyId] = useState("");
   const [newTitle, setNewTitle] = useState("");
 
-  const { data, isLoading } = useCompanyMembersByPersonQuery(
+  const { data, isLoading } = useCompanyMembersByPerson(
     { personId },
     { enabled: !!personId },
   );

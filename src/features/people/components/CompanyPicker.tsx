@@ -1,7 +1,7 @@
 import { OptionsSelect } from "@omnidotdev/thornberry/select";
 import { useMemo } from "react";
 
-import { useAllCompaniesQuery } from "@/generated/graphql";
+import { useAllCompanies } from "@/lib/graphql/listQueries";
 
 interface CompanyPickerProps {
   value: string;
@@ -14,7 +14,7 @@ const CompanyPicker = ({
   onValueChange,
   organizationId,
 }: CompanyPickerProps) => {
-  const { data } = useAllCompaniesQuery(
+  const { data } = useAllCompanies(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );

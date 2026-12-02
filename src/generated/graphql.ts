@@ -978,10 +978,12 @@ export type UpdateSavedViewInput = {
 
 export type AllCompaniesQueryVariables = Exact<{
   organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
 }>;
 
 
-export type AllCompaniesQuery = { companies: { nodes: Array<{ rowId: string, organizationId: string, name: string, website: string | null, industry: string | null, phone: string | null, email: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, notes: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type AllCompaniesQuery = { companies: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, name: string, website: string | null, industry: string | null, phone: string | null, email: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, notes: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreateCompanyMutationVariables = Exact<{
   input: CreateCompanyInput;
@@ -1006,17 +1008,21 @@ export type DeleteCompanyMutation = { deleteCompany: { deletedCompanyId: string 
 
 export type CompanyMembersByCompanyQueryVariables = Exact<{
   companyId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
 }>;
 
 
-export type CompanyMembersByCompanyQuery = { companyMembers: { nodes: Array<{ rowId: string, companyId: string, personId: string, title: string | null, isPrimary: boolean | null, createdAt: string | null, person: { rowId: string, firstName: string, lastName: string } | null } | null> } | null };
+export type CompanyMembersByCompanyQuery = { companyMembers: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, companyId: string, personId: string, title: string | null, isPrimary: boolean | null, createdAt: string | null, person: { rowId: string, firstName: string, lastName: string } | null } | null> } | null };
 
 export type CompanyMembersByPersonQueryVariables = Exact<{
   personId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
 }>;
 
 
-export type CompanyMembersByPersonQuery = { companyMembers: { nodes: Array<{ rowId: string, companyId: string, personId: string, title: string | null, isPrimary: boolean | null, createdAt: string | null, company: { rowId: string, name: string } | null } | null> } | null };
+export type CompanyMembersByPersonQuery = { companyMembers: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, companyId: string, personId: string, title: string | null, isPrimary: boolean | null, createdAt: string | null, company: { rowId: string, name: string } | null } | null> } | null };
 
 export type CreateCompanyMemberMutationVariables = Exact<{
   input: CreateCompanyMemberInput;
@@ -1041,10 +1047,12 @@ export type DeleteCompanyMemberMutation = { deleteCompanyMember: { deletedCompan
 
 export type WorkspaceCompanyMembersQueryVariables = Exact<{
   organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
 }>;
 
 
-export type WorkspaceCompanyMembersQuery = { companyMembers: { nodes: Array<{ rowId: string, companyId: string, personId: string } | null> } | null };
+export type WorkspaceCompanyMembersQuery = { companyMembers: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, companyId: string, personId: string } | null> } | null };
 
 export type WorkspaceCreditsQueryVariables = Exact<{
   organizationId: string;
@@ -1279,10 +1287,12 @@ export type DeletePaymentMutation = { deletePayment: { deletedPaymentId: string 
 
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
 }>;
 
 
-export type AllPeopleQuery = { people: { nodes: Array<{ rowId: string, organizationId: string, firstName: string, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type AllPeopleQuery = { people: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, firstName: string, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreatePersonMutationVariables = Exact<{
   input: CreatePersonInput;
@@ -1532,8 +1542,16 @@ export const WorkspaceProfileFieldsFragmentDoc = new TypedDocumentString(`
 }
     `, {"fragmentName":"WorkspaceProfileFields"});
 export const AllCompaniesDocument = new TypedDocumentString(`
-    query AllCompanies($organizationId: String!) {
-  companies(condition: { organizationId: $organizationId }) {
+    query AllCompanies($organizationId: String!, $first: Int, $after: Cursor) {
+  companies(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       organizationId
@@ -1723,8 +1741,16 @@ useDeleteCompanyMutation.getKey = () => ['DeleteCompany'];
 useDeleteCompanyMutation.fetcher = (variables: DeleteCompanyMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteCompanyMutation, DeleteCompanyMutationVariables>(DeleteCompanyDocument, variables, options);
 
 export const CompanyMembersByCompanyDocument = new TypedDocumentString(`
-    query CompanyMembersByCompany($companyId: UUID!) {
-  companyMembers(condition: { companyId: $companyId }) {
+    query CompanyMembersByCompany($companyId: UUID!, $first: Int, $after: Cursor) {
+  companyMembers(
+    condition: { companyId: $companyId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       companyId
@@ -1824,8 +1850,12 @@ useSuspenseInfiniteCompanyMembersByCompanyQuery.getKey = (variables: CompanyMemb
 useCompanyMembersByCompanyQuery.fetcher = (variables: CompanyMembersByCompanyQueryVariables, options?: RequestInit['headers']) => graphqlFetch<CompanyMembersByCompanyQuery, CompanyMembersByCompanyQueryVariables>(CompanyMembersByCompanyDocument, variables, options);
 
 export const CompanyMembersByPersonDocument = new TypedDocumentString(`
-    query CompanyMembersByPerson($personId: UUID!) {
-  companyMembers(condition: { personId: $personId }) {
+    query CompanyMembersByPerson($personId: UUID!, $first: Int, $after: Cursor) {
+  companyMembers(condition: { personId: $personId }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       companyId
@@ -2012,10 +2042,16 @@ useDeleteCompanyMemberMutation.getKey = () => ['DeleteCompanyMember'];
 useDeleteCompanyMemberMutation.fetcher = (variables: DeleteCompanyMemberMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteCompanyMemberMutation, DeleteCompanyMemberMutationVariables>(DeleteCompanyMemberDocument, variables, options);
 
 export const WorkspaceCompanyMembersDocument = new TypedDocumentString(`
-    query WorkspaceCompanyMembers($organizationId: String!) {
+    query WorkspaceCompanyMembers($organizationId: String!, $first: Int, $after: Cursor) {
   companyMembers(
     filter: { company: { organizationId: { equalTo: $organizationId } } }
+    first: $first
+    after: $after
   ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       companyId
@@ -3668,8 +3704,16 @@ useDeletePaymentMutation.getKey = () => ['DeletePayment'];
 useDeletePaymentMutation.fetcher = (variables: DeletePaymentMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeletePaymentMutation, DeletePaymentMutationVariables>(DeletePaymentDocument, variables, options);
 
 export const AllPeopleDocument = new TypedDocumentString(`
-    query AllPeople($organizationId: String!) {
-  people(condition: { organizationId: $organizationId }) {
+    query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
+  people(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       organizationId

@@ -39,11 +39,8 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
 import { quoteListSearchSchema } from "@/features/quotes/searchParams";
 import { QUOTE_STATUSES } from "@/features/quotes/types/quote";
-import {
-  useAllCompaniesQuery,
-  useAllQuotesQuery,
-  useDeleteQuoteMutation,
-} from "@/generated/graphql";
+import { useAllQuotesQuery, useDeleteQuoteMutation } from "@/generated/graphql";
+import { useAllCompanies } from "@/lib/graphql/listQueries";
 import { useUrlSort } from "@/lib/hooks/util/useUrlSort";
 import cn, { formatStatus } from "@/lib/utils";
 
@@ -81,7 +78,7 @@ const QuotesListPage = () => {
     { enabled: !!organizationId },
   );
 
-  const { data: companiesData } = useAllCompaniesQuery(
+  const { data: companiesData } = useAllCompanies(
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );

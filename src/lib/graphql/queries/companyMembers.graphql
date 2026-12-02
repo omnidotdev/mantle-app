@@ -1,5 +1,13 @@
-query CompanyMembersByCompany($companyId: UUID!) {
-  companyMembers(condition: { companyId: $companyId }) {
+query CompanyMembersByCompany($companyId: UUID!, $first: Int, $after: Cursor) {
+  companyMembers(
+    condition: { companyId: $companyId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       companyId
@@ -16,8 +24,16 @@ query CompanyMembersByCompany($companyId: UUID!) {
   }
 }
 
-query CompanyMembersByPerson($personId: UUID!) {
-  companyMembers(condition: { personId: $personId }) {
+query CompanyMembersByPerson($personId: UUID!, $first: Int, $after: Cursor) {
+  companyMembers(
+    condition: { personId: $personId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       companyId
@@ -61,10 +77,20 @@ mutation DeleteCompanyMember($input: DeleteCompanyMemberInput!) {
   }
 }
 
-query WorkspaceCompanyMembers($organizationId: String!) {
+query WorkspaceCompanyMembers(
+  $organizationId: String!
+  $first: Int
+  $after: Cursor
+) {
   companyMembers(
     filter: { company: { organizationId: { equalTo: $organizationId } } }
+    first: $first
+    after: $after
   ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
     nodes {
       rowId
       companyId
