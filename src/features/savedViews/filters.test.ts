@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  linkNeedsViewFilters,
   pickFilters,
   sameFilters,
   toViewFilters,
@@ -45,5 +46,15 @@ describe("saved view filters", () => {
       sortBy: undefined,
       sortDir: undefined,
     });
+  });
+
+  test("a view link without filters takes on the view's filters", () => {
+    const view = { filters: { tag: "bounced" } };
+    expect(linkNeedsViewFilters(view, {})).toBe(true);
+    // The link already carries filters, so they are kept
+    expect(linkNeedsViewFilters(view, { tag: "press" })).toBe(false);
+    // An unknown view, or one with no filters, changes nothing
+    expect(linkNeedsViewFilters(null, {})).toBe(false);
+    expect(linkNeedsViewFilters({ filters: {} }, {})).toBe(false);
   });
 });

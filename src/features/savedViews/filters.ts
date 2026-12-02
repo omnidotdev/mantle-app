@@ -47,6 +47,16 @@ export const sameFilters = (a: ViewFilters, b: ViewFilters): boolean =>
 export const hasFilters = (filters: ViewFilters): boolean =>
   Object.keys(filters).length > 0;
 
+/**
+ * Whether a list opened from a link naming a view should take on that view's
+ * filters: the link carries none of its own (e.g. a shared `?view=` URL), so
+ * the list would otherwise show unfiltered under the view's chip
+ */
+export const linkNeedsViewFilters = (
+  view: { filters: ViewFilters } | null,
+  filters: ViewFilters,
+): boolean => !!view && hasFilters(view.filters) && !hasFilters(filters);
+
 /** List search params that open a view (every key set, so old filters clear) */
 export const viewSearch = (filters: ViewFilters) => ({
   search: filters.search ?? "",
