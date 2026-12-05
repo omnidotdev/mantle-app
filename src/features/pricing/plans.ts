@@ -41,7 +41,7 @@ export const PLANS: Plan[] = [
     name: "Pro",
     description: "Unlimited business operations for small teams",
     monthlyPrice: 800,
-    yearlyPrice: 7200,
+    yearlyPrice: 8000,
     features: [
       "Everything in Free",
       "Unlimited contacts",
@@ -54,7 +54,7 @@ export const PLANS: Plan[] = [
     name: "Team",
     description: "Unlimited business operations with priority support",
     monthlyPrice: 2000,
-    yearlyPrice: 18000,
+    yearlyPrice: 20000,
     features: ["Everything in Pro", "Priority support"],
   },
 ];
