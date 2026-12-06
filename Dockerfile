@@ -15,7 +15,7 @@ RUN bun run build
 
 # Run on Node: Bun does not resolve the externalized Nitro packages (srvx,
 # react-dom/server) the server output imports
-FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
+FROM node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
