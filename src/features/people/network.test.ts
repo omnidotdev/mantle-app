@@ -180,6 +180,35 @@ describe("engagementFrom", () => {
     expect(engagement.get("d")?.status).toBe("sent");
   });
 
+  test("a bounce on the latest email shows over an older delivery", () => {
+    const engagement = engagementFrom(
+      [
+        {
+          personId: "a",
+          campaignId: "old",
+          status: "delivered",
+          sentAt: "2026-11-01T10:00:00Z",
+        },
+        { personId: "a", campaignId: "new", status: "bounced", sentAt: sent },
+        {
+          personId: "b",
+          campaignId: "old",
+          status: "delivered",
+          sentAt: "2026-11-01T10:00:00Z",
+          openedAt: "2026-11-02T10:00:00Z",
+        },
+        { personId: "b", campaignId: "new", status: "bounced", sentAt: sent },
+      ],
+      { now },
+    );
+    expect(engagement.get("a")).toMatchObject({
+      status: "bounced",
+      campaignId: "new",
+    });
+    // an open still says more than the bounce that followed it
+    expect(engagement.get("b")?.status).toBe("opened");
+  });
+
   test("counts a click as an open", () => {
     const engagement = engagementFrom(
       [
