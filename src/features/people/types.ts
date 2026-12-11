@@ -33,6 +33,8 @@ export interface Person {
   /** Agreed to receive marketing email; Herald audiences read from Mantle only include these people */
   emailConsent: boolean;
   notes: string | null;
+  /** The contact who referred this one */
+  referredById?: string | null;
   customFields: CustomFieldValues;
   createdAt: string;
   updatedAt: string;

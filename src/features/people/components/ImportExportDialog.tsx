@@ -20,8 +20,10 @@ import {
   useAllPeopleQuery,
   useCreateCompanyMutation,
   useCreatePersonMutation,
+  useUpdatePersonMutation,
 } from "@/generated/graphql";
 import { planLimitMessage } from "@/lib/graphql/errors";
+import { useAllPeople } from "@/lib/graphql/listQueries";
 import { resolveRegion, toE164 } from "@/lib/phone";
 
 import type { CustomField } from "@/features/customFields/types";
@@ -43,13 +45,21 @@ interface ImportExportDialogProps {
 
 /**
  * A record for export: its custom field values keyed by field name, as the
- * text shown in the app, instead of by internal field and option ids
+ * text shown in the app, instead of by internal field and option ids. A
+ * contact's referrer goes out as their email (`referredBy`), which an import
+ * matches back to a contact
  */
 const exportRecord = (
   { customFields, ...record }: Person | Company,
   fields: CustomField[],
+  emailOf: (id: string) => string | undefined = () => undefined,
 ): Record<string, unknown> => ({
-  ...record,
+  ...("referredById" in record
+    ? (({ referredById, ...rest }) => ({
+        ...rest,
+        referredBy: referredById ? (emailOf(referredById) ?? "") : "",
+      }))(record)
+    : record),
   ...Object.fromEntries(
     fields.map((field) => [
       field.label,
@@ -76,6 +86,20 @@ const ImportExportDialog = ({
 
   const createCompanyMutation = useCreateCompanyMutation();
   const createPersonMutation = useCreatePersonMutation();
+  const updatePersonMutation = useUpdatePersonMutation();
+
+  // The whole workspace's contacts, to write and read referrers by email
+  // (the exported list may be filtered and leave the referrer out)
+  const { data: allPeopleData } = useAllPeople(
+    { organizationId },
+    { enabled: open && context === "contacts" },
+  );
+  const allPeople = (allPeopleData?.people?.nodes ?? []).flatMap((node) =>
+    node ? [node] : [],
+  );
+  const emailOf = (id: string) =>
+    (allPeople.find((p) => p.rowId === id)?.emails as string[] | null)?.[0] ??
+    undefined;
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({
@@ -88,7 +112,7 @@ const ImportExportDialog = ({
 
   const exportJSON = () => {
     const data = (context === "contacts" ? people : companies).map((item) =>
-      exportRecord(item, fields),
+      exportRecord(item, fields, emailOf),
     );
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: "application/json",
@@ -103,7 +127,7 @@ const ImportExportDialog = ({
 
   const exportCSV = () => {
     const data = (context === "contacts" ? people : companies).map((item) =>
-      exportRecord(item, fields),
+      exportRecord(item, fields, emailOf),
     );
     const rows = data.map((item) => {
       const row: Record<string, string> = {};
@@ -153,13 +177,30 @@ const ImportExportDialog = ({
   };
 
   const importPeople = async (
-    records: Omit<
+    records: (Omit<
       Person,
-      "id" | "createdAt" | "updatedAt" | "organizationId" | "customFields"
-    >[],
+      | "id"
+      | "createdAt"
+      | "updatedAt"
+      | "organizationId"
+      | "customFields"
+      | "referredById"
+    > & {
+      /** The referrer's email, matched to a contact once everyone is in */
+      referredBy?: string | null;
+    })[],
   ) => {
+    // Contact ids by email: existing contacts, then each one this import adds
+    const idByEmail = new Map<string, string>();
+    for (const person of allPeople) {
+      for (const email of (person.emails as string[] | null) ?? []) {
+        idByEmail.set(email.toLowerCase(), person.rowId);
+      }
+    }
+    const referrals: { personId: string; referrerEmail: string }[] = [];
+
     for (const record of records) {
-      await createPersonMutation.mutateAsync({
+      const created = await createPersonMutation.mutateAsync({
         input: {
           person: {
             organizationId,
@@ -174,6 +215,23 @@ const ImportExportDialog = ({
             notes: record.notes ?? null,
           },
         },
+      });
+      const personId = created.createPerson?.person?.rowId;
+      if (!personId) continue;
+      for (const email of record.emails ?? []) {
+        idByEmail.set(email.toLowerCase(), personId);
+      }
+      const referrerEmail = record.referredBy?.trim().toLowerCase();
+      if (referrerEmail) referrals.push({ personId, referrerEmail });
+    }
+
+    // Referrers can appear later in the file than the people they referred,
+    // so links are set once every row exists
+    for (const { personId, referrerEmail } of referrals) {
+      const referredById = idByEmail.get(referrerEmail);
+      if (!referredById || referredById === personId) continue;
+      await updatePersonMutation.mutateAsync({
+        input: { rowId: personId, patch: { referredById } },
       });
     }
   };
@@ -224,6 +282,7 @@ const ImportExportDialog = ({
               internal: row.internal === "true",
               emailConsent: row.emailConsent === "true",
               notes: row.notes || null,
+              referredBy: row.referredBy || null,
             }));
             await importPeople(parsed);
           } else {

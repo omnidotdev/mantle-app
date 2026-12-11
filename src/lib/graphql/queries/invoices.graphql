@@ -107,3 +107,24 @@ mutation DeletePayment($input: DeletePaymentInput!) {
     deletedPaymentId
   }
 }
+
+# Paid invoice totals for sizing the people network by revenue
+query PaidInvoiceTotals($organizationId: String!, $first: Int, $after: Cursor) {
+  invoices(
+    condition: { organizationId: $organizationId, status: "paid" }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      companyId
+      contactId
+      total
+      currency
+    }
+  }
+}

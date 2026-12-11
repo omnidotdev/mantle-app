@@ -20,7 +20,9 @@ import type { ForceGraphMethods } from "react-force-graph-2d";
 import type {
   NetworkGraphData,
   NetworkHub,
+  NetworkLink,
   NetworkNode,
+  NetworkSizeBy,
 } from "@/features/people/network";
 import type { TagTone } from "@/features/people/tagPalette";
 
@@ -28,13 +30,18 @@ const ForceGraph2D = lazy(() => import("react-force-graph-2d"));
 
 interface NetworkGraphProps {
   graph: NetworkGraphData;
-  /** What the hubs are, for the empty state (e.g. "company") */
-  groupLabel: string;
+  /** What circle sizes show */
+  sizeBy?: NetworkSizeBy;
+  /** Currency of the revenue figures, for hub labels when sizing by revenue */
+  currency?: string | null;
+  /** Shown when there is nothing to draw */
+  emptyHint: string;
 }
 
 interface GraphColors {
   background: string;
   link: string;
+  referral: string;
   label: string;
   labelBackground: string;
   hub: string;
@@ -43,6 +50,12 @@ interface GraphColors {
 
 /** A node as the force simulation hands it back, with its position */
 type PlacedNode = NetworkNode & { x?: number; y?: number };
+
+/** A link as the simulation hands it back: ends resolved to their nodes */
+type PlacedLink = Omit<NetworkLink, "source" | "target"> & {
+  source: string | PlacedNode;
+  target: string | PlacedNode;
+};
 
 const PERSON_RADIUS = 3;
 
@@ -55,14 +68,14 @@ const HUB_LABELS_AT_FIT = 15;
 /** Graph height: most of the viewport on phones, capped on large screens */
 const GRAPH_HEIGHT = "min(70vh, 640px)";
 
-/** Hubs grow with their contact count, gently so one big group does not dominate */
-const hubRadius = (hub: NetworkHub) => 5 + Math.sqrt(hub.count) * 2.5;
+/** The furthest the first fit zooms in */
+const MAX_FIT_ZOOM = 2.5;
 
-const nodeRadius = (node: NetworkNode) =>
-  node.kind === "hub" ? hubRadius(node) : PERSON_RADIUS;
+/** How faint everything outside the hovered node's neighborhood gets */
+const DIMMED_ALPHA = 0.15;
 
-/** How far a hub's contacts sit from its center */
-const linkDistance = (hub: NetworkNode) => 14 + nodeRadius(hub) * 1.6;
+const endId = (end: string | PlacedNode) =>
+  typeof end === "string" ? end : end.id;
 
 /** Read the theme tokens the canvas paints with (canvas cannot use CSS classes) */
 const readGraphColors = (): GraphColors => {
@@ -80,6 +93,7 @@ const readGraphColors = (): GraphColors => {
   return {
     background: read("--card", "white"),
     link: read("--border", "lightgray"),
+    referral: read("--primary", "teal"),
     label: read("--foreground", "black"),
     labelBackground: read("--card", "white"),
     hub: read("--primary", "teal"),
@@ -87,7 +101,12 @@ const readGraphColors = (): GraphColors => {
   };
 };
 
-const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
+const NetworkGraph = ({
+  graph,
+  sizeBy = "contacts",
+  currency,
+  emptyHint,
+}: NetworkGraphProps) => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const workspaceSlug = useWorkspaceSlug();
@@ -99,6 +118,10 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
   // The graph data the forces were tuned for, and the one last zoomed to fit
   const tunedFor = useRef<object | null>(null);
   const fittedFor = useRef<object | null>(null);
+  // Label boxes drawn so far this frame, so later labels skip a taken spot
+  const drawnLabels = useRef<
+    { x0: number; y0: number; x1: number; y1: number }[]
+  >([]);
 
   // Re-read the palette whenever the theme flips
   // biome-ignore lint/correctness/useExhaustiveDependencies: `theme` is the trigger, the colors come from the DOM
@@ -126,31 +149,141 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
   }, [hasNodes]);
 
   // The simulation mutates nodes in place, so hand it fresh copies per graph
+  // (and per sizing, so the layout re-spaces for the new circle sizes)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sizeBy` restarts the layout
   const graphData = useMemo(
     () => ({
       nodes: graph.nodes.map((node) => ({ ...node })),
       links: graph.links.map((link) => ({ ...link })),
     }),
+    [graph, sizeBy],
+  );
+
+  const maxRevenue = useMemo(
+    () =>
+      Math.max(
+        0,
+        ...graph.nodes.map((node) => (node.kind === "hub" ? node.revenue : 0)),
+      ),
     [graph],
   );
+  const byRevenue = sizeBy === "revenue" && maxRevenue > 0;
+
+  /** Hubs grow with their contacts (gently, so one big group does not dominate) or their share of the top revenue */
+  const hubRadius = useCallback(
+    (hub: NetworkHub) =>
+      byRevenue
+        ? 4 + Math.sqrt(hub.revenue / maxRevenue) * 16
+        : 5 + Math.sqrt(hub.count) * 2.5,
+    [byRevenue, maxRevenue],
+  );
+
+  const nodeRadius = useCallback(
+    (node: NetworkNode) =>
+      node.kind === "hub" ? hubRadius(node) : PERSON_RADIUS,
+    [hubRadius],
+  );
+
+  /** How far a hub's contacts sit from its center */
+  const linkDistance = useCallback(
+    (hub: NetworkNode) => 14 + nodeRadius(hub) * 1.6,
+    [nodeRadius],
+  );
+
+  const money = useMemo(() => {
+    if (!currency) return null;
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency,
+        notation: "compact",
+        maximumFractionDigits: 1,
+      });
+    } catch {
+      return null;
+    }
+  }, [currency]);
 
   // Hubs ranked by size: the biggest get labels first, so names do not pile up
   const hubRank = useMemo(() => {
     const hubs = graph.nodes.filter((node) => node.kind === "hub");
-    hubs.sort((a, b) => b.count - a.count);
+    hubs.sort((a, b) =>
+      byRevenue ? b.revenue - a.revenue : b.count - a.count,
+    );
     return new Map(hubs.map((hub, i) => [hub.id, i]));
+  }, [graph, byRevenue]);
+
+  // Who each node is linked to, for lighting up a hovered node's neighborhood
+  const neighbors = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    const add = (a: string, b: string) => {
+      const set = map.get(a) ?? new Set<string>();
+      set.add(b);
+      map.set(a, set);
+    };
+    for (const link of graph.links) {
+      add(link.source, link.target);
+      add(link.target, link.source);
+    }
+    return map;
   }, [graph]);
 
+  // Contacts linked to two or more hubs, ringed so they read as bridges
+  const bridges = useMemo(() => {
+    const groups = new Map<string, number>();
+    for (const link of graph.links) {
+      if (link.kind !== "group") continue;
+      groups.set(link.source, (groups.get(link.source) ?? 0) + 1);
+    }
+    return new Set(
+      [...groups.entries()].filter(([, n]) => n >= 2).map(([id]) => id),
+    );
+  }, [graph]);
+
+  // Contacts on a referral line between two contacts, named so a chain reads without hovering
+  const referralPeople = useMemo(() => {
+    const hubs = new Set(
+      graph.nodes.filter((n) => n.kind === "hub").map((n) => n.id),
+    );
+    const ids = new Set<string>();
+    for (const link of graph.links) {
+      if (link.kind !== "referral") continue;
+      if (!hubs.has(link.source)) ids.add(link.source);
+      if (!hubs.has(link.target)) ids.add(link.target);
+    }
+    return ids;
+  }, [graph]);
+
+  const inFocus = useCallback(
+    (id: string) =>
+      !hovered || id === hovered || !!neighbors.get(hovered)?.has(id),
+    [hovered, neighbors],
+  );
+
   // Space clusters apart: links reach past the hub's circle, and nodes push
-  // each other away enough that neighboring groups do not overlap
+  // each other away enough that neighboring groups do not overlap. Referral
+  // links are long and weak, so they cross between clusters without pulling
+  // them together
   const tuneForces = () => {
     const fg = graphRef.current;
     if (!fg || tunedFor.current === graphData) return;
     tunedFor.current = graphData;
 
-    fg.d3Force("link")?.distance((link: { target: NetworkNode }) =>
-      linkDistance(link.target),
-    );
+    // Referral links between two contacts are the overlay; in the referral
+    // tree they run from a referrer's hub and space like any spoke
+    const crossing = (link: PlacedLink) =>
+      link.kind === "referral" &&
+      (link.source as PlacedNode).kind !== "hub" &&
+      (link.target as PlacedNode).kind !== "hub";
+    const hubEnd = (link: PlacedLink) => {
+      const source = link.source as PlacedNode;
+      return source.kind === "hub" ? source : (link.target as PlacedNode);
+    };
+    fg.d3Force("link")
+      ?.distance((link: PlacedLink) =>
+        crossing(link) ? 60 : linkDistance(hubEnd(link)),
+      )
+      .strength((link: PlacedLink) => (crossing(link) ? 0.08 : 1));
     fg.d3Force("charge")?.strength(-28);
     fg.d3ReheatSimulation();
   };
@@ -161,6 +294,10 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
     if (!fg || fittedFor.current === graphData) return;
     fittedFor.current = graphData;
     fg.zoomToFit(400, 24);
+    // A handful of nodes would otherwise fill the canvas edge to edge
+    setTimeout(() => {
+      if (fg.zoom() > MAX_FIT_ZOOM) fg.zoom(MAX_FIT_ZOOM, 300);
+    }, 450);
   };
 
   const paintNode = useCallback(
@@ -173,7 +310,9 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
       const y = node.y ?? 0;
       const radius = nodeRadius(node);
       const isHub = node.kind === "hub";
+      const focused = inFocus(node.id);
 
+      ctx.globalAlpha = focused ? 1 : DIMMED_ALPHA;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, 2 * Math.PI);
       ctx.fillStyle = isHub
@@ -181,39 +320,104 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
         : colors.tones[getPeopleTone(node.tags)];
       ctx.fill();
 
+      // A contact in two groups gets a ring in the hub color
+      if (!isHub && bridges.has(node.id)) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius + 1.6, 0, 2 * Math.PI);
+        ctx.strokeStyle = colors.hub;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
       const showLabel =
         hovered === node.id ||
-        (isHub
-          ? (hubRank.get(node.id) ?? 0) <
-            HUB_LABELS_AT_FIT * Math.max(1, globalScale) ** 2
-          : globalScale >= PERSON_LABEL_ZOOM);
+        (focused &&
+          (isHub
+            ? (hubRank.get(node.id) ?? 0) <
+              HUB_LABELS_AT_FIT * Math.max(1, globalScale) ** 2
+            : globalScale >= PERSON_LABEL_ZOOM ||
+              referralPeople.has(node.id) ||
+              (!!hovered && neighbors.get(hovered)?.has(node.id))));
       if (!showLabel) return;
 
-      // Labels keep a steady on-screen size whatever the zoom
-      const fontSize = (isHub ? 12 : 10) / globalScale;
-      const label = isHub ? `${node.name} (${node.count})` : node.name;
+      const figure =
+        byRevenue && isHub && money
+          ? money.format(node.revenue)
+          : isHub
+            ? String(node.count)
+            : null;
+      const label = figure ? `${node.name} (${figure})` : node.name;
+
+      // Labels are laid out in screen pixels, so they keep one size and
+      // render crisply at any zoom (tiny scaled-up fonts lose their spacing)
+      const fontSize = isHub ? 12 : 10;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1 / globalScale, 1 / globalScale);
       ctx.font = `${isHub ? "600 " : ""}${fontSize}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       const textWidth = ctx.measureText(label).width;
-      // A hub's label sits just outside the ring of its contacts
-      const top =
-        y + (isHub ? linkDistance(node) + 4 : radius + 2 / globalScale);
+      // Just below the circle, so a label stays with its circle at any size
+      const top = radius * globalScale + 3;
+      const pad = 2;
+      const box = {
+        x0: x * globalScale - textWidth / 2 - pad,
+        y0: y * globalScale + top - pad,
+        x1: x * globalScale + textWidth / 2 + pad,
+        y1: y * globalScale + top + fontSize + pad,
+      };
+
+      // Skip a label that would land on one already drawn (the hovered one always shows)
+      const taken = drawnLabels.current.some(
+        (b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0,
+      );
+      if (taken && hovered !== node.id) {
+        ctx.restore();
+        return;
+      }
+      drawnLabels.current.push(box);
 
       // A card-colored plate keeps the label legible over links
       ctx.globalAlpha = 0.85;
       ctx.fillStyle = colors.labelBackground;
       ctx.fillRect(
-        x - textWidth / 2 - 2 / globalScale,
-        top - 1 / globalScale,
-        textWidth + 4 / globalScale,
-        fontSize + 2 / globalScale,
+        -textWidth / 2 - pad,
+        top - pad,
+        textWidth + pad * 2,
+        fontSize + pad * 2,
       );
       ctx.globalAlpha = 1;
       ctx.fillStyle = colors.label;
-      ctx.fillText(label, x, top);
+      ctx.fillText(label, 0, top);
+      ctx.restore();
     },
-    [colors, hovered, hubRank],
+    [
+      colors,
+      hovered,
+      hubRank,
+      inFocus,
+      bridges,
+      neighbors,
+      referralPeople,
+      nodeRadius,
+      byRevenue,
+      money,
+    ],
+  );
+
+  const linkColor = useCallback(
+    (raw: object) => {
+      if (!colors) return "transparent";
+      const link = raw as PlacedLink;
+      const color = link.kind === "referral" ? colors.referral : colors.link;
+      if (!hovered) return color;
+      const touches =
+        endId(link.source) === hovered || endId(link.target) === hovered;
+      return touches ? color : `color-mix(in srgb, ${color} 20%, transparent)`;
+    },
+    [colors, hovered],
   );
 
   const openNode = useCallback(
@@ -231,6 +435,14 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
         navigate({
           to: "/@{$workspaceSlug}/people/companies/$companyId/edit",
           params: { workspaceSlug, companyId: target.companyId },
+        });
+        return;
+      }
+
+      if (target.type === "person") {
+        navigate({
+          to: "/@{$workspaceSlug}/people/contacts/$contactId/edit",
+          params: { workspaceSlug, contactId: target.personId },
         });
         return;
       }
@@ -255,11 +467,7 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
 
   if (!hasNodes) {
     return (
-      <EmptyState
-        icon={Users}
-        title="No network yet"
-        description={`Link contacts to a ${groupLabel.toLowerCase()} to see how they connect.`}
-      />
+      <EmptyState icon={Users} title="No network yet" description={emptyHint} />
     );
   }
 
@@ -295,10 +503,22 @@ const NetworkGraph = ({ graph, groupLabel }: NetworkGraphProps) => {
             }
             onNodeHover={(node) => setHovered((node?.id as string) ?? null)}
             onNodeClick={(node) => openNode(node as PlacedNode)}
+            onRenderFramePre={() => {
+              drawnLabels.current = [];
+            }}
             width={size.width}
             height={size.height}
-            linkColor={() => colors.link}
-            linkWidth={0.6}
+            linkColor={linkColor}
+            linkWidth={(link) =>
+              (link as PlacedLink).kind === "referral" ? 1.4 : 0.6
+            }
+            linkDirectionalArrowLength={(link) =>
+              (link as PlacedLink).kind === "referral" ? 4 : 0
+            }
+            linkDirectionalArrowRelPos={0.85}
+            linkCurvature={(link) =>
+              (link as PlacedLink).kind === "referral" ? 0.15 : 0
+            }
             backgroundColor={colors.background}
             onEngineTick={tuneForces}
             onEngineStop={fitOnce}

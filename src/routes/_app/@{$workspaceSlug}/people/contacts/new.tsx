@@ -33,6 +33,7 @@ const defaultPerson: Partial<Person> = {
   internal: false,
   emailConsent: false,
   notes: null,
+  referredById: null,
 };
 
 const NewContactPage = () => {
@@ -73,6 +74,7 @@ const NewContactPage = () => {
             internal: currentPerson.internal ?? false,
             emailConsent: currentPerson.emailConsent ?? false,
             notes: currentPerson.notes ?? null,
+            referredById: currentPerson.referredById ?? null,
             customFields: savableValues(
               currentPerson.customFields ?? {},
               customFields,
@@ -158,6 +160,7 @@ const NewContactPage = () => {
       />
 
       <ContactForm
+        organizationId={organizationId}
         person={currentPerson}
         hidden={hidden.person}
         onPersonChange={setCurrentPerson}

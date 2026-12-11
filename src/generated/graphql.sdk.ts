@@ -638,6 +638,7 @@ export type PersonInput = {
   notes?: string | null | undefined;
   organizationId: string;
   phone?: string | null | undefined;
+  referredById?: string | null | undefined;
   rowId?: string | null | undefined;
   tags?: Array<string | null | undefined> | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -655,6 +656,7 @@ export type PersonPatch = {
   lastName?: string | null | undefined;
   notes?: string | null | undefined;
   phone?: string | null | undefined;
+  referredById?: string | null | undefined;
   rowId?: string | null | undefined;
   tags?: Array<string | null | undefined> | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -675,6 +677,7 @@ export type ProductInput = {
   imageUrl3?: string | null | undefined;
   isActive?: boolean | null | undefined;
   isRestricted?: boolean | null | undefined;
+  listingTemplateId?: string | null | undefined;
   lowStockThreshold?: number | null | undefined;
   name: string;
   organizationId: string;
@@ -683,6 +686,8 @@ export type ProductInput = {
   sku?: string | null | undefined;
   supplierId?: string | null | undefined;
   supplierSku?: string | null | undefined;
+  tags?: unknown;
+  templateFields?: unknown;
   unitPrice?: string | null | undefined;
   upc?: string | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -704,6 +709,7 @@ export type ProductPatch = {
   imageUrl3?: string | null | undefined;
   isActive?: boolean | null | undefined;
   isRestricted?: boolean | null | undefined;
+  listingTemplateId?: string | null | undefined;
   lowStockThreshold?: number | null | undefined;
   name?: string | null | undefined;
   retailPrice?: string | null | undefined;
@@ -711,6 +717,8 @@ export type ProductPatch = {
   sku?: string | null | undefined;
   supplierId?: string | null | undefined;
   supplierSku?: string | null | undefined;
+  tags?: unknown;
+  templateFields?: unknown;
   unitPrice?: string | null | undefined;
   upc?: string | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -1285,6 +1293,15 @@ export type DeletePaymentMutationVariables = Exact<{
 
 export type DeletePaymentMutation = { deletePayment: { deletedPaymentId: string | null } | null };
 
+export type PaidInvoiceTotalsQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PaidInvoiceTotalsQuery = { invoices: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, companyId: string | null, contactId: string | null, total: string | null, currency: string | null } | null> } | null };
+
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
   first?: number | null | undefined;
@@ -1292,7 +1309,7 @@ export type AllPeopleQueryVariables = Exact<{
 }>;
 
 
-export type AllPeopleQuery = { people: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, firstName: string, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type AllPeopleQuery = { people: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, firstName: string, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, referredById: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreatePersonMutationVariables = Exact<{
   input: CreatePersonInput;
@@ -2111,6 +2128,27 @@ export const DeletePaymentDocument = gql`
   }
 }
     `;
+export const PaidInvoiceTotalsDocument = gql`
+    query PaidInvoiceTotals($organizationId: String!, $first: Int, $after: Cursor) {
+  invoices(
+    condition: { organizationId: $organizationId, status: "paid" }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      companyId
+      contactId
+      total
+      currency
+    }
+  }
+}
+    `;
 export const AllPeopleDocument = gql`
     query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
   people(
@@ -2134,6 +2172,7 @@ export const AllPeopleDocument = gql`
       avatarUrl
       tags
       notes
+      referredById
       customFields
       createdAt
       updatedAt
@@ -2623,6 +2662,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     DeletePayment(variables: DeletePaymentMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeletePaymentMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<DeletePaymentMutation>({ document: DeletePaymentDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeletePayment', 'mutation', variables);
+    },
+    PaidInvoiceTotals(variables: PaidInvoiceTotalsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PaidInvoiceTotalsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PaidInvoiceTotalsQuery>({ document: PaidInvoiceTotalsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PaidInvoiceTotals', 'query', variables);
     },
     AllPeople(variables: AllPeopleQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllPeopleQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllPeopleQuery>({ document: AllPeopleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllPeople', 'query', variables);

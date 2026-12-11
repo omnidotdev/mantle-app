@@ -11,6 +11,7 @@ import { Textarea } from "@omnidotdev/thornberry/textarea";
 import SectionCard from "@/components/core/SectionCard";
 import { PhoneInput } from "@/components/ui/phone-input";
 import CustomFieldInputs from "@/features/customFields/components/CustomFieldInputs";
+import ContactPicker from "./ContactPicker";
 import EmailList from "./EmailList";
 import TagList from "./TagList";
 
@@ -18,6 +19,8 @@ import type { CustomField } from "@/features/customFields/types";
 import type { Person } from "@/features/people/types";
 
 interface ContactFormProps {
+  /** The workspace, for picking who referred this contact */
+  organizationId?: string;
   person: Partial<Person>;
   onPersonChange: (person: Partial<Person>) => void;
   /** The workspace's custom fields for this record type */
@@ -30,6 +33,7 @@ const NO_HIDDEN: ReadonlySet<string> = new Set();
 
 /** Contact fields grouped into section cards. Save and cancel live in the page header */
 const ContactForm = ({
+  organizationId,
   person,
   onPersonChange,
   fields = [],
@@ -135,6 +139,27 @@ const ContactForm = ({
               handleChange("tags", tags.length > 0 ? tags : null)
             }
           />
+        </SectionCard>
+      )}
+
+      {!hidden.has("referredBy") && organizationId && (
+        <SectionCard title="Referred by">
+          <Label htmlFor="contact-referred-by" className="sr-only">
+            Referred by
+          </Label>
+          <ContactPicker
+            id="contact-referred-by"
+            organizationId={organizationId}
+            excludeId={person.id}
+            value={person.referredById ?? ""}
+            onValueChange={(id) => handleChange("referredById", id || null)}
+            noneLabel="No one"
+            placeholder="Who sent them your way?"
+          />
+          <p className="mt-2 text-xs text-muted-foreground">
+            Referrals show up on the People network, so you can see where your
+            clients come from.
+          </p>
         </SectionCard>
       )}
 
