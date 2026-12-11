@@ -1237,6 +1237,15 @@ export type LinkHeraldContactsMutationVariables = Exact<{
 
 export type LinkHeraldContactsMutation = { linkHeraldContacts: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
+export type WorkspaceEmailEngagementQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type WorkspaceEmailEngagementQuery = { emailRecipients: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ personId: string | null, campaignId: string, status: string, sentAt: string | null, openedAt: string | null, clickedAt: string | null, repliedAt: string | null } | null> } | null };
+
 export type AllInvoicesQueryVariables = Exact<{
   organizationId: string;
 }>;
@@ -3401,6 +3410,114 @@ useLinkHeraldContactsMutation.getKey = () => ['LinkHeraldContacts'];
 
 
 useLinkHeraldContactsMutation.fetcher = (variables: LinkHeraldContactsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<LinkHeraldContactsMutation, LinkHeraldContactsMutationVariables>(LinkHeraldContactsDocument, variables, options);
+
+export const WorkspaceEmailEngagementDocument = new TypedDocumentString(`
+    query WorkspaceEmailEngagement($organizationId: String!, $first: Int, $after: Cursor) {
+  emailRecipients(
+    filter: {
+      campaign: { organizationId: { equalTo: $organizationId } }
+      personExists: true
+    }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      personId
+      campaignId
+      status
+      sentAt
+      openedAt
+      clickedAt
+      repliedAt
+    }
+  }
+}
+    `);
+
+export const useWorkspaceEmailEngagementQuery = <
+      TData = WorkspaceEmailEngagementQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceEmailEngagementQueryVariables,
+      options?: Omit<UseQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<WorkspaceEmailEngagementQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceEmailEngagement', variables],
+    queryFn: graphqlFetch<WorkspaceEmailEngagementQuery, WorkspaceEmailEngagementQueryVariables>(WorkspaceEmailEngagementDocument, variables),
+    ...options
+  }
+    )};
+
+useWorkspaceEmailEngagementQuery.getKey = (variables: WorkspaceEmailEngagementQueryVariables) => ['WorkspaceEmailEngagement', variables];
+
+export const useSuspenseWorkspaceEmailEngagementQuery = <
+      TData = WorkspaceEmailEngagementQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceEmailEngagementQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<WorkspaceEmailEngagementQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceEmailEngagement', variables],
+    queryFn: graphqlFetch<WorkspaceEmailEngagementQuery, WorkspaceEmailEngagementQueryVariables>(WorkspaceEmailEngagementDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseWorkspaceEmailEngagementQuery.getKey = (variables: WorkspaceEmailEngagementQueryVariables) => ['WorkspaceEmailEngagement', variables];
+
+export const useInfiniteWorkspaceEmailEngagementQuery = <
+      TData = InfiniteData<WorkspaceEmailEngagementQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceEmailEngagementQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<WorkspaceEmailEngagementQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceEmailEngagement.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceEmailEngagementQuery, WorkspaceEmailEngagementQueryVariables>(WorkspaceEmailEngagementDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteWorkspaceEmailEngagementQuery.getKey = (variables: WorkspaceEmailEngagementQueryVariables) => ['WorkspaceEmailEngagement.infinite', variables];
+
+export const useSuspenseInfiniteWorkspaceEmailEngagementQuery = <
+      TData = InfiniteData<WorkspaceEmailEngagementQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceEmailEngagementQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<WorkspaceEmailEngagementQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<WorkspaceEmailEngagementQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceEmailEngagement.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceEmailEngagementQuery, WorkspaceEmailEngagementQueryVariables>(WorkspaceEmailEngagementDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteWorkspaceEmailEngagementQuery.getKey = (variables: WorkspaceEmailEngagementQueryVariables) => ['WorkspaceEmailEngagement.infinite', variables];
+
+
+useWorkspaceEmailEngagementQuery.fetcher = (variables: WorkspaceEmailEngagementQueryVariables, options?: RequestInit['headers']) => graphqlFetch<WorkspaceEmailEngagementQuery, WorkspaceEmailEngagementQueryVariables>(WorkspaceEmailEngagementDocument, variables, options);
 
 export const AllInvoicesDocument = new TypedDocumentString(`
     query AllInvoices($organizationId: String!) {

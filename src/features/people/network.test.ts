@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   buildNetwork,
+  engagementFrom,
   groupByOptions,
   revenueFrom,
 } from "@/features/people/network";
@@ -39,9 +40,12 @@ const pitch = {
   ],
 } as unknown as CustomField;
 
+const shape = (groups: { name: string; memberIds: string[] }[]) =>
+  groups.map((g) => [g.name, g.memberIds]);
+
 describe("buildNetwork", () => {
-  test("links each contact to its companies, one hub per company", () => {
-    const graph = buildNetwork({
+  test("puts each contact in its companies, biggest group first", () => {
+    const map = buildNetwork({
       people: [person("a"), person("b"), person("c")],
       companies: [company("nyt", "NYT"), company("wapo", "WaPo")],
       memberships: [
@@ -53,19 +57,17 @@ describe("buildNetwork", () => {
       groupBy: "company",
     });
 
-    const hubs = graph.nodes.filter((n) => n.kind === "hub");
-    expect(hubs.map((h) => [h.name, h.kind === "hub" && h.count])).toEqual([
-      ["NYT", 2],
-      ["WaPo", 1],
+    // b works at both, so appears in both
+    expect(shape(map.groups)).toEqual([
+      ["NYT", ["a", "b"]],
+      ["WaPo", ["b"]],
     ]);
-    expect(graph.links).toHaveLength(3);
-    // c has no company, so it is counted, not drawn
-    expect(graph.ungrouped).toBe(1);
-    expect(graph.nodes.some((n) => n.id === "c")).toBe(false);
+    // c has no company, so is counted, not drawn
+    expect(map.ungrouped).toBe(1);
   });
 
   test("groups by tag", () => {
-    const graph = buildNetwork({
+    const map = buildNetwork({
       people: [
         person("a", { tags: ["Dating", "Tech"] }),
         person("b", { tags: ["Dating"] }),
@@ -76,12 +78,14 @@ describe("buildNetwork", () => {
       groupBy: "tag",
     });
 
-    expect(graph.nodes.filter((n) => n.kind === "hub")).toHaveLength(2);
-    expect(graph.links).toHaveLength(3);
+    expect(shape(map.groups)).toEqual([
+      ["Dating", ["a", "b"]],
+      ["Tech", ["a"]],
+    ]);
   });
 
   test("groups by a select field's options", () => {
-    const graph = buildNetwork({
+    const map = buildNetwork({
       people: [
         person("a", { customFields: { pitch: "safety" } }),
         person("b", { customFields: { pitch: "safety" } }),
@@ -93,28 +97,35 @@ describe("buildNetwork", () => {
       groupBy: "pitch",
     });
 
-    const hub = graph.nodes.find((n) => n.kind === "hub");
-    expect(hub).toMatchObject({
+    expect(map.groups[0]).toMatchObject({
       name: "Safety",
-      count: 2,
+      memberIds: ["a", "b"],
       target: { type: "field", fieldId: "pitch", optionId: "safety" },
     });
-    expect(graph.ungrouped).toBe(1);
+    expect(map.ungrouped).toBe(1);
   });
 
-  test("keeps links linear in the number of contacts", () => {
-    const people = Array.from({ length: 500 }, (_, i) =>
-      person(`p${i}`, { tags: ["Business"] }),
-    );
-    const graph = buildNetwork({
-      people,
+  test("groups by referrer, one circle per contact who referred someone", () => {
+    const map = buildNetwork({
+      people: [
+        person("ada"),
+        person("ben", { referredById: "ada" }),
+        person("cal", { referredById: "ben" }),
+        person("dee", { referredById: "ada" }),
+      ],
       companies: [],
       memberships: [],
       fields: [],
-      groupBy: "tag",
+      groupBy: "referrer",
     });
 
-    expect(graph.links).toHaveLength(500);
+    expect(shape(map.groups)).toEqual([
+      ["ada", ["ben", "dee"]],
+      ["ben", ["cal"]],
+    ]);
+    expect(map.groups[0]?.target).toEqual({ type: "person", personId: "ada" });
+    // ada was referred by no one
+    expect(map.ungrouped).toBe(1);
   });
 });
 
@@ -130,68 +141,107 @@ describe("groupByOptions", () => {
   });
 });
 
-describe("referrals", () => {
-  const companies = [company("nyt", "NYT"), company("wapo", "WaPo")];
-  const memberships = [
-    { personId: "ada", companyId: "nyt" },
-    { personId: "ben", companyId: "wapo" },
-    { personId: "cal", companyId: "wapo" },
-  ];
-  const people = [
-    person("ada"),
-    person("ben", { referredById: "ada" }),
-    person("cal", { referredById: "ben" }),
-    person("dee", { referredById: "ada" }),
-  ];
+describe("engagementFrom", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+  const sent = "2026-12-01T10:00:00.000000+00:00";
 
-  test("draws referrals across groups only when asked, between contacts on the graph", () => {
-    const base = {
-      people,
-      companies,
-      memberships,
-      fields: [],
-      groupBy: "company",
-    };
-    expect(
-      buildNetwork(base).links.filter((l) => l.kind === "referral"),
-    ).toHaveLength(0);
+  test("keeps each contact's strongest response across campaigns", () => {
+    const engagement = engagementFrom(
+      [
+        { personId: "a", campaignId: "c1", status: "delivered", sentAt: sent },
+        {
+          personId: "a",
+          campaignId: "c2",
+          status: "delivered",
+          sentAt: sent,
+          openedAt: "2026-12-02T09:00:00Z",
+        },
+        {
+          personId: "b",
+          campaignId: "c1",
+          status: "delivered",
+          sentAt: sent,
+          openedAt: "2026-12-02T09:00:00Z",
+          repliedAt: "2026-12-03T09:00:00Z",
+        },
+        { personId: "c", campaignId: "c1", status: "bounced", sentAt: sent },
+        { personId: "d", campaignId: "c1", status: "delivered", sentAt: sent },
+      ],
+      { now },
+    );
 
-    const referrals = buildNetwork({
-      ...base,
-      showReferrals: true,
-    }).links.filter((l) => l.kind === "referral");
-    // dee has no company, so is not on the graph and their referral is not drawn
-    expect(referrals.map((l) => [l.source, l.target])).toEqual([
-      ["ada", "ben"],
-      ["ben", "cal"],
-    ]);
+    expect(engagement.get("a")).toEqual({
+      status: "opened",
+      at: "2026-12-02T09:00:00Z",
+      campaignId: "c2",
+    });
+    expect(engagement.get("b")?.status).toBe("replied");
+    expect(engagement.get("c")?.status).toBe("bounced");
+    expect(engagement.get("d")?.status).toBe("sent");
   });
 
-  test("grouping by referrer builds the referral tree", () => {
-    const graph = buildNetwork({
-      people: [...people, person("eve")],
-      companies,
-      memberships,
-      fields: [],
-      groupBy: "referrer",
-    });
+  test("counts a click as an open", () => {
+    const engagement = engagementFrom(
+      [
+        {
+          personId: "a",
+          campaignId: "c1",
+          status: "delivered",
+          sentAt: sent,
+          clickedAt: "2026-12-02T09:00:00Z",
+        },
+      ],
+      { now },
+    );
+    expect(engagement.get("a")?.status).toBe("opened");
+  });
 
-    const hubs = graph.nodes.filter((n) => n.kind === "hub");
-    expect(hubs.map((h) => [h.id, h.kind === "hub" && h.count])).toEqual([
-      ["ada", 2],
-      ["ben", 1],
-    ]);
-    // ben is a hub (they referred cal) and still hangs off ada, so chains read as one branch
-    expect(graph.links.map((l) => [l.source, l.target])).toEqual([
-      ["ada", "ben"],
-      ["ben", "cal"],
-      ["ada", "dee"],
-    ]);
-    // eve neither referred nor was referred
-    expect(graph.ungrouped).toBe(1);
+  test("overall engagement only looks at the last 90 days", () => {
+    const engagement = engagementFrom(
+      [
+        {
+          personId: "a",
+          campaignId: "old",
+          status: "delivered",
+          sentAt: "2026-06-01T10:00:00Z",
+          repliedAt: "2026-06-02T10:00:00Z",
+        },
+      ],
+      { now },
+    );
+    expect(engagement.has("a")).toBe(false);
+  });
+
+  test("one campaign shows only that campaign's results, at any age", () => {
+    const records = [
+      {
+        personId: "a",
+        campaignId: "old",
+        status: "delivered",
+        sentAt: "2026-06-01T10:00:00Z",
+        repliedAt: "2026-06-02T10:00:00Z",
+      },
+      { personId: "b", campaignId: "new", status: "delivered", sentAt: sent },
+    ];
+    const engagement = engagementFrom(records, { campaignId: "old", now });
+    expect(engagement.get("a")?.status).toBe("replied");
+    expect(engagement.has("b")).toBe(false);
+  });
+
+  test("skips sends whose contact was deleted", () => {
     expect(
-      graph.nodes.filter((n) => n.kind === "person").map((n) => n.id),
-    ).toEqual(["cal", "dee"]);
+      engagementFrom(
+        [
+          {
+            personId: null,
+            campaignId: "c1",
+            status: "delivered",
+            sentAt: sent,
+          },
+        ],
+        { now },
+      ).size,
+    ).toBe(0);
   });
 });
 
@@ -210,7 +260,7 @@ describe("revenue", () => {
     expect(revenue.byPerson.get("ada")).toBe(100);
   });
 
-  test("company hubs carry their own revenue, referrers the revenue of who they referred", () => {
+  test("company groups carry their own revenue, other groups their contacts'", () => {
     const revenue = revenueFrom([
       { companyId: "nyt", contactId: "ben", total: "300", currency: "USD" },
       { companyId: "wapo", contactId: "cal", total: "200", currency: "USD" },
@@ -225,32 +275,15 @@ describe("revenue", () => {
       { personId: "cal", companyId: "wapo" },
     ];
     const companies = [company("nyt", "NYT"), company("wapo", "WaPo")];
+    const base = { people, companies, memberships, fields: [], revenue };
 
-    const byCompany = buildNetwork({
-      people,
-      companies,
-      memberships,
-      fields: [],
-      groupBy: "company",
-      revenue,
-    });
-    expect(byCompany.nodes.find((n) => n.id === "company:nyt")).toMatchObject({
+    const byCompany = buildNetwork({ ...base, groupBy: "company" });
+    expect(byCompany.groups.find((g) => g.id === "company:nyt")).toMatchObject({
       revenue: 300,
     });
 
-    const tree = buildNetwork({
-      people,
-      companies,
-      memberships,
-      fields: [],
-      groupBy: "referrer",
-      revenue,
-    });
-    expect(tree.nodes.find((n) => n.id === "ada")).toMatchObject({
-      kind: "hub",
-      count: 2,
-      revenue: 500,
-    });
+    const byReferrer = buildNetwork({ ...base, groupBy: "referrer" });
+    expect(byReferrer.groups[0]).toMatchObject({ name: "ada", revenue: 500 });
   });
 
   test("no paid invoices means no currency", () => {

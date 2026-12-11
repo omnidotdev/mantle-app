@@ -1237,6 +1237,15 @@ export type LinkHeraldContactsMutationVariables = Exact<{
 
 export type LinkHeraldContactsMutation = { linkHeraldContacts: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
+export type WorkspaceEmailEngagementQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type WorkspaceEmailEngagementQuery = { emailRecipients: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ personId: string | null, campaignId: string, status: string, sentAt: string | null, openedAt: string | null, clickedAt: string | null, repliedAt: string | null } | null> } | null };
+
 export type AllInvoicesQueryVariables = Exact<{
   organizationId: string;
 }>;
@@ -2025,6 +2034,32 @@ export const LinkHeraldContactsDocument = gql`
   }
 }
     `;
+export const WorkspaceEmailEngagementDocument = gql`
+    query WorkspaceEmailEngagement($organizationId: String!, $first: Int, $after: Cursor) {
+  emailRecipients(
+    filter: {
+      campaign: { organizationId: { equalTo: $organizationId } }
+      personExists: true
+    }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      personId
+      campaignId
+      status
+      sentAt
+      openedAt
+      clickedAt
+      repliedAt
+    }
+  }
+}
+    `;
 export const AllInvoicesDocument = gql`
     query AllInvoices($organizationId: String!) {
   invoices(condition: { organizationId: $organizationId }) {
@@ -2686,6 +2721,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     LinkHeraldContacts(variables: LinkHeraldContactsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<LinkHeraldContactsMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<LinkHeraldContactsMutation>({ document: LinkHeraldContactsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'LinkHeraldContacts', 'mutation', variables);
+    },
+    WorkspaceEmailEngagement(variables: WorkspaceEmailEngagementQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceEmailEngagementQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceEmailEngagementQuery>({ document: WorkspaceEmailEngagementDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceEmailEngagement', 'query', variables);
     },
     AllInvoices(variables: AllInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllInvoicesQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllInvoicesQuery>({ document: AllInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllInvoices', 'query', variables);

@@ -5,12 +5,14 @@ import {
   CompanyMembersByPersonDocument,
   PaidInvoiceTotalsDocument,
   WorkspaceCompanyMembersDocument,
+  WorkspaceEmailEngagementDocument,
   useAllCompaniesQuery,
   useAllPeopleQuery,
   useCompanyMembersByCompanyQuery,
   useCompanyMembersByPersonQuery,
   usePaidInvoiceTotalsQuery,
   useWorkspaceCompanyMembersQuery,
+  useWorkspaceEmailEngagementQuery,
 } from "@/generated/graphql";
 import { fetchAllPages } from "@/lib/graphql/fetchAllPages";
 import { graphqlFetch } from "@/lib/graphql/graphqlFetch";
@@ -29,6 +31,8 @@ import type {
   PaidInvoiceTotalsQueryVariables,
   WorkspaceCompanyMembersQuery,
   WorkspaceCompanyMembersQueryVariables,
+  WorkspaceEmailEngagementQuery,
+  WorkspaceEmailEngagementQueryVariables,
 } from "@/generated/graphql";
 
 /**
@@ -157,6 +161,27 @@ export const usePaidInvoiceTotals = (
           PaidInvoiceTotalsQueryVariables
         >(PaidInvoiceTotalsDocument.toString(), { ...variables, ...page })();
         return data.invoices;
+      }),
+    }),
+  });
+
+/** Every campaign email sent to a contact in a workspace */
+export const useWorkspaceEmailEngagement = (
+  variables: WorkspaceEmailEngagementQueryVariables,
+  options?: ListOptions<WorkspaceEmailEngagementQuery>,
+) =>
+  useWorkspaceEmailEngagementQuery<WorkspaceEmailEngagementQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<WorkspaceEmailEngagementQuery> => ({
+      emailRecipients: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          WorkspaceEmailEngagementQuery,
+          WorkspaceEmailEngagementQueryVariables
+        >(WorkspaceEmailEngagementDocument.toString(), {
+          ...variables,
+          ...page,
+        })();
+        return data.emailRecipients;
       }),
     }),
   });

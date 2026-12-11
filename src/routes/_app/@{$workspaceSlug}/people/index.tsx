@@ -426,6 +426,10 @@ const PeoplePage = () => {
           onGroupByChange={(group) =>
             navigate({ search: (prev) => ({ ...prev, group }), replace: true })
           }
+          colorBy={search.color}
+          onColorByChange={(color) =>
+            navigate({ search: (prev) => ({ ...prev, color }), replace: true })
+          }
           sizeBy={search.size}
           onSizeByChange={(size) =>
             navigate({ search: (prev) => ({ ...prev, size }), replace: true })

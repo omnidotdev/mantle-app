@@ -808,6 +808,11 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
         }),
     ),
   }),
+  WorkspaceEmailEngagement: () => ({
+    emailRecipients: nodes(
+      getDb().emailRecipients.filter((row) => row.personId),
+    ),
+  }),
   EmailSending: () => ({ emailSending: DEMO_EMAIL_SENDING }),
   ConnectHerald: () => ({ connectHerald: DEMO_EMAIL_SENDING }),
   LinkHeraldContacts: () => ({ linkHeraldContacts: DEMO_EMAIL_SENDING }),
