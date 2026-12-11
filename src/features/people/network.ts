@@ -302,6 +302,8 @@ export const engagementFrom = (
   const since = now.getTime() - ENGAGEMENT_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
   const result = new Map<string, ContactEngagement>();
+  // Each contact's most recent send, so a bounce on it is not hidden by an older delivery
+  const latest = new Map<string, EngagementRecord>();
   for (const record of records) {
     if (!record.personId) continue;
     if (campaignId) {
@@ -313,6 +315,16 @@ export const engagementFrom = (
     const next = engagementOf(record);
     const current = result.get(record.personId);
     if (!current || beats(next, current)) result.set(record.personId, next);
+
+    const last = latest.get(record.personId);
+    if (!last || time(record.sentAt) > time(last.sentAt))
+      latest.set(record.personId, record);
+  }
+
+  for (const [personId, record] of latest) {
+    const last = engagementOf(record);
+    if (last.status === "bounced" && result.get(personId)?.status === "sent")
+      result.set(personId, last);
   }
   return result;
 };
