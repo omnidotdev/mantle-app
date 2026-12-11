@@ -10,11 +10,14 @@ import {
   RocketIcon,
   UsersIcon,
 } from "lucide-react";
+import { useEffect } from "react";
 import { LuGithub as GithubIcon } from "react-icons/lu";
 
 import StatusBadge from "@/components/core/StatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DEMO_PATH } from "@/features/demo/config";
+import { followSwitch } from "@/lib/auth/followIdentity";
+import { claimRecovery, isDeadSession } from "@/lib/auth/sessionRecovery";
 import signIn from "@/lib/auth/signIn";
 import appConfig from "@/lib/config/app.config";
 import { BASE_URL } from "@/lib/config/env.config";
@@ -44,7 +47,8 @@ export const Route = createFileRoute("/_public/")({
         });
       }
 
-      // Provisioned but not yet in any workspace: show the public page
+      // No workspace to land in: show the public page. A dead session (the
+      // identity provider stopped renewing its tokens) recovers from the page
       return;
     }
 
@@ -194,6 +198,20 @@ const ProductShot = () => (
 );
 
 function HomePage() {
+  const { session } = Route.useRouteContext();
+
+  // A dead session looks signed in but can never reach a workspace, so sign
+  // in again (without a prompt while the Omni session is live) and land in
+  // the app. Rate-limited so a recovery that fails never loops
+  useEffect(() => {
+    if (
+      isDeadSession(session) &&
+      claimRecovery(window.sessionStorage, Date.now())
+    ) {
+      void followSwitch();
+    }
+  }, [session]);
+
   return (
     <>
       {/* Hero */}
