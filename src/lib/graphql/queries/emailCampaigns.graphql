@@ -163,3 +163,33 @@ mutation LinkHeraldContacts($organizationId: String!) {
     contactsLinked
   }
 }
+
+# Every campaign email sent to a contact in the workspace, for coloring the people map by engagement
+query WorkspaceEmailEngagement(
+  $organizationId: String!
+  $first: Int
+  $after: Cursor
+) {
+  emailRecipients(
+    filter: {
+      campaign: { organizationId: { equalTo: $organizationId } }
+      personExists: true
+    }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      personId
+      campaignId
+      status
+      sentAt
+      openedAt
+      clickedAt
+      repliedAt
+    }
+  }
+}

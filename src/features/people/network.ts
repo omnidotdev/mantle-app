@@ -6,76 +6,59 @@ import type { CustomField } from "@/features/customFields/types";
 import type { Company, Person } from "@/features/people/types";
 
 /**
- * The people network is a hub-and-spoke graph: one hub per group (a company,
- * a tag, or a select field's option) and one link from each contact to every
- * group it belongs to. Contacts that share a group cluster around its hub, and
- * a contact in two groups sits between them. Links grow with the number of
- * contacts, not with its square, so large workspaces stay responsive.
- *
- * Referrals add a second kind of link, from the contact who referred someone
- * to the person they referred, drawn across the groups. Grouping by referrer
- * turns the graph into the referral tree itself: each contact who referred
- * someone is a hub, linked to the people they sent your way
+ * The people map packs contacts into circles, one circle per group (a company,
+ * a tag, a select field's option, or the contact who referred them). A contact
+ * in two groups appears in both. Each contact's dot is colored by how they
+ * have engaged with your email, overall or for one campaign, and can be sized
+ * by the revenue they brought in. Referrals are drawn as arrows on top
  */
 
-/** What the network groups contacts by: a company, a tag, their referrer, or a select field's id */
+/** What the map groups contacts by: a company, a tag, their referrer, or a select field's id */
 export type NetworkGroupBy = "company" | "tag" | "referrer" | (string & {});
 
-/** What a hub's size shows */
+/** What a contact's dot size shows */
 export type NetworkSizeBy = "contacts" | "revenue";
 
-/** One contact's link to a company, as the network needs it */
+/** What dot colors show: recent email engagement, or one campaign's results (`campaign:<id>`) */
+export type NetworkColorBy = "engagement" | `campaign:${string}`;
+
+/** One contact's link to a company, as the map needs it */
 export interface NetworkMembership {
   companyId: string;
   personId: string;
 }
 
-/** Paid revenue, for sizing hubs by revenue */
+/** Paid revenue, for sizing dots by revenue */
 export interface NetworkRevenue {
   byCompany: ReadonlyMap<string, number>;
   byPerson: ReadonlyMap<string, number>;
 }
 
-export interface NetworkHub {
+/** Where opening a group leads */
+export type NetworkGroupTarget =
+  | { type: "company"; companyId: string }
+  | { type: "person"; personId: string }
+  | { type: "search"; search: string }
+  | { type: "field"; fieldId: string; optionId: string };
+
+export interface NetworkGroup {
   id: string;
-  kind: "hub";
   name: string;
-  /** Contacts linked to this hub */
-  count: number;
-  /** Paid revenue this hub stands for (its company's, or its contacts') */
+  /** Contacts in this group, in workspace order */
+  memberIds: string[];
+  /** Paid revenue this group stands for (its company's, or its contacts') */
   revenue: number;
-  /** Where clicking the hub leads */
-  target:
-    | { type: "company"; companyId: string }
-    | { type: "person"; personId: string }
-    | { type: "search"; search: string }
-    | { type: "field"; fieldId: string; optionId: string };
+  target: NetworkGroupTarget;
 }
 
-export interface NetworkPerson {
-  id: string;
-  kind: "person";
-  name: string;
-  tags: string[] | null;
-}
-
-export type NetworkNode = NetworkHub | NetworkPerson;
-
-export interface NetworkLink {
-  source: string;
-  target: string;
-  /** `group` ties a contact to its hub; `referral` runs from referrer to referred */
-  kind: "group" | "referral";
-}
-
-export interface NetworkGraphData {
-  nodes: NetworkNode[];
-  links: NetworkLink[];
-  /** Contacts in no group, left out of the graph */
+export interface NetworkMap {
+  /** Biggest groups first */
+  groups: NetworkGroup[];
+  /** Contacts in no group, left off the map */
   ungrouped: number;
 }
 
-/** The ways a workspace's network can be grouped, for the group-by control */
+/** The ways a workspace's contacts can be grouped, for the group-by control */
 export const groupByOptions = (
   fields: CustomField[],
 ): { value: NetworkGroupBy; label: string }[] => [
@@ -92,14 +75,13 @@ const NO_REVENUE: NetworkRevenue = {
   byPerson: new Map(),
 };
 
-/** Build the graph for one grouping, with referral links drawn on top when asked */
+/** Sort contacts into the map's groups */
 export const buildNetwork = ({
   people,
   companies,
   memberships,
   fields,
   groupBy,
-  showReferrals = false,
   revenue = NO_REVENUE,
 }: {
   people: Person[];
@@ -107,14 +89,9 @@ export const buildNetwork = ({
   memberships: NetworkMembership[];
   fields: CustomField[];
   groupBy: NetworkGroupBy;
-  showReferrals?: boolean;
   revenue?: NetworkRevenue;
-}): NetworkGraphData => {
-  if (groupBy === "referrer") return buildReferralTree(people, revenue);
-
-  const hubs = new Map<string, NetworkHub>();
-  const links: NetworkLink[] = [];
-  const nodes: NetworkNode[] = [];
+}): NetworkMap => {
+  const groups = new Map<string, NetworkGroup>();
   let ungrouped = 0;
 
   const companyName = new Map(companies.map((c) => [c.id, c.name]));
@@ -124,12 +101,11 @@ export const buildNetwork = ({
     list.push(companyId);
     companiesOf.set(personId, list);
   }
+  const byId = new Map(people.map((p) => [p.id, p]));
   const field = fields.find((f) => f.id === groupBy);
 
-  /** The hubs one contact links to under the current grouping */
-  const groupsOf = (
-    person: Person,
-  ): Omit<NetworkHub, "count" | "kind" | "revenue">[] => {
+  /** The groups one contact belongs to under the current grouping */
+  const groupsOf = (person: Person): Omit<NetworkGroup, "memberIds">[] => {
     if (groupBy === "company") {
       return (companiesOf.get(person.id) ?? []).flatMap((companyId) => {
         const name = companyName.get(companyId);
@@ -138,16 +114,33 @@ export const buildNetwork = ({
           {
             id: `company:${companyId}`,
             name,
+            revenue: revenue.byCompany.get(companyId) ?? 0,
             target: { type: "company" as const, companyId },
           },
         ];
       });
     }
 
+    if (groupBy === "referrer") {
+      const referrer = person.referredById
+        ? byId.get(person.referredById)
+        : undefined;
+      if (!referrer) return [];
+      return [
+        {
+          id: `referrer:${referrer.id}`,
+          name: personName(referrer),
+          revenue: 0,
+          target: { type: "person" as const, personId: referrer.id },
+        },
+      ];
+    }
+
     if (groupBy === "tag") {
       return (person.tags ?? []).map((tag) => ({
         id: `tag:${tag}`,
         name: tag,
+        revenue: 0,
         target: { type: "search" as const, search: tag },
       }));
     }
@@ -157,6 +150,7 @@ export const buildNetwork = ({
       (option) => ({
         id: `field:${option.id}`,
         name: option.label,
+        revenue: 0,
         target: {
           type: "field" as const,
           fieldId: field.id,
@@ -166,117 +160,161 @@ export const buildNetwork = ({
     );
   };
 
-  const placed = new Set<string>();
   for (const person of people) {
-    const groups = groupsOf(person);
-    if (groups.length === 0) {
+    const found = groupsOf(person);
+    if (found.length === 0) {
       ungrouped++;
       continue;
     }
 
-    placed.add(person.id);
-    nodes.push(personNode(person));
-
-    for (const group of groups) {
-      const personRevenue = revenue.byPerson.get(person.id) ?? 0;
-      const hub = hubs.get(group.id);
-      if (hub) {
-        hub.count++;
-        if (group.target.type !== "company") hub.revenue += personRevenue;
+    const personRevenue = revenue.byPerson.get(person.id) ?? 0;
+    for (const group of found) {
+      const existing = groups.get(group.id);
+      // A company's revenue is its own invoices; other groups add up their contacts'
+      const addRevenue = group.target.type === "company" ? 0 : personRevenue;
+      if (existing) {
+        // A contact listed twice under one company still counts once
+        if (existing.memberIds.includes(person.id)) continue;
+        existing.memberIds.push(person.id);
+        existing.revenue += addRevenue;
       } else {
-        hubs.set(group.id, {
+        groups.set(group.id, {
           ...group,
-          kind: "hub",
-          count: 1,
-          // A company's revenue is its own invoices; other groups add up their contacts'
-          revenue:
-            group.target.type === "company"
-              ? (revenue.byCompany.get(group.target.companyId) ?? 0)
-              : personRevenue,
+          memberIds: [person.id],
+          revenue: group.target.type === "company" ? group.revenue : addRevenue,
         });
       }
-      links.push({ source: person.id, target: group.id, kind: "group" });
     }
   }
 
-  // Referrals between two contacts on the graph, drawn across their groups
-  if (showReferrals) {
-    for (const person of people) {
-      const from = person.referredById;
-      if (from && placed.has(from) && placed.has(person.id)) {
-        links.push({ source: from, target: person.id, kind: "referral" });
-      }
-    }
-  }
-
-  return { nodes: [...sortedHubs(hubs), ...nodes], links, ungrouped };
+  return {
+    groups: [...groups.values()].sort(
+      (a, b) => b.memberIds.length - a.memberIds.length,
+    ),
+    ungrouped,
+  };
 };
 
-const personNode = (person: Person): NetworkPerson => ({
-  id: person.id,
-  kind: "person",
-  name: personName(person),
-  tags: person.tags,
-});
+/**
+ * How a contact has engaged with your email: replied beats opened (or
+ * clicked), which beats delivered with no open. `none` is a contact with no
+ * email in the window (or not on the campaign being shown)
+ */
+export type EngagementStatus =
+  | "replied"
+  | "opened"
+  | "sent"
+  | "bounced"
+  | "none";
 
-/** Biggest hubs first, so their labels claim space before smaller ones */
-const sortedHubs = (hubs: Map<string, NetworkHub>) =>
-  [...hubs.values()].sort((a, b) => b.count - a.count);
+/** Strongest first, the order legends list them in */
+export const ENGAGEMENT_STATUSES: EngagementStatus[] = [
+  "replied",
+  "opened",
+  "sent",
+  "bounced",
+  "none",
+];
+
+/** One campaign email to a contact, as the map needs it */
+export interface EngagementRecord {
+  personId?: string | null;
+  campaignId: string;
+  status: string;
+  sentAt?: string | null;
+  openedAt?: string | null;
+  clickedAt?: string | null;
+  repliedAt?: string | null;
+}
+
+export interface ContactEngagement {
+  status: EngagementStatus;
+  /** When the email behind the status was replied to, opened, or sent */
+  at: string | null;
+  /** The campaign behind the status */
+  campaignId: string | null;
+}
+
+/** How far back overall engagement looks */
+export const ENGAGEMENT_WINDOW_DAYS = 90;
+
+const RANK: Record<EngagementStatus, number> = {
+  replied: 4,
+  opened: 3,
+  sent: 2,
+  bounced: 1,
+  none: 0,
+};
+
+const FAILED = new Set(["bounced", "complained", "failed"]);
+
+const engagementOf = (record: EngagementRecord): ContactEngagement => {
+  if (record.repliedAt) {
+    return {
+      status: "replied",
+      at: record.repliedAt,
+      campaignId: record.campaignId,
+    };
+  }
+  if (record.openedAt || record.clickedAt) {
+    return {
+      status: "opened",
+      at: record.openedAt ?? record.clickedAt ?? null,
+      campaignId: record.campaignId,
+    };
+  }
+  if (FAILED.has(record.status)) {
+    return {
+      status: "bounced",
+      at: record.sentAt ?? null,
+      campaignId: record.campaignId,
+    };
+  }
+  if (record.sentAt) {
+    return { status: "sent", at: record.sentAt, campaignId: record.campaignId };
+  }
+  return { status: "none", at: null, campaignId: record.campaignId };
+};
+
+/** Whether `a` should replace `b` as a contact's status: stronger, or as strong and more recent */
+const beats = (a: ContactEngagement, b: ContactEngagement) =>
+  RANK[a.status] > RANK[b.status] ||
+  (RANK[a.status] === RANK[b.status] && time(a.at) > time(b.at));
+
+/** A timestamp in milliseconds, or 0 when missing or unreadable */
+const time = (at: string | null | undefined) => {
+  const ms = at ? Date.parse(at) : Number.NaN;
+  return Number.isFinite(ms) ? ms : 0;
+};
 
 /**
- * The referral tree: every contact who referred someone is a hub (sized by how
- * many people they referred, or by those people's revenue), linked to each
- * person they referred. A referrer who was referred in turn links to their own
- * referrer, so chains read as one branch
+ * Each contact's strongest engagement: across every campaign sent in the last
+ * `ENGAGEMENT_WINDOW_DAYS`, or with one campaign when `campaignId` is given.
+ * Contacts with no email in scope are left out (read them as `none`)
  */
-const buildReferralTree = (
-  people: Person[],
-  revenue: NetworkRevenue,
-): NetworkGraphData => {
-  const byId = new Map(people.map((p) => [p.id, p]));
-  const referred = new Map<string, Person[]>();
-  for (const person of people) {
-    const from = person.referredById;
-    if (!from || !byId.has(from)) continue;
-    referred.set(from, [...(referred.get(from) ?? []), person]);
-  }
+export const engagementFrom = (
+  records: EngagementRecord[],
+  {
+    campaignId,
+    now = new Date(),
+  }: { campaignId?: string | null; now?: Date } = {},
+): Map<string, ContactEngagement> => {
+  const since = now.getTime() - ENGAGEMENT_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
-  const hubs = new Map<string, NetworkHub>();
-  for (const [referrerId, list] of referred) {
-    const referrer = byId.get(referrerId);
-    if (!referrer) continue;
-    hubs.set(referrerId, {
-      id: referrerId,
-      kind: "hub",
-      name: personName(referrer),
-      count: list.length,
-      revenue: list.reduce(
-        (sum, p) => sum + (revenue.byPerson.get(p.id) ?? 0),
-        0,
-      ),
-      target: { type: "person", personId: referrerId },
-    });
-  }
-
-  const nodes: NetworkNode[] = [];
-  const links: NetworkLink[] = [];
-  let ungrouped = 0;
-  for (const person of people) {
-    const from = person.referredById;
-    const linked = !!from && hubs.has(from);
-    if (!hubs.has(person.id)) {
-      if (!linked) {
-        ungrouped++;
-        continue;
-      }
-      nodes.push(personNode(person));
+  const result = new Map<string, ContactEngagement>();
+  for (const record of records) {
+    if (!record.personId) continue;
+    if (campaignId) {
+      if (record.campaignId !== campaignId) continue;
+    } else if (time(record.sentAt) < since) {
+      continue;
     }
-    if (linked && from) {
-      links.push({ source: from, target: person.id, kind: "referral" });
-    }
-  }
 
-  return { nodes: [...sortedHubs(hubs), ...nodes], links, ungrouped };
+    const next = engagementOf(record);
+    const current = result.get(record.personId);
+    if (!current || beats(next, current)) result.set(record.personId, next);
+  }
+  return result;
 };
 
 /**

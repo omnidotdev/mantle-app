@@ -8,13 +8,15 @@ const peopleListSearchSchema = z.object({
   ).default("companies"),
   search: fallback(z.string(), "").default(""),
   type: fallback(z.enum(["all", "internal", "external"]), "all").default("all"),
-  /** What the network graph groups contacts by: `company`, `tag`, `referrer`, or a select field's id */
+  /** What the people map groups contacts by: `company`, `tag`, `referrer`, or a select field's id */
   group: fallback(z.string(), "company").default("company"),
-  /** What the network's circle sizes show */
+  /** What the people map's dot colors show: `engagement`, or `campaign:<id>` for one campaign */
+  color: fallback(z.string(), "engagement").default("engagement"),
+  /** What the people map's dot sizes show */
   size: fallback(z.enum(["contacts", "revenue"]), "contacts").default(
     "contacts",
   ),
-  /** Draw referral links across the network's groups */
+  /** Draw every referral as an arrow on the people map */
   referrals: fallback(z.enum(["off", "on"]), "off").default("off"),
   /** The open saved view's id, or "" for the unfiltered list */
   view: fallback(z.string(), "").default(""),
