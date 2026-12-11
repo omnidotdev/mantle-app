@@ -4,6 +4,7 @@ import {
   SiX as XSocialIcon,
 } from "@icons-pack/react-simple-icons";
 import { AppFooter } from "@omnidotdev/thornberry/app-footer";
+import { Badge } from "@omnidotdev/thornberry/badge";
 import {
   Outlet,
   createFileRoute,
@@ -14,12 +15,14 @@ import { useState } from "react";
 import { FaLinkedin as LinkedInIcon } from "react-icons/fa6";
 
 import MantleLogo from "@/components/core/MantleLogo";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DEMO_PATH } from "@/features/demo/config";
+import { isDeadSession } from "@/lib/auth/sessionRecovery";
 import signIn from "@/lib/auth/signIn";
 import signOut from "@/lib/auth/signOut";
 import appConfig from "@/lib/config/app.config";
 import { BASE_URL } from "@/lib/config/env.config";
+import cn from "@/lib/utils";
 
 export const Route = createFileRoute("/_public")({
   component: PublicLayout,
@@ -31,8 +34,11 @@ function PublicLayout() {
 
   // Only treat the user as "signed in" if fully provisioned (has
   // identityProviderId). A session without it is a zombie session that will
-  // be cleared on next navigation, so don't show "Sign out" for it
-  const isAuthenticated = !!session?.user?.identityProviderId;
+  // be cleared on next navigation, and a dead one (the identity provider
+  // stopped renewing it) can never reach a workspace, so offer "Sign in" for
+  // both rather than "Sign out"
+  const isAuthenticated =
+    !!session?.user?.identityProviderId && !isDeadSession(session);
 
   const handleSignIn = async () => {
     try {
@@ -64,7 +70,7 @@ function PublicLayout() {
               href={appConfig.organization.discord}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-300"
+              className="inline-flex items-center gap-1 align-bottom font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-300"
             >
               <DiscordIcon className="size-3.5" aria-hidden />
               Discord
@@ -82,6 +88,9 @@ function PublicLayout() {
           >
             <MantleLogo className="h-7 text-primary-500" />
             {appConfig.name}
+            <Badge className="border-primary/20 bg-primary/10 text-xs text-primary-600 dark:text-primary-300">
+              Early access
+            </Badge>
           </a>
 
           {/* Desktop nav */}
@@ -120,9 +129,14 @@ function PublicLayout() {
             </a>
 
             {isAuthenticated ? (
-              <Button variant="outline" onClick={signOut} className="ml-2">
-                Sign out
-              </Button>
+              <>
+                <a href="/" className={cn(buttonVariants(), "ml-2")}>
+                  Open app
+                </a>
+                <Button variant="outline" onClick={signOut}>
+                  Sign out
+                </Button>
+              </>
             ) : (
               <Button onClick={handleSignIn} className="ml-2">
                 Sign in
@@ -187,9 +201,18 @@ function PublicLayout() {
             </a>
             <div className="p-1 pt-2">
               {isAuthenticated ? (
-                <Button variant="outline" onClick={signOut} className="w-full">
-                  Sign out
-                </Button>
+                <div className="space-y-2">
+                  <a href="/" className={cn(buttonVariants(), "w-full")}>
+                    Open app
+                  </a>
+                  <Button
+                    variant="outline"
+                    onClick={signOut}
+                    className="w-full"
+                  >
+                    Sign out
+                  </Button>
+                </div>
               ) : (
                 <Button onClick={handleSignIn} className="w-full">
                   Sign in
