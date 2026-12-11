@@ -640,6 +640,24 @@ export const createDemoDb = (): DemoDb => {
     });
   });
 
+  // Who referred whom, so the network's referral view has a story: two
+  // clients sent most of the others
+  const referrals: [string, string][] = [
+    ["priya@northwindcoffee.com", "elena@fernwayoutdoor.com"],
+    ["priya@northwindcoffee.com", "sam@kestrelbikes.com"],
+    ["priya@northwindcoffee.com", "rosa@saltboxbakery.com"],
+    ["sam@kestrelbikes.com", "ava@marigoldbooks.com"],
+    ["daniel@harborandpine.com", "marcus.bell@ridgelinecu.org"],
+    ["daniel@harborandpine.com", "hannah@bluebirddental.com"],
+  ];
+  const byEmail = (email: string) =>
+    people.find((p) => (p.emails as string[]).includes(email));
+  for (const person of people) person.referredById = null;
+  for (const [from, to] of referrals) {
+    const referred = byEmail(to);
+    if (referred) referred.referredById = byEmail(from)?.rowId ?? null;
+  }
+
   teamRows.forEach(([firstName, lastName, email, title], i) => {
     people.push({
       rowId: nextId("b0e1"),
@@ -653,6 +671,7 @@ export const createDemoDb = (): DemoDb => {
       avatarUrl: null,
       tags: [title.toLowerCase()],
       notes: null,
+      referredById: null,
       customFields: {},
       createdAt: ts("2026-01-05"),
       updatedAt: ts("2026-10-01"),

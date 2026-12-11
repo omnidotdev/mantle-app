@@ -638,6 +638,7 @@ export type PersonInput = {
   notes?: string | null | undefined;
   organizationId: string;
   phone?: string | null | undefined;
+  referredById?: string | null | undefined;
   rowId?: string | null | undefined;
   tags?: Array<string | null | undefined> | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -655,6 +656,7 @@ export type PersonPatch = {
   lastName?: string | null | undefined;
   notes?: string | null | undefined;
   phone?: string | null | undefined;
+  referredById?: string | null | undefined;
   rowId?: string | null | undefined;
   tags?: Array<string | null | undefined> | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -675,6 +677,7 @@ export type ProductInput = {
   imageUrl3?: string | null | undefined;
   isActive?: boolean | null | undefined;
   isRestricted?: boolean | null | undefined;
+  listingTemplateId?: string | null | undefined;
   lowStockThreshold?: number | null | undefined;
   name: string;
   organizationId: string;
@@ -683,6 +686,8 @@ export type ProductInput = {
   sku?: string | null | undefined;
   supplierId?: string | null | undefined;
   supplierSku?: string | null | undefined;
+  tags?: unknown;
+  templateFields?: unknown;
   unitPrice?: string | null | undefined;
   upc?: string | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -704,6 +709,7 @@ export type ProductPatch = {
   imageUrl3?: string | null | undefined;
   isActive?: boolean | null | undefined;
   isRestricted?: boolean | null | undefined;
+  listingTemplateId?: string | null | undefined;
   lowStockThreshold?: number | null | undefined;
   name?: string | null | undefined;
   retailPrice?: string | null | undefined;
@@ -711,6 +717,8 @@ export type ProductPatch = {
   sku?: string | null | undefined;
   supplierId?: string | null | undefined;
   supplierSku?: string | null | undefined;
+  tags?: unknown;
+  templateFields?: unknown;
   unitPrice?: string | null | undefined;
   upc?: string | null | undefined;
   updatedAt?: Date | null | undefined;
@@ -1285,6 +1293,15 @@ export type DeletePaymentMutationVariables = Exact<{
 
 export type DeletePaymentMutation = { deletePayment: { deletedPaymentId: string | null } | null };
 
+export type PaidInvoiceTotalsQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PaidInvoiceTotalsQuery = { invoices: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, companyId: string | null, contactId: string | null, total: string | null, currency: string | null } | null> } | null };
+
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
   first?: number | null | undefined;
@@ -1292,7 +1309,7 @@ export type AllPeopleQueryVariables = Exact<{
 }>;
 
 
-export type AllPeopleQuery = { people: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, firstName: string, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type AllPeopleQuery = { people: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, firstName: string, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, referredById: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreatePersonMutationVariables = Exact<{
   input: CreatePersonInput;
@@ -3703,6 +3720,109 @@ useDeletePaymentMutation.getKey = () => ['DeletePayment'];
 
 useDeletePaymentMutation.fetcher = (variables: DeletePaymentMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeletePaymentMutation, DeletePaymentMutationVariables>(DeletePaymentDocument, variables, options);
 
+export const PaidInvoiceTotalsDocument = new TypedDocumentString(`
+    query PaidInvoiceTotals($organizationId: String!, $first: Int, $after: Cursor) {
+  invoices(
+    condition: { organizationId: $organizationId, status: "paid" }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      companyId
+      contactId
+      total
+      currency
+    }
+  }
+}
+    `);
+
+export const usePaidInvoiceTotalsQuery = <
+      TData = PaidInvoiceTotalsQuery,
+      TError = unknown
+    >(
+      variables: PaidInvoiceTotalsQueryVariables,
+      options?: Omit<UseQueryOptions<PaidInvoiceTotalsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PaidInvoiceTotalsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PaidInvoiceTotalsQuery, TError, TData>(
+      {
+    queryKey: ['PaidInvoiceTotals', variables],
+    queryFn: graphqlFetch<PaidInvoiceTotalsQuery, PaidInvoiceTotalsQueryVariables>(PaidInvoiceTotalsDocument, variables),
+    ...options
+  }
+    )};
+
+usePaidInvoiceTotalsQuery.getKey = (variables: PaidInvoiceTotalsQueryVariables) => ['PaidInvoiceTotals', variables];
+
+export const useSuspensePaidInvoiceTotalsQuery = <
+      TData = PaidInvoiceTotalsQuery,
+      TError = unknown
+    >(
+      variables: PaidInvoiceTotalsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PaidInvoiceTotalsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PaidInvoiceTotalsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PaidInvoiceTotalsQuery, TError, TData>(
+      {
+    queryKey: ['PaidInvoiceTotals', variables],
+    queryFn: graphqlFetch<PaidInvoiceTotalsQuery, PaidInvoiceTotalsQueryVariables>(PaidInvoiceTotalsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePaidInvoiceTotalsQuery.getKey = (variables: PaidInvoiceTotalsQueryVariables) => ['PaidInvoiceTotals', variables];
+
+export const useInfinitePaidInvoiceTotalsQuery = <
+      TData = InfiniteData<PaidInvoiceTotalsQuery>,
+      TError = unknown
+    >(
+      variables: PaidInvoiceTotalsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PaidInvoiceTotalsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PaidInvoiceTotalsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PaidInvoiceTotalsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PaidInvoiceTotals.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PaidInvoiceTotalsQuery, PaidInvoiceTotalsQueryVariables>(PaidInvoiceTotalsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePaidInvoiceTotalsQuery.getKey = (variables: PaidInvoiceTotalsQueryVariables) => ['PaidInvoiceTotals.infinite', variables];
+
+export const useSuspenseInfinitePaidInvoiceTotalsQuery = <
+      TData = InfiniteData<PaidInvoiceTotalsQuery>,
+      TError = unknown
+    >(
+      variables: PaidInvoiceTotalsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PaidInvoiceTotalsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PaidInvoiceTotalsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PaidInvoiceTotalsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PaidInvoiceTotals.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PaidInvoiceTotalsQuery, PaidInvoiceTotalsQueryVariables>(PaidInvoiceTotalsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePaidInvoiceTotalsQuery.getKey = (variables: PaidInvoiceTotalsQueryVariables) => ['PaidInvoiceTotals.infinite', variables];
+
+
+usePaidInvoiceTotalsQuery.fetcher = (variables: PaidInvoiceTotalsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PaidInvoiceTotalsQuery, PaidInvoiceTotalsQueryVariables>(PaidInvoiceTotalsDocument, variables, options);
+
 export const AllPeopleDocument = new TypedDocumentString(`
     query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
   people(
@@ -3726,6 +3846,7 @@ export const AllPeopleDocument = new TypedDocumentString(`
       avatarUrl
       tags
       notes
+      referredById
       customFields
       createdAt
       updatedAt

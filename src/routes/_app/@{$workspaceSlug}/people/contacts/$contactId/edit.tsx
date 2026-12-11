@@ -17,6 +17,7 @@ import useCustomFields from "@/features/customFields/useCustomFields";
 import { savableValues, toValues } from "@/features/customFields/values";
 import ContactCompanies from "@/features/people/components/ContactCompanies";
 import ContactForm from "@/features/people/components/ContactForm";
+import ContactReferrals from "@/features/people/components/ContactReferrals";
 import { MobileDeleteMenu } from "@/features/people/components/RowActions";
 import { personName } from "@/features/people/types";
 import useHiddenFields from "@/features/people/useHiddenFields";
@@ -66,6 +67,7 @@ const EditContactPage = () => {
             internal: node.internal ?? false,
             emailConsent: node.emailConsent ?? false,
             notes: node.notes ?? null,
+            referredById: node.referredById ?? null,
             customFields: toValues(node.customFields),
             createdAt: node.createdAt ?? "",
             updatedAt: node.updatedAt ?? "",
@@ -113,6 +115,7 @@ const EditContactPage = () => {
             internal: currentPerson.internal,
             emailConsent: currentPerson.emailConsent,
             notes: currentPerson.notes,
+            referredById: currentPerson.referredById ?? null,
             customFields: savableValues(
               currentPerson.customFields ?? {},
               customFields,
@@ -243,6 +246,7 @@ const EditContactPage = () => {
 
       <div className="space-y-5">
         <ContactForm
+          organizationId={organizationId}
           person={currentPerson}
           hidden={hidden.person}
           onPersonChange={setCurrentPerson}
@@ -252,6 +256,11 @@ const EditContactPage = () => {
         <ContactCompanies
           personId={contactId}
           organizationId={organizationId}
+        />
+
+        <ContactReferrals
+          referred={people.filter((p) => p.referredById === contactId)}
+          workspaceSlug={workspaceSlug}
         />
 
         {app.modules.campaigns.enabled && (

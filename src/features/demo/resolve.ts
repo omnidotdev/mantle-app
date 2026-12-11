@@ -500,6 +500,13 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     return { deleteSavedView: { deletedSavedViewId: rowId } };
   },
   AllInvoices: () => ({ invoices: nodes(getDb().invoices.map(invoiceView)) }),
+  PaidInvoiceTotals: () => ({
+    invoices: nodes(
+      getDb()
+        .invoices.filter((row) => row.status === "paid")
+        .map(invoiceView),
+    ),
+  }),
   AllQuotes: () => ({ quotes: nodes(getDb().quotes.map(quoteView)) }),
   AllProducts: () => ({ products: nodes(getDb().products) }),
   InventoryAdjustments: ({ productId }) => ({

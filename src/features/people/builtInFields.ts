@@ -12,6 +12,7 @@ export const BUILT_IN_FIELDS: Record<
   person: [
     { key: "phone", label: "Phone" },
     { key: "tags", label: "Tags" },
+    { key: "referredBy", label: "Referred by" },
     { key: "notes", label: "Notes" },
   ],
   company: [

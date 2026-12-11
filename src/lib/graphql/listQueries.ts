@@ -3,11 +3,13 @@ import {
   AllPeopleDocument,
   CompanyMembersByCompanyDocument,
   CompanyMembersByPersonDocument,
+  PaidInvoiceTotalsDocument,
   WorkspaceCompanyMembersDocument,
   useAllCompaniesQuery,
   useAllPeopleQuery,
   useCompanyMembersByCompanyQuery,
   useCompanyMembersByPersonQuery,
+  usePaidInvoiceTotalsQuery,
   useWorkspaceCompanyMembersQuery,
 } from "@/generated/graphql";
 import { fetchAllPages } from "@/lib/graphql/fetchAllPages";
@@ -23,6 +25,8 @@ import type {
   CompanyMembersByCompanyQueryVariables,
   CompanyMembersByPersonQuery,
   CompanyMembersByPersonQueryVariables,
+  PaidInvoiceTotalsQuery,
+  PaidInvoiceTotalsQueryVariables,
   WorkspaceCompanyMembersQuery,
   WorkspaceCompanyMembersQueryVariables,
 } from "@/generated/graphql";
@@ -135,6 +139,24 @@ export const useCompanyMembersByPerson = (
           ...page,
         })();
         return data.companyMembers;
+      }),
+    }),
+  });
+
+/** Every paid invoice's total in a workspace, for sizing the network by revenue */
+export const usePaidInvoiceTotals = (
+  variables: PaidInvoiceTotalsQueryVariables,
+  options?: ListOptions<PaidInvoiceTotalsQuery>,
+) =>
+  usePaidInvoiceTotalsQuery<PaidInvoiceTotalsQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<PaidInvoiceTotalsQuery> => ({
+      invoices: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          PaidInvoiceTotalsQuery,
+          PaidInvoiceTotalsQueryVariables
+        >(PaidInvoiceTotalsDocument.toString(), { ...variables, ...page })();
+        return data.invoices;
       }),
     }),
   });

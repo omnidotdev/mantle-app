@@ -224,6 +224,7 @@ const PeoplePage = () => {
             internal: node.internal ?? false,
             emailConsent: node.emailConsent ?? false,
             notes: node.notes ?? null,
+            referredById: node.referredById ?? null,
             customFields: toValues(node.customFields),
             createdAt: node.createdAt ?? "",
             updatedAt: node.updatedAt ?? "",
@@ -459,6 +460,17 @@ const PeoplePage = () => {
           groupBy={search.group}
           onGroupByChange={(group) =>
             navigate({ search: (prev) => ({ ...prev, group }), replace: true })
+          }
+          sizeBy={search.size}
+          onSizeByChange={(size) =>
+            navigate({ search: (prev) => ({ ...prev, size }), replace: true })
+          }
+          showReferrals={search.referrals === "on"}
+          onShowReferralsChange={(on) =>
+            navigate({
+              search: (prev) => ({ ...prev, referrals: on ? "on" : "off" }),
+              replace: true,
+            })
           }
         />
       )}

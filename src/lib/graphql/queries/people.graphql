@@ -20,6 +20,7 @@ query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
       avatarUrl
       tags
       notes
+      referredById
       customFields
       createdAt
       updatedAt
