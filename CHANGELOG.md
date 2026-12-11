@@ -1,5 +1,23 @@
 # @omnidotdev/mantle-app
 
+## 0.3.0
+
+### Minor Changes
+
+- [#116](https://github.com/omnidotdev/mantle-app/pull/116) [`8a908e8`](https://github.com/omnidotdev/mantle-app/commit/8a908e8f100c3437f19855e29d0dc88b67f23d08) Thanks [@coopbri](https://github.com/coopbri)! - The Network tab is now a people map: each company (or tag, referrer, or option) is a circle with its contacts inside, colored by how they answered your campaigns over the last 90 days, or by one campaign you pick. Select a circle to zoom in, or a contact to see their response, what they paid, and their referrals drawn as arrows. The panel beside the map counts contacts by response and lists who is in each.
+
+- [#115](https://github.com/omnidotdev/mantle-app/pull/115) [`17f3156`](https://github.com/omnidotdev/mantle-app/commit/17f31568a2db97026dd0fd3e19ef880239f46847) Thanks [@coopbri](https://github.com/coopbri)! - People got a cleaner, easier to read design. Contacts and companies now open a page of their own instead of a form: who they are at a glance, their companies or people, who referred them and who they referred, paid and outstanding revenue, invoices, and email activity, with **Edit** one click away. Lists show avatars, each company's website, people count, and location, and drop the "Not set" filler from empty cells. Tags pick up a stable color each, and the tag field suggests the tags your workspace already uses. The contact form groups its fields into fewer sections. The network graph spreads its groups apart so clusters no longer overlap, and names always draw on top of the circles.
+
+- [#113](https://github.com/omnidotdev/mantle-app/pull/113) [`4878005`](https://github.com/omnidotdev/mantle-app/commit/4878005294201345661a4363c8e4739e95a96f0e) Thanks [@coopbri](https://github.com/coopbri)! - Contacts can record who referred them, and the People network shows it. Pick **Referred by** on a contact's page; the contact who sent them lists everyone they referred. On the network, **Referrals** draws an arrow from each contact to the people they referred, across the groups, and **Group by referrer** turns the graph into the referral tree. **Size** switches hubs between contact count and paid revenue (a company's own invoices, or the invoices of the people a referrer sent), so the graph shows which clients and referrers bring in the most business. Hovering a circle lights up its links and names its neighbors, labels no longer pile on top of each other, and a contact in two groups gets a ring. Import and export carry the referrer as an email in a `referredBy` column. The demo workspace has sample referrals.
+
+### Patch Changes
+
+- [#117](https://github.com/omnidotdev/mantle-app/pull/117) [`2857de9`](https://github.com/omnidotdev/mantle-app/commit/2857de976da404c5b53037ccf5155cdf28cb45a6) Thanks [@coopbri](https://github.com/coopbri)! - Fix the home page showing the landing page to a signed-in user whose Omni session had ended: Mantle now signs back in and opens the workspace. The public header shows an Early access badge, offers "Open app" next to "Sign out", and the Discord link in the early access banner lines up with its text.
+
+- [#118](https://github.com/omnidotdev/mantle-app/pull/118) [`de02db5`](https://github.com/omnidotdev/mantle-app/commit/de02db56a8e4949e50874a4dc325a986b666dbb8) Thanks [@coopbri](https://github.com/coopbri)! - In a small workspace, the Network tab no longer blows contacts up into oversized dots.
+
+- [#118](https://github.com/omnidotdev/mantle-app/pull/118) [`de02db5`](https://github.com/omnidotdev/mantle-app/commit/de02db56a8e4949e50874a4dc325a986b666dbb8) Thanks [@coopbri](https://github.com/coopbri)! - On the Network tab, a contact whose latest campaign email bounced now shows as bounced, even if an older email reached them.
+
 ## 0.2.0
 
 ### Minor Changes
