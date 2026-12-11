@@ -12,13 +12,12 @@ import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
-import ContactEmailActivity from "@/features/campaigns/components/ContactEmailActivity";
 import useCustomFields from "@/features/customFields/useCustomFields";
-import { savableValues, toValues } from "@/features/customFields/values";
+import { savableValues } from "@/features/customFields/values";
 import ContactCompanies from "@/features/people/components/ContactCompanies";
 import ContactForm from "@/features/people/components/ContactForm";
-import ContactReferrals from "@/features/people/components/ContactReferrals";
 import { MobileDeleteMenu } from "@/features/people/components/RowActions";
+import { peopleFrom } from "@/features/people/records";
 import { personName } from "@/features/people/types";
 import useHiddenFields from "@/features/people/useHiddenFields";
 import {
@@ -26,7 +25,6 @@ import {
   useDeletePersonMutation,
   useUpdatePersonMutation,
 } from "@/generated/graphql";
-import app from "@/lib/config/app.config";
 import { useAllPeople } from "@/lib/graphql/listQueries";
 
 import type { Person } from "@/features/people/types";
@@ -50,32 +48,7 @@ const EditContactPage = () => {
     { enabled: !!organizationId },
   );
 
-  const people = useMemo(
-    () =>
-      (peopleData?.people?.nodes ?? []).flatMap((node) => {
-        if (!node) return [];
-        return [
-          {
-            id: node.rowId,
-            organizationId: node.organizationId,
-            firstName: node.firstName,
-            lastName: node.lastName,
-            emails: (node.emails as string[]) ?? [],
-            phone: node.phone ?? null,
-            avatarUrl: node.avatarUrl ?? null,
-            tags: (node.tags as string[]) ?? null,
-            internal: node.internal ?? false,
-            emailConsent: node.emailConsent ?? false,
-            notes: node.notes ?? null,
-            referredById: node.referredById ?? null,
-            customFields: toValues(node.customFields),
-            createdAt: node.createdAt ?? "",
-            updatedAt: node.updatedAt ?? "",
-          },
-        ];
-      }),
-    [peopleData],
-  );
+  const people = useMemo(() => peopleFrom(peopleData), [peopleData]);
 
   const person = useMemo(
     () => people.find((p) => p.id === contactId),
@@ -125,6 +98,10 @@ const EditContactPage = () => {
       });
       invalidatePeople();
       toast.success("Contact saved");
+      navigate({
+        to: "/@{$workspaceSlug}/people/contacts/$contactId",
+        params: { workspaceSlug, contactId },
+      });
     } catch {
       toast.error("Failed to save contact");
     } finally {
@@ -132,11 +109,11 @@ const EditContactPage = () => {
     }
   };
 
-  const handleCancel = () => {
-    if (person) {
-      setCurrentPerson(person);
-    }
-  };
+  const handleCancel = () =>
+    navigate({
+      to: "/@{$workspaceSlug}/people/contacts/$contactId",
+      params: { workspaceSlug, contactId },
+    });
 
   const deletePersonMutation = useDeletePersonMutation();
 
@@ -183,11 +160,10 @@ const EditContactPage = () => {
 
   const backLink = (
     <BackLink
-      to="/@{$workspaceSlug}/people"
-      params={{ workspaceSlug }}
-      search={{ tab: "contacts" }}
+      to="/@{$workspaceSlug}/people/contacts/$contactId"
+      params={{ workspaceSlug, contactId }}
     >
-      People
+      {person ? personName(person) : "Contact"}
     </BackLink>
   );
 
@@ -257,18 +233,6 @@ const EditContactPage = () => {
           personId={contactId}
           organizationId={organizationId}
         />
-
-        <ContactReferrals
-          referred={people.filter((p) => p.referredById === contactId)}
-          workspaceSlug={workspaceSlug}
-        />
-
-        {app.modules.campaigns.enabled && (
-          <ContactEmailActivity
-            personId={contactId}
-            workspaceSlug={workspaceSlug}
-          />
-        )}
       </div>
 
       <MobileActionBar>

@@ -104,7 +104,7 @@ const RecipientsTable = ({
         cell: ({ row }) =>
           row.original.personId ? (
             <Link
-              to="/@{$workspaceSlug}/people/contacts/$contactId/edit"
+              to="/@{$workspaceSlug}/people/contacts/$contactId"
               params={{ workspaceSlug, contactId: row.original.personId }}
               className="font-medium hover:underline"
             >

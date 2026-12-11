@@ -507,6 +507,20 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
         .map(invoiceView),
     ),
   }),
+  CompanyInvoices: ({ companyId }) => ({
+    invoices: nodes(
+      getDb()
+        .invoices.filter((row) => row.companyId === companyId)
+        .map(invoiceView),
+    ),
+  }),
+  ContactInvoices: ({ contactId }) => ({
+    invoices: nodes(
+      getDb()
+        .invoices.filter((row) => row.contactId === contactId)
+        .map(invoiceView),
+    ),
+  }),
   AllQuotes: () => ({ quotes: nodes(getDb().quotes.map(quoteView)) }),
   AllProducts: () => ({ products: nodes(getDb().products) }),
   InventoryAdjustments: ({ productId }) => ({

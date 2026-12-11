@@ -1302,6 +1302,21 @@ export type PaidInvoiceTotalsQueryVariables = Exact<{
 
 export type PaidInvoiceTotalsQuery = { invoices: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, companyId: string | null, contactId: string | null, total: string | null, currency: string | null } | null> } | null };
 
+export type CompanyInvoicesQueryVariables = Exact<{
+  companyId: string;
+}>;
+
+
+export type CompanyInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
+
+export type ContactInvoicesQueryVariables = Exact<{
+  organizationId: string;
+  contactId: string;
+}>;
+
+
+export type ContactInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
+
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
   first?: number | null | undefined;
@@ -3822,6 +3837,203 @@ useSuspenseInfinitePaidInvoiceTotalsQuery.getKey = (variables: PaidInvoiceTotals
 
 
 usePaidInvoiceTotalsQuery.fetcher = (variables: PaidInvoiceTotalsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PaidInvoiceTotalsQuery, PaidInvoiceTotalsQueryVariables>(PaidInvoiceTotalsDocument, variables, options);
+
+export const CompanyInvoicesDocument = new TypedDocumentString(`
+    query CompanyInvoices($companyId: UUID!) {
+  invoices(condition: { companyId: $companyId }) {
+    nodes {
+      rowId
+      invoiceNumber
+      status
+      issueDate
+      dueDate
+      total
+      currency
+    }
+  }
+}
+    `);
+
+export const useCompanyInvoicesQuery = <
+      TData = CompanyInvoicesQuery,
+      TError = unknown
+    >(
+      variables: CompanyInvoicesQueryVariables,
+      options?: Omit<UseQueryOptions<CompanyInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<CompanyInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<CompanyInvoicesQuery, TError, TData>(
+      {
+    queryKey: ['CompanyInvoices', variables],
+    queryFn: graphqlFetch<CompanyInvoicesQuery, CompanyInvoicesQueryVariables>(CompanyInvoicesDocument, variables),
+    ...options
+  }
+    )};
+
+useCompanyInvoicesQuery.getKey = (variables: CompanyInvoicesQueryVariables) => ['CompanyInvoices', variables];
+
+export const useSuspenseCompanyInvoicesQuery = <
+      TData = CompanyInvoicesQuery,
+      TError = unknown
+    >(
+      variables: CompanyInvoicesQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<CompanyInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<CompanyInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<CompanyInvoicesQuery, TError, TData>(
+      {
+    queryKey: ['CompanyInvoices', variables],
+    queryFn: graphqlFetch<CompanyInvoicesQuery, CompanyInvoicesQueryVariables>(CompanyInvoicesDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseCompanyInvoicesQuery.getKey = (variables: CompanyInvoicesQueryVariables) => ['CompanyInvoices', variables];
+
+export const useInfiniteCompanyInvoicesQuery = <
+      TData = InfiniteData<CompanyInvoicesQuery>,
+      TError = unknown
+    >(
+      variables: CompanyInvoicesQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<CompanyInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<CompanyInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<CompanyInvoicesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['CompanyInvoices.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<CompanyInvoicesQuery, CompanyInvoicesQueryVariables>(CompanyInvoicesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteCompanyInvoicesQuery.getKey = (variables: CompanyInvoicesQueryVariables) => ['CompanyInvoices.infinite', variables];
+
+export const useSuspenseInfiniteCompanyInvoicesQuery = <
+      TData = InfiniteData<CompanyInvoicesQuery>,
+      TError = unknown
+    >(
+      variables: CompanyInvoicesQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<CompanyInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<CompanyInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<CompanyInvoicesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['CompanyInvoices.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<CompanyInvoicesQuery, CompanyInvoicesQueryVariables>(CompanyInvoicesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteCompanyInvoicesQuery.getKey = (variables: CompanyInvoicesQueryVariables) => ['CompanyInvoices.infinite', variables];
+
+
+useCompanyInvoicesQuery.fetcher = (variables: CompanyInvoicesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<CompanyInvoicesQuery, CompanyInvoicesQueryVariables>(CompanyInvoicesDocument, variables, options);
+
+export const ContactInvoicesDocument = new TypedDocumentString(`
+    query ContactInvoices($organizationId: String!, $contactId: UUID!) {
+  invoices(
+    condition: { organizationId: $organizationId }
+    filter: { contact: { rowId: { equalTo: $contactId } } }
+  ) {
+    nodes {
+      rowId
+      invoiceNumber
+      status
+      issueDate
+      dueDate
+      total
+      currency
+    }
+  }
+}
+    `);
+
+export const useContactInvoicesQuery = <
+      TData = ContactInvoicesQuery,
+      TError = unknown
+    >(
+      variables: ContactInvoicesQueryVariables,
+      options?: Omit<UseQueryOptions<ContactInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<ContactInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<ContactInvoicesQuery, TError, TData>(
+      {
+    queryKey: ['ContactInvoices', variables],
+    queryFn: graphqlFetch<ContactInvoicesQuery, ContactInvoicesQueryVariables>(ContactInvoicesDocument, variables),
+    ...options
+  }
+    )};
+
+useContactInvoicesQuery.getKey = (variables: ContactInvoicesQueryVariables) => ['ContactInvoices', variables];
+
+export const useSuspenseContactInvoicesQuery = <
+      TData = ContactInvoicesQuery,
+      TError = unknown
+    >(
+      variables: ContactInvoicesQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<ContactInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<ContactInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<ContactInvoicesQuery, TError, TData>(
+      {
+    queryKey: ['ContactInvoices', variables],
+    queryFn: graphqlFetch<ContactInvoicesQuery, ContactInvoicesQueryVariables>(ContactInvoicesDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseContactInvoicesQuery.getKey = (variables: ContactInvoicesQueryVariables) => ['ContactInvoices', variables];
+
+export const useInfiniteContactInvoicesQuery = <
+      TData = InfiniteData<ContactInvoicesQuery>,
+      TError = unknown
+    >(
+      variables: ContactInvoicesQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<ContactInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<ContactInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<ContactInvoicesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['ContactInvoices.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<ContactInvoicesQuery, ContactInvoicesQueryVariables>(ContactInvoicesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteContactInvoicesQuery.getKey = (variables: ContactInvoicesQueryVariables) => ['ContactInvoices.infinite', variables];
+
+export const useSuspenseInfiniteContactInvoicesQuery = <
+      TData = InfiniteData<ContactInvoicesQuery>,
+      TError = unknown
+    >(
+      variables: ContactInvoicesQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<ContactInvoicesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<ContactInvoicesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<ContactInvoicesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['ContactInvoices.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<ContactInvoicesQuery, ContactInvoicesQueryVariables>(ContactInvoicesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteContactInvoicesQuery.getKey = (variables: ContactInvoicesQueryVariables) => ['ContactInvoices.infinite', variables];
+
+
+useContactInvoicesQuery.fetcher = (variables: ContactInvoicesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<ContactInvoicesQuery, ContactInvoicesQueryVariables>(ContactInvoicesDocument, variables, options);
 
 export const AllPeopleDocument = new TypedDocumentString(`
     query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {

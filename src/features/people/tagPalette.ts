@@ -47,38 +47,28 @@ const TONE_CSS_VARS: Record<TagTone, string> = {
   neutral: "--muted-foreground",
 };
 
-/** Swatch class for legends and dots */
-const TONE_DOT_CLASSES: Record<TagTone, string> = {
-  info: "bg-info",
-  viewed: "bg-viewed",
-  warning: "bg-warning",
-  success: "bg-success",
-  brand: "bg-primary",
-  secondary: "bg-secondary",
-  neutral: "bg-muted-foreground",
-};
-
-/** Legend entries for the network graph, in display order */
-const TAG_LEGEND: { label: string; tone: TagTone }[] = [
-  { label: "Employee", tone: "info" },
-  { label: "Client", tone: "viewed" },
-  { label: "Prospect", tone: "warning" },
-  { label: "Active", tone: "success" },
-  { label: "Contractor", tone: "brand" },
-  { label: "Leadership", tone: "secondary" },
-  { label: "Other", tone: "neutral" },
+/** Tones a tag without a set color picks from by its name, so every tag gets a stable color */
+const HASHED_TONES: TagTone[] = [
+  "info",
+  "viewed",
+  "warning",
+  "success",
+  "brand",
+  "secondary",
 ];
 
-const getTagTone = (tag: string): TagTone => TAG_TONES[tag] ?? "neutral";
+const hashTone = (tag: string): TagTone => {
+  let h = 0;
+  for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) | 0;
+  return HASHED_TONES[Math.abs(h) % HASHED_TONES.length] ?? "neutral";
+};
 
-/** Tone of the first tag with a known color, used to color a person's graph node */
+const getTagTone = (tag: string): TagTone => TAG_TONES[tag] ?? hashTone(tag);
+
+/** Tone of a person's first tag, used to color their graph node */
 const getPeopleTone = (tags: string[] | null): TagTone => {
-  for (const tag of tags ?? []) {
-    const tone = TAG_TONES[tag];
-    if (tone) return tone;
-  }
-
-  return "neutral";
+  const [first] = tags ?? [];
+  return first ? getTagTone(first) : "neutral";
 };
 
 const getTagChipClass = (tag: string) => TONE_CHIP_CLASSES[getTagTone(tag)];
@@ -99,9 +89,7 @@ const getOptionChipClass = (index: number) =>
 
 export type { TagTone };
 export {
-  TAG_LEGEND,
   TONE_CSS_VARS,
-  TONE_DOT_CLASSES,
   getOptionChipClass,
   getPeopleTone,
   getTagChipClass,
