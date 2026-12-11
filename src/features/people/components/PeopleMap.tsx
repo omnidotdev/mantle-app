@@ -52,8 +52,9 @@ const GROUP_LABEL_RADIUS = 30;
 const INITIALS_RADIUS = 13;
 const NAME_RADIUS = 30;
 
-/** Largest a contact's dot grows when zoomed in, in pixels */
-const MAX_DOT_RADIUS = 64;
+/** Largest a typical contact's dot grows, in pixels: zoomed out, and zoomed into one group */
+const MAX_DOT_RADIUS = 40;
+const MAX_FOCUSED_DOT_RADIUS = 64;
 
 /** Space kept clear around the circles */
 const FRAME_PAD = 16;
@@ -273,19 +274,20 @@ const PeopleMap = ({
     const bottom = Math.max(...circles.map((c) => c.y + c.r));
     const width = size.width - FRAME_PAD * 2;
     const height = size.height - FRAME_PAD * 2;
-    // A small group stops zooming once its dots are large enough to read
-    const biggestDot = Math.max(
-      ...layout.leaves
-        .filter((leaf) => !focus || leaf.groupId === focusId)
-        .map((leaf) => leaf.r),
-    );
+    // Small workspaces and groups stop zooming once their dots are large enough to read
+    // (the typical dot, so one big earner sized by revenue does not shrink the rest)
+    const radii = layout.leaves
+      .filter((leaf) => !focus || leaf.groupId === focusId)
+      .map((leaf) => leaf.r)
+      .sort((a, b) => a - b);
+    const typicalDot = radii[Math.floor(radii.length / 2)] ?? 0;
     const k =
       width > 0 && height > 0 && right > left
         ? Math.min(
             width / (right - left),
             height / (bottom - top),
-            focus && biggestDot > 0
-              ? MAX_DOT_RADIUS / biggestDot
+            typicalDot > 0
+              ? (focus ? MAX_FOCUSED_DOT_RADIUS : MAX_DOT_RADIUS) / typicalDot
               : Number.POSITIVE_INFINITY,
           )
         : 1;
