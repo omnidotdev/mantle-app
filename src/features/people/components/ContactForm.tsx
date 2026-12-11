@@ -7,10 +7,12 @@ import {
   SwitchThumb,
 } from "@omnidotdev/thornberry/switch";
 import { Textarea } from "@omnidotdev/thornberry/textarea";
+import { useMemo } from "react";
 
 import SectionCard from "@/components/core/SectionCard";
 import { PhoneInput } from "@/components/ui/phone-input";
 import CustomFieldInputs from "@/features/customFields/components/CustomFieldInputs";
+import { useAllPeople } from "@/lib/graphql/listQueries";
 import ContactPicker from "./ContactPicker";
 import EmailList from "./EmailList";
 import TagList from "./TagList";
@@ -31,7 +33,11 @@ interface ContactFormProps {
 
 const NO_HIDDEN: ReadonlySet<string> = new Set();
 
-/** Contact fields grouped into section cards. Save and cancel live in the page header */
+/**
+ * Contact fields in a few section cards: who they are and how to reach them,
+ * then how you organize them, then custom fields and notes. Save and cancel
+ * live in the page header
+ */
 const ContactForm = ({
   organizationId,
   person,
@@ -39,6 +45,23 @@ const ContactForm = ({
   fields = [],
   hidden = NO_HIDDEN,
 }: ContactFormProps) => {
+  // The workspace's tags, most used first, offered under the tag field
+  const { data: peopleData } = useAllPeople(
+    { organizationId: organizationId ?? "" },
+    { enabled: !!organizationId && !hidden.has("tags") },
+  );
+  const tagSuggestions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const node of peopleData?.people?.nodes ?? []) {
+      for (const tag of (node?.tags as string[] | null) ?? []) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([tag]) => tag);
+  }, [peopleData]);
+
   const handleChange = (
     field: keyof Person,
     value: string | string[] | boolean | null,
@@ -71,6 +94,14 @@ const ContactForm = ({
             />
           </div>
 
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Email addresses</Label>
+            <EmailList
+              emails={person.emails ?? []}
+              onChange={(emails) => handleChange("emails", emails)}
+            />
+          </div>
+
           {!hidden.has("phone") && (
             <div className="space-y-1.5">
               <Label htmlFor="contact-phone">Phone</Label>
@@ -99,13 +130,6 @@ const ContactForm = ({
             </SwitchRoot>
           </div>
         </div>
-      </SectionCard>
-
-      <SectionCard title="Email addresses">
-        <EmailList
-          emails={person.emails ?? []}
-          onChange={(emails) => handleChange("emails", emails)}
-        />
 
         <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-border px-3 py-2">
           <div className="space-y-0.5">
@@ -131,35 +155,40 @@ const ContactForm = ({
         </div>
       </SectionCard>
 
-      {!hidden.has("tags") && (
-        <SectionCard title="Tags">
-          <TagList
-            tags={person.tags ?? []}
-            onChange={(tags) =>
-              handleChange("tags", tags.length > 0 ? tags : null)
-            }
-          />
-        </SectionCard>
-      )}
+      {(!hidden.has("tags") ||
+        (!hidden.has("referredBy") && organizationId)) && (
+        <SectionCard title="Organize" bodyClassName="space-y-5">
+          {!hidden.has("tags") && (
+            <div className="space-y-1.5">
+              <Label>Tags</Label>
+              <TagList
+                tags={person.tags ?? []}
+                suggestions={tagSuggestions}
+                onChange={(tags) =>
+                  handleChange("tags", tags.length > 0 ? tags : null)
+                }
+              />
+            </div>
+          )}
 
-      {!hidden.has("referredBy") && organizationId && (
-        <SectionCard title="Referred by">
-          <Label htmlFor="contact-referred-by" className="sr-only">
-            Referred by
-          </Label>
-          <ContactPicker
-            id="contact-referred-by"
-            organizationId={organizationId}
-            excludeId={person.id}
-            value={person.referredById ?? ""}
-            onValueChange={(id) => handleChange("referredById", id || null)}
-            noneLabel="No one"
-            placeholder="Who sent them your way?"
-          />
-          <p className="mt-2 text-xs text-muted-foreground">
-            Referrals show up on the People network, so you can see where your
-            clients come from.
-          </p>
+          {!hidden.has("referredBy") && organizationId && (
+            <div className="space-y-1.5">
+              <Label htmlFor="contact-referred-by">Referred by</Label>
+              <ContactPicker
+                id="contact-referred-by"
+                organizationId={organizationId}
+                excludeId={person.id}
+                value={person.referredById ?? ""}
+                onValueChange={(id) => handleChange("referredById", id || null)}
+                noneLabel="No one"
+                placeholder="Who sent them your way?"
+              />
+              <p className="text-xs text-muted-foreground">
+                Referrals show up on the People network, so you can see where
+                your clients come from.
+              </p>
+            </div>
+          )}
         </SectionCard>
       )}
 

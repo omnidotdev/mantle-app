@@ -13,11 +13,12 @@ import PageHeader from "@/components/core/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import useCustomFields from "@/features/customFields/useCustomFields";
-import { savableValues, toValues } from "@/features/customFields/values";
+import { savableValues } from "@/features/customFields/values";
 import ClientInvoiceNumbering from "@/features/invoices/components/ClientInvoiceNumbering";
 import CompanyForm from "@/features/people/components/CompanyForm";
 import CompanyMembers from "@/features/people/components/CompanyMembers";
 import { MobileDeleteMenu } from "@/features/people/components/RowActions";
+import { companiesFrom } from "@/features/people/records";
 import useHiddenFields from "@/features/people/useHiddenFields";
 import {
   useAllCompaniesQuery,
@@ -48,31 +49,7 @@ const EditCompanyPage = () => {
   );
 
   const companies = useMemo(
-    () =>
-      (companiesData?.companies?.nodes ?? []).flatMap((node) => {
-        if (!node) return [];
-        return [
-          {
-            id: node.rowId,
-            organizationId: node.organizationId,
-            name: node.name,
-            website: node.website ?? null,
-            industry: node.industry ?? null,
-            phone: node.phone ?? null,
-            email: node.email ?? null,
-            addressLine1: node.addressLine1 ?? null,
-            addressLine2: node.addressLine2 ?? null,
-            city: node.city ?? null,
-            state: node.state ?? null,
-            postalCode: node.postalCode ?? null,
-            country: node.country ?? null,
-            notes: node.notes ?? null,
-            customFields: toValues(node.customFields),
-            createdAt: node.createdAt ?? "",
-            updatedAt: node.updatedAt ?? "",
-          },
-        ];
-      }),
+    () => companiesFrom(companiesData),
     [companiesData],
   );
 
@@ -126,6 +103,10 @@ const EditCompanyPage = () => {
       });
       invalidateCompanies();
       toast.success("Company saved");
+      navigate({
+        to: "/@{$workspaceSlug}/people/companies/$companyId",
+        params: { workspaceSlug, companyId },
+      });
     } catch {
       toast.error("Failed to save company");
     } finally {
@@ -133,11 +114,11 @@ const EditCompanyPage = () => {
     }
   };
 
-  const handleCancel = () => {
-    if (company) {
-      setCurrentCompany(company);
-    }
-  };
+  const handleCancel = () =>
+    navigate({
+      to: "/@{$workspaceSlug}/people/companies/$companyId",
+      params: { workspaceSlug, companyId },
+    });
 
   const deleteCompanyMutation = useDeleteCompanyMutation();
 
@@ -184,11 +165,10 @@ const EditCompanyPage = () => {
 
   const backLink = (
     <BackLink
-      to="/@{$workspaceSlug}/people"
-      params={{ workspaceSlug }}
-      search={{ tab: "companies" }}
+      to="/@{$workspaceSlug}/people/companies/$companyId"
+      params={{ workspaceSlug, companyId }}
     >
-      People
+      {company?.name ?? "Company"}
     </BackLink>
   );
 

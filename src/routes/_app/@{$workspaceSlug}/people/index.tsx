@@ -1,12 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator } from "@tanstack/zod-adapter";
-import { Building2, Plus, Share2, Users } from "lucide-react";
+import { Building2, MailCheck, Plus, Share2, Users } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import EmptyState from "@/components/core/EmptyState";
-import EmptyValue from "@/components/core/EmptyValue";
 import ListToolbar from "@/components/core/ListToolbar";
 import LoadingState from "@/components/core/LoadingState";
 import PageContainer from "@/components/core/PageContainer";
@@ -28,12 +27,12 @@ import useCustomFields from "@/features/customFields/useCustomFields";
 import {
   parseFieldFilters,
   serializeFieldFilters,
-  toValues,
 } from "@/features/customFields/values";
 import {
   parseColumnMatch,
   serializeColumnMatch,
 } from "@/features/people/columnMatch";
+import Avatar from "@/features/people/components/Avatar";
 import ImportExportDialog from "@/features/people/components/ImportExportDialog";
 import NetworkSection from "@/features/people/components/NetworkSection";
 import {
@@ -47,6 +46,12 @@ import {
   companiesByPersonFrom,
   filterContacts,
 } from "@/features/people/filterContacts";
+import {
+  companiesFrom,
+  companyLocation,
+  peopleFrom,
+  websiteHost,
+} from "@/features/people/records";
 import { peopleListSearchSchema } from "@/features/people/searchParams";
 import { personName } from "@/features/people/types";
 import useHiddenFields from "@/features/people/useHiddenFields";
@@ -85,13 +90,14 @@ const CONTACTS_DEFAULT_SORTING: SortingState = [
  * column not listed (custom fields) gets the default
  */
 const COLUMN_WIDTHS_REM: Record<string, number> = {
-  name: 16,
-  lastName: 13,
-  company: 13,
-  industry: 12,
+  name: 17,
+  people: 6,
+  lastName: 15,
+  company: 14,
+  industry: 11,
+  address: 10,
   email: 16,
   phone: 10,
-  internal: 7,
   emailConsent: 9,
   tags: 14,
   actions: 6,
@@ -169,70 +175,28 @@ const PeoplePage = () => {
   );
 
   const companies = useMemo(
-    () =>
-      (companiesData?.companies?.nodes ?? []).flatMap((node) => {
-        if (!node) return [];
-        return [
-          {
-            id: node.rowId,
-            organizationId: node.organizationId,
-            name: node.name,
-            website: node.website ?? null,
-            industry: node.industry ?? null,
-            phone: node.phone ?? null,
-            email: node.email ?? null,
-            addressLine1: node.addressLine1 ?? null,
-            addressLine2: node.addressLine2 ?? null,
-            city: node.city ?? null,
-            state: node.state ?? null,
-            postalCode: node.postalCode ?? null,
-            country: node.country ?? null,
-            notes: node.notes ?? null,
-            customFields: toValues(node.customFields),
-            createdAt: node.createdAt ?? "",
-            updatedAt: node.updatedAt ?? "",
-          },
-        ];
-      }),
+    () => companiesFrom(companiesData),
     [companiesData],
   );
 
   // Which companies each contact belongs to, for the contacts list's company column
   const { data: membersData } = useWorkspaceCompanyMembers(
     { organizationId: organizationId ?? "" },
-    { enabled: !!organizationId && activeTab === "contacts" },
+    { enabled: !!organizationId && activeTab !== "network" },
   );
   const companiesByPerson = useMemo(
     () => companiesByPersonFrom(membersData?.companyMembers?.nodes ?? []),
     [membersData],
   );
+  const memberCount = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const ids of companiesByPerson.values()) {
+      for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return counts;
+  }, [companiesByPerson]);
 
-  const people = useMemo(
-    () =>
-      (peopleData?.people?.nodes ?? []).flatMap((node) => {
-        if (!node) return [];
-        return [
-          {
-            id: node.rowId,
-            organizationId: node.organizationId,
-            firstName: node.firstName,
-            lastName: node.lastName,
-            emails: (node.emails as string[]) ?? [],
-            phone: node.phone ?? null,
-            avatarUrl: node.avatarUrl ?? null,
-            tags: (node.tags as string[]) ?? null,
-            internal: node.internal ?? false,
-            emailConsent: node.emailConsent ?? false,
-            notes: node.notes ?? null,
-            referredById: node.referredById ?? null,
-            customFields: toValues(node.customFields),
-            createdAt: node.createdAt ?? "",
-            updatedAt: node.updatedAt ?? "",
-          },
-        ];
-      }),
-    [peopleData],
-  );
+  const people = useMemo(() => peopleFrom(peopleData), [peopleData]);
 
   // Export takes exactly what the open list shows, filters included
   const exportPeople = useMemo(
@@ -393,6 +357,7 @@ const PeoplePage = () => {
           onColumnMatchChange={setColumnMatch}
           hidden={hidden.company}
           companies={companies}
+          memberCount={memberCount}
           fields={companyFields}
           fieldFilters={fieldFilters}
           onFieldFiltersChange={setFieldFilters}
@@ -522,6 +487,7 @@ const CompaniesTable = ({
   onColumnMatchChange,
   hidden,
   companies,
+  memberCount,
   fields,
   fieldFilters,
   onFieldFiltersChange,
@@ -536,6 +502,7 @@ const CompaniesTable = ({
   onColumnMatchChange: (match: ColumnMatch) => void;
   hidden: ReadonlySet<string>;
   companies: Company[];
+  memberCount: ReadonlyMap<string, number>;
   fields: CustomField[];
   fieldFilters: Record<string, string>;
   onFieldFiltersChange: (filters: Record<string, string>) => void;
@@ -574,6 +541,14 @@ const CompaniesTable = ({
   const openCompany = useCallback(
     (company: Company) =>
       navigate({
+        to: "/@{$workspaceSlug}/people/companies/$companyId",
+        params: { workspaceSlug, companyId: company.id },
+      }),
+    [navigate, workspaceSlug],
+  );
+  const editCompany = useCallback(
+    (company: Company) =>
+      navigate({
         to: "/@{$workspaceSlug}/people/companies/$companyId/edit",
         params: { workspaceSlug, companyId: company.id },
       }),
@@ -587,9 +562,37 @@ const CompaniesTable = ({
         accessorKey: "name",
         header: "Name",
         meta: { filter: textFilter("name", "Name") },
-        cell: ({ getValue }) => (
-          <span className="font-medium">{getValue<string>()}</span>
-        ),
+        cell: ({ row }) => {
+          const host = hidden.has("website")
+            ? ""
+            : websiteHost(row.original.website);
+          return (
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={row.original.name} shape="company" />
+              <div className="min-w-0">
+                <p className="truncate font-medium">{row.original.name}</p>
+                {host && (
+                  <p className="truncate text-xs text-muted-foreground">
+                    {host}
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        id: "people",
+        accessorFn: (row) => memberCount.get(row.id) ?? 0,
+        header: "People",
+        cell: ({ getValue }) => {
+          const count = getValue<number>();
+          return count > 0 ? (
+            <span className="tabular">{count}</span>
+          ) : (
+            <span className="text-muted-foreground">None</span>
+          );
+        },
       },
       {
         id: "industry",
@@ -598,8 +601,17 @@ const CompaniesTable = ({
         meta: { filter: textFilter("industry", "Industry") },
         cell: ({ getValue }) => (
           <span className="text-muted-foreground">
-            {getValue<string | null>() ?? <EmptyValue />}
+            {getValue<string | null>()}
           </span>
+        ),
+      },
+      {
+        id: "address",
+        accessorFn: (row) => companyLocation(row),
+        header: "Location",
+        meta: { filter: textFilter("location", "Location") },
+        cell: ({ getValue }) => (
+          <span className="text-muted-foreground">{getValue<string>()}</span>
         ),
       },
       {
@@ -607,16 +619,17 @@ const CompaniesTable = ({
         accessorKey: "email",
         header: "Email",
         meta: { filter: textFilter("email", "Email") },
-        cell: ({ getValue }) => getValue<string | null>() ?? <EmptyValue />,
+        cell: ({ getValue }) => getValue<string | null>(),
       },
       {
         id: "phone",
         accessorKey: "phone",
         header: "Phone",
         meta: { filter: textFilter("phone", "Phone") },
-        cell: ({ getValue }) => (
-          <PhoneDisplay value={getValue<string | null>()} />
-        ),
+        cell: ({ getValue }) => {
+          const phone = getValue<string | null>();
+          return phone ? <PhoneDisplay value={phone} /> : null;
+        },
       },
       ...customFieldColumns<Company>(fields, (row) => row.customFields, {
         value: fieldFilters,
@@ -631,7 +644,7 @@ const CompaniesTable = ({
           <StopRowClick>
             <RowMenu
               label={`Actions for ${row.original.name}`}
-              onEdit={() => openCompany(row.original)}
+              onEdit={() => editCompany(row.original)}
               onDelete={() => onDelete(row.original)}
             />
           </StopRowClick>
@@ -640,11 +653,13 @@ const CompaniesTable = ({
     ],
     [
       onDelete,
-      openCompany,
+      editCompany,
       fields,
       fieldFilters,
       onFieldFiltersChange,
       textFilter,
+      hidden,
+      memberCount,
     ],
   );
 
@@ -723,15 +738,26 @@ const CompaniesTable = ({
         pageSize={PAGE_SIZE}
         onRowClick={openCompany}
         rowLabel={(company) => `Open company ${company.name}`}
-        renderMobileRow={(company) => (
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{company.name}</p>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              {[company.industry, company.email].filter(Boolean).join(" · ") ||
-                "No details yet"}
-            </p>
-          </div>
-        )}
+        renderMobileRow={(company) => {
+          const count = memberCount.get(company.id) ?? 0;
+          return (
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={company.name} shape="company" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{company.name}</p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {[
+                    company.industry,
+                    count > 0 &&
+                      `${count} ${count === 1 ? "person" : "people"}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "No details yet"}
+                </p>
+              </div>
+            </div>
+          );
+        }}
         emptyState={
           <EmptyState
             title="No companies match your filters"
@@ -891,6 +917,14 @@ const ContactsTable = ({
   const openContact = useCallback(
     (person: Person) =>
       navigate({
+        to: "/@{$workspaceSlug}/people/contacts/$contactId",
+        params: { workspaceSlug, contactId: person.id },
+      }),
+    [navigate, workspaceSlug],
+  );
+  const editContact = useCallback(
+    (person: Person) =>
+      navigate({
         to: "/@{$workspaceSlug}/people/contacts/$contactId/edit",
         params: { workspaceSlug, contactId: person.id },
       }),
@@ -907,7 +941,23 @@ const ContactsTable = ({
         header: "Name",
         meta: { filter: textFilter("name", "Name") },
         cell: ({ row }) => (
-          <span className="font-medium">{fullName(row.original)}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar
+              name={fullName(row.original)}
+              src={row.original.avatarUrl}
+            />
+            <span className="truncate font-medium">
+              {fullName(row.original)}
+            </span>
+            {row.original.internal && (
+              <StatusBadge
+                status="internal"
+                label="Internal"
+                tone="brand"
+                className="shrink-0"
+              />
+            )}
+          </div>
         ),
       },
       {
@@ -931,13 +981,16 @@ const ContactsTable = ({
             },
           );
           const [first, ...rest] = names;
-          if (!first) return <EmptyValue />;
+          if (!first) return null;
           return (
-            <span title={names.join(", ")}>
-              {first}
+            <span
+              className="flex min-w-0 items-center gap-2"
+              title={names.join(", ")}
+            >
+              <Avatar name={first} shape="company" size="xs" />
+              <span className="truncate">{first}</span>
               {rest.length > 0 && (
-                <span className="tabular text-muted-foreground">
-                  {" "}
+                <span className="tabular shrink-0 text-muted-foreground">
                   +{rest.length}
                 </span>
               )}
@@ -952,10 +1005,14 @@ const ContactsTable = ({
         meta: { filter: textFilter("email", "Email") },
         cell: ({ row }) => {
           const [first, ...rest] = row.original.emails;
-          if (!first) return <EmptyValue />;
-          if (rest.length === 0) return first;
+          if (!first) return null;
+          if (rest.length === 0)
+            return <span className="text-muted-foreground">{first}</span>;
           return (
-            <span title={row.original.emails.join(", ")}>
+            <span
+              className="text-muted-foreground"
+              title={row.original.emails.join(", ")}
+            >
               {first}{" "}
               <span className="tabular text-muted-foreground">
                 +{rest.length}
@@ -969,9 +1026,10 @@ const ContactsTable = ({
         accessorKey: "phone",
         header: "Phone",
         meta: { filter: textFilter("phone", "Phone") },
-        cell: ({ getValue }) => (
-          <PhoneDisplay value={getValue<string | null>()} />
-        ),
+        cell: ({ getValue }) => {
+          const phone = getValue<string | null>();
+          return phone ? <PhoneDisplay value={phone} /> : null;
+        },
       },
       {
         id: "emailConsent",
@@ -987,18 +1045,11 @@ const ContactsTable = ({
         },
         cell: ({ getValue }) =>
           getValue<boolean>() ? (
-            <span>Consented</span>
-          ) : (
-            <EmptyValue>No</EmptyValue>
-          ),
-      },
-      {
-        id: "internal",
-        accessorKey: "internal",
-        header: "Type",
-        cell: ({ getValue }) => (
-          <ContactTypeBadge internal={getValue<boolean>()} />
-        ),
+            <span className="inline-flex items-center gap-1.5 text-success">
+              <MailCheck className="size-3.5" aria-hidden />
+              Consented
+            </span>
+          ) : null,
       },
       {
         id: "tags",
@@ -1015,7 +1066,7 @@ const ContactsTable = ({
         },
         cell: ({ row }) => {
           const tags = row.original.tags ?? [];
-          if (tags.length === 0) return <EmptyValue>No tags</EmptyValue>;
+          if (tags.length === 0) return null;
           // A few chips keep rows one line tall; the rest show on hover
           return (
             <div className="flex items-center gap-1" title={tags.join(", ")}>
@@ -1047,7 +1098,7 @@ const ContactsTable = ({
               <EmailAction emails={person.emails} name={fullName(person)} />
               <RowMenu
                 label={`Actions for ${fullName(person)}`}
-                onEdit={() => openContact(person)}
+                onEdit={() => editContact(person)}
                 onDelete={() => onDelete(person)}
               />
             </StopRowClick>
@@ -1057,7 +1108,7 @@ const ContactsTable = ({
     ],
     [
       onDelete,
-      openContact,
+      editContact,
       fields,
       fieldFilters,
       onFieldFiltersChange,
@@ -1124,21 +1175,24 @@ const ContactsTable = ({
       />
       <ListToolbar>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
-          <SegmentedControl<ContactTypeFilter>
-            label="Filter by type"
-            size="sm"
-            value={typeFilter}
-            onValueChange={onTypeFilterChange}
-            options={[
-              { value: "all", label: "All", count: people.length },
-              { value: "internal", label: "Internal", count: internalCount },
-              {
-                value: "external",
-                label: "External",
-                count: people.length - internalCount,
-              },
-            ]}
-          />
+          {/* Internal and external only mean something once a teammate is a contact */}
+          {(internalCount > 0 || typeFilter !== "all") && (
+            <SegmentedControl<ContactTypeFilter>
+              label="Filter by type"
+              size="sm"
+              value={typeFilter}
+              onValueChange={onTypeFilterChange}
+              options={[
+                { value: "all", label: "All", count: people.length },
+                { value: "internal", label: "Internal", count: internalCount },
+                {
+                  value: "external",
+                  label: "External",
+                  count: people.length - internalCount,
+                },
+              ]}
+            />
+          )}
           <CustomFieldFilters
             fields={fields}
             filters={fieldFilters}
@@ -1163,14 +1217,15 @@ const ContactsTable = ({
         onRowClick={openContact}
         rowLabel={(person) => `Open contact ${fullName(person)}`}
         renderMobileRow={(person) => (
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          <div className="flex items-center justify-between gap-3">
+            <Avatar name={fullName(person)} src={person.avatarUrl} />
+            <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{fullName(person)}</p>
               <p className="mt-0.5 truncate text-xs text-muted-foreground">
                 {person.emails[0] ?? "No email yet"}
               </p>
             </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-1">
+            <div className="flex shrink-0 flex-wrap justify-end gap-1 max-[380px]:hidden">
               {person.tags?.length ? (
                 <>
                   {person.tags.slice(0, 2).map((tag) => (
@@ -1182,9 +1237,9 @@ const ContactsTable = ({
                     </span>
                   )}
                 </>
-              ) : (
-                <ContactTypeBadge internal={person.internal} />
-              )}
+              ) : person.internal ? (
+                <StatusBadge status="internal" label="Internal" tone="brand" />
+              ) : null}
             </div>
           </div>
         )}
@@ -1213,14 +1268,6 @@ const ContactsTable = ({
     </SectionCard>
   );
 };
-
-const ContactTypeBadge = ({ internal }: { internal: boolean }) => (
-  <StatusBadge
-    status={internal ? "internal" : "external"}
-    label={internal ? "Internal" : "External"}
-    tone={internal ? "brand" : "neutral"}
-  />
-);
 
 export const Route = createFileRoute("/_app/@{$workspaceSlug}/people/")({
   staticData: { title: "People" },

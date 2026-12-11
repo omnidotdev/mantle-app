@@ -1302,6 +1302,21 @@ export type PaidInvoiceTotalsQueryVariables = Exact<{
 
 export type PaidInvoiceTotalsQuery = { invoices: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, companyId: string | null, contactId: string | null, total: string | null, currency: string | null } | null> } | null };
 
+export type CompanyInvoicesQueryVariables = Exact<{
+  companyId: string;
+}>;
+
+
+export type CompanyInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
+
+export type ContactInvoicesQueryVariables = Exact<{
+  organizationId: string;
+  contactId: string;
+}>;
+
+
+export type ContactInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
+
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
   first?: number | null | undefined;
@@ -2149,6 +2164,39 @@ export const PaidInvoiceTotalsDocument = gql`
   }
 }
     `;
+export const CompanyInvoicesDocument = gql`
+    query CompanyInvoices($companyId: UUID!) {
+  invoices(condition: { companyId: $companyId }) {
+    nodes {
+      rowId
+      invoiceNumber
+      status
+      issueDate
+      dueDate
+      total
+      currency
+    }
+  }
+}
+    `;
+export const ContactInvoicesDocument = gql`
+    query ContactInvoices($organizationId: String!, $contactId: UUID!) {
+  invoices(
+    condition: { organizationId: $organizationId }
+    filter: { contact: { rowId: { equalTo: $contactId } } }
+  ) {
+    nodes {
+      rowId
+      invoiceNumber
+      status
+      issueDate
+      dueDate
+      total
+      currency
+    }
+  }
+}
+    `;
 export const AllPeopleDocument = gql`
     query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
   people(
@@ -2665,6 +2713,12 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     PaidInvoiceTotals(variables: PaidInvoiceTotalsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PaidInvoiceTotalsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PaidInvoiceTotalsQuery>({ document: PaidInvoiceTotalsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PaidInvoiceTotals', 'query', variables);
+    },
+    CompanyInvoices(variables: CompanyInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CompanyInvoicesQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CompanyInvoicesQuery>({ document: CompanyInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CompanyInvoices', 'query', variables);
+    },
+    ContactInvoices(variables: ContactInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ContactInvoicesQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ContactInvoicesQuery>({ document: ContactInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ContactInvoices', 'query', variables);
     },
     AllPeople(variables: AllPeopleQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllPeopleQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllPeopleQuery>({ document: AllPeopleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllPeople', 'query', variables);

@@ -128,3 +128,36 @@ query PaidInvoiceTotals($organizationId: String!, $first: Int, $after: Cursor) {
     }
   }
 }
+
+# A company's invoices, for its record page
+query CompanyInvoices($companyId: UUID!) {
+  invoices(condition: { companyId: $companyId }) {
+    nodes {
+      rowId
+      invoiceNumber
+      status
+      issueDate
+      dueDate
+      total
+      currency
+    }
+  }
+}
+
+# Invoices billed to a contact, for their record page
+query ContactInvoices($organizationId: String!, $contactId: UUID!) {
+  invoices(
+    condition: { organizationId: $organizationId }
+    filter: { contact: { rowId: { equalTo: $contactId } } }
+  ) {
+    nodes {
+      rowId
+      invoiceNumber
+      status
+      issueDate
+      dueDate
+      total
+      currency
+    }
+  }
+}
