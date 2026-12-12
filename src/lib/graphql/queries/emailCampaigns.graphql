@@ -90,22 +90,6 @@ query EmailSending($organizationId: String!) {
   }
 }
 
-mutation CreateEmailCampaign($input: CreateEmailCampaignInput!) {
-  createEmailCampaign(input: $input) {
-    emailCampaign {
-      rowId
-    }
-  }
-}
-
-mutation UpdateEmailCampaign($input: UpdateEmailCampaignInput!) {
-  updateEmailCampaign(input: $input) {
-    emailCampaign {
-      rowId
-    }
-  }
-}
-
 mutation DeleteEmailCampaign($input: DeleteEmailCampaignInput!) {
   deleteEmailCampaign(input: $input) {
     deletedEmailCampaignId
@@ -119,31 +103,6 @@ mutation UpdateEmailRecipient($input: UpdateEmailRecipientInput!) {
       repliedAt
     }
   }
-}
-
-mutation DeleteEmailRecipient($input: DeleteEmailRecipientInput!) {
-  deleteEmailRecipient(input: $input) {
-    deletedEmailRecipientId
-  }
-}
-
-mutation AddEmailCampaignRecipients($input: AddEmailCampaignRecipientsInput!) {
-  addEmailCampaignRecipients(input: $input) {
-    added
-    skipped
-  }
-}
-
-mutation SendEmailCampaign($input: SendEmailCampaignInput!) {
-  sendEmailCampaign(input: $input) {
-    sent
-    failed
-    scheduledAt
-  }
-}
-
-mutation CancelScheduledEmailCampaign($campaignId: UUID!) {
-  cancelScheduledEmailCampaign(campaignId: $campaignId)
 }
 
 mutation ConnectHerald($input: ConnectHeraldInput!) {

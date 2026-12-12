@@ -76,14 +76,3 @@ export const formatSentDate = (iso: string): string =>
     month: "short",
     day: "numeric",
   });
-
-/** A send time with the viewer's time zone, e.g. "Tue, Dec 1, 1:11 PM CST" */
-export const formatSendTime = (iso: string): string =>
-  new Date(iso).toLocaleString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });

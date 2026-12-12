@@ -26,3 +26,10 @@ export const startHeraldEmailError = (code: string | undefined): string => {
     return "That view no longer exists. Refresh the page and try again.";
   return "Couldn't open Herald. Check the Herald connection in Settings, then try again.";
 };
+
+/** Herald's list of a workspace's broadcasts, where each send's results live */
+export const heraldBroadcastsUrl = (
+  workspaceSlug: string,
+  base: string = HERALD_APP_URL,
+): string =>
+  `${base.replace(/\/+$/, "")}/@${encodeURIComponent(workspaceSlug)}/broadcasts`;

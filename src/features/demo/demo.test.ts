@@ -141,63 +141,37 @@ describe("resolveDemoOperation", () => {
     expect(restocked?.currentQuantity).toBe(tote.currentQuantity + 20);
   });
 
-  it("adds contacts to a draft campaign and sends it", async () => {
-    type Campaign = {
-      rowId: string;
-      name: string;
-      status: string;
-      emailRecipientsByCampaignId: {
-        nodes: { personId: string; status: string; sentAt: string | null }[];
-      };
-    };
-    const campaigns = async () =>
+  it("marks a campaign reply by hand", async () => {
+    type Recipient = { rowId: string; repliedAt: string | null };
+    const recipients = async () =>
       (
-        await resolveDemoOperation<{ emailCampaigns: { nodes: Campaign[] } }>(
-          "query EmailCampaigns($organizationId: String!) { x }",
-        )
-      ).emailCampaigns.nodes;
-    const draft = (await campaigns()).find((c) => c.status === "draft");
-    if (!draft) throw new Error("missing sample draft campaign");
+        await resolveDemoOperation<{
+          emailCampaigns: {
+            nodes: { emailRecipientsByCampaignId: { nodes: Recipient[] } }[];
+          };
+        }>("query EmailCampaigns($organizationId: String!) { x }")
+      ).emailCampaigns.nodes.flatMap(
+        (c) => c.emailRecipientsByCampaignId.nodes,
+      );
+    const quiet = (await recipients()).find((r) => !r.repliedAt);
+    if (!quiet) throw new Error("missing a recipient without a reply");
 
-    const people = (
-      await resolveDemoOperation<{
-        people: { nodes: { rowId: string; internal: boolean }[] };
-      }>("query AllPeople($organizationId: String!) { x }")
-    ).people.nodes;
-    const already = new Set(
-      draft.emailRecipientsByCampaignId.nodes.map((r) => r.personId),
-    );
-    const fresh = people.filter((p) => !already.has(p.rowId)).slice(0, 2);
-
-    const added = await resolveDemoOperation<{
-      addEmailCampaignRecipients: { added: number; skipped: number };
-    }>("mutation AddEmailCampaignRecipients($input: X!) { x }", {
-      input: {
-        campaignId: draft.rowId,
-        personIds: [...fresh.map((p) => p.rowId), [...already][0]],
+    const repliedAt = "2026-11-20T00:00:00.000Z";
+    await resolveDemoOperation(
+      "mutation UpdateEmailRecipient($input: X!) { x }",
+      {
+        input: { rowId: quiet.rowId, patch: { repliedAt } },
       },
-    });
-    expect(added.addEmailCampaignRecipients).toEqual({ added: 2, skipped: 1 });
+    );
 
-    const pendingBefore = draft.emailRecipientsByCampaignId.nodes.length + 2;
-    const sent = await resolveDemoOperation<{
-      sendEmailCampaign: { sent: number; failed: number };
-    }>("mutation SendEmailCampaign($input: X!) { x }", {
-      input: { campaignId: draft.rowId },
-    });
-    expect(sent.sendEmailCampaign).toEqual({
-      sent: pendingBefore,
-      failed: 0,
-      scheduledAt: null,
-    });
+    const after = (await recipients()).find((r) => r.rowId === quiet.rowId);
+    expect(after?.repliedAt).toBe(repliedAt);
+  });
 
-    const after = (await campaigns()).find((c) => c.rowId === draft.rowId);
-    expect(after?.status).toBe("sent");
-    expect(
-      after?.emailRecipientsByCampaignId.nodes.every(
-        (r) => r.status === "queued" && r.sentAt,
-      ),
-    ).toBe(true);
+  it("refuses campaign sends, which moved to Herald", async () => {
+    await expect(
+      resolveDemoOperation("mutation SendEmailCampaign($input: X!) { x }"),
+    ).rejects.toThrow("not available in the demo");
   });
 
   it("refuses operations the demo does not support", async () => {

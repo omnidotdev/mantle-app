@@ -23,7 +23,6 @@ import { Route as AppAtChar123workspaceSlugChar125QuotesRouteImport } from './ro
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppAtChar123workspaceSlugChar125CampaignsIndexRouteImport } from './routes/_app/@{$workspaceSlug}/campaigns/index'
 import { Route as AppAtChar123workspaceSlugChar125CampaignsCampaignIdRouteImport } from './routes/_app/@{$workspaceSlug}/campaigns/$campaignId'
-import { Route as AppAtChar123workspaceSlugChar125CampaignsNewRouteImport } from './routes/_app/@{$workspaceSlug}/campaigns/new'
 import { Route as AppAtChar123workspaceSlugChar125InventoryIndexRouteImport } from './routes/_app/@{$workspaceSlug}/inventory/index'
 import { Route as AppAtChar123workspaceSlugChar125InventoryProductIdRouteImport } from './routes/_app/@{$workspaceSlug}/inventory/$productId'
 import { Route as AppAtChar123workspaceSlugChar125InventoryNewRouteImport } from './routes/_app/@{$workspaceSlug}/inventory/new'
@@ -123,12 +122,6 @@ const AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute =
   AppAtChar123workspaceSlugChar125CampaignsCampaignIdRouteImport.update({
     id: '/$campaignId',
     path: '/$campaignId',
-    getParentRoute: () => AppAtChar123workspaceSlugChar125CampaignsRoute,
-  } as any)
-const AppAtChar123workspaceSlugChar125CampaignsNewRoute =
-  AppAtChar123workspaceSlugChar125CampaignsNewRouteImport.update({
-    id: '/new',
-    path: '/new',
     getParentRoute: () => AppAtChar123workspaceSlugChar125CampaignsRoute,
   } as any)
 const AppAtChar123workspaceSlugChar125InventoryIndexRoute =
@@ -294,7 +287,6 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/@{$workspaceSlug}/': typeof AppAtChar123workspaceSlugChar125IndexRoute
   '/@{$workspaceSlug}/campaigns/$campaignId': typeof AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute
-  '/@{$workspaceSlug}/campaigns/new': typeof AppAtChar123workspaceSlugChar125CampaignsNewRoute
   '/@{$workspaceSlug}/inventory/$productId': typeof AppAtChar123workspaceSlugChar125InventoryProductIdRouteWithChildren
   '/@{$workspaceSlug}/inventory/new': typeof AppAtChar123workspaceSlugChar125InventoryNewRoute
   '/@{$workspaceSlug}/invoices/$invoiceId': typeof AppAtChar123workspaceSlugChar125InvoicesInvoiceIdRouteWithChildren
@@ -326,7 +318,6 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/@{$workspaceSlug}': typeof AppAtChar123workspaceSlugChar125IndexRoute
   '/@{$workspaceSlug}/campaigns/$campaignId': typeof AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute
-  '/@{$workspaceSlug}/campaigns/new': typeof AppAtChar123workspaceSlugChar125CampaignsNewRoute
   '/@{$workspaceSlug}/inventory/new': typeof AppAtChar123workspaceSlugChar125InventoryNewRoute
   '/@{$workspaceSlug}/invoices/new': typeof AppAtChar123workspaceSlugChar125InvoicesNewRoute
   '/@{$workspaceSlug}/quotes/new': typeof AppAtChar123workspaceSlugChar125QuotesNewRoute
@@ -364,7 +355,6 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/@{$workspaceSlug}/': typeof AppAtChar123workspaceSlugChar125IndexRoute
   '/_app/@{$workspaceSlug}/campaigns/$campaignId': typeof AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute
-  '/_app/@{$workspaceSlug}/campaigns/new': typeof AppAtChar123workspaceSlugChar125CampaignsNewRoute
   '/_app/@{$workspaceSlug}/inventory/$productId': typeof AppAtChar123workspaceSlugChar125InventoryProductIdRouteWithChildren
   '/_app/@{$workspaceSlug}/inventory/new': typeof AppAtChar123workspaceSlugChar125InventoryNewRoute
   '/_app/@{$workspaceSlug}/invoices/$invoiceId': typeof AppAtChar123workspaceSlugChar125InvoicesInvoiceIdRouteWithChildren
@@ -404,7 +394,6 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/@{$workspaceSlug}/'
     | '/@{$workspaceSlug}/campaigns/$campaignId'
-    | '/@{$workspaceSlug}/campaigns/new'
     | '/@{$workspaceSlug}/inventory/$productId'
     | '/@{$workspaceSlug}/inventory/new'
     | '/@{$workspaceSlug}/invoices/$invoiceId'
@@ -436,7 +425,6 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/@{$workspaceSlug}'
     | '/@{$workspaceSlug}/campaigns/$campaignId'
-    | '/@{$workspaceSlug}/campaigns/new'
     | '/@{$workspaceSlug}/inventory/new'
     | '/@{$workspaceSlug}/invoices/new'
     | '/@{$workspaceSlug}/quotes/new'
@@ -473,7 +461,6 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/_app/@{$workspaceSlug}/'
     | '/_app/@{$workspaceSlug}/campaigns/$campaignId'
-    | '/_app/@{$workspaceSlug}/campaigns/new'
     | '/_app/@{$workspaceSlug}/inventory/$productId'
     | '/_app/@{$workspaceSlug}/inventory/new'
     | '/_app/@{$workspaceSlug}/invoices/$invoiceId'
@@ -604,13 +591,6 @@ declare module '@tanstack/react-router' {
       path: '/$campaignId'
       fullPath: '/@{$workspaceSlug}/campaigns/$campaignId'
       preLoaderRoute: typeof AppAtChar123workspaceSlugChar125CampaignsCampaignIdRouteImport
-      parentRoute: typeof AppAtChar123workspaceSlugChar125CampaignsRoute
-    }
-    '/_app/@{$workspaceSlug}/campaigns/new': {
-      id: '/_app/@{$workspaceSlug}/campaigns/new'
-      path: '/new'
-      fullPath: '/@{$workspaceSlug}/campaigns/new'
-      preLoaderRoute: typeof AppAtChar123workspaceSlugChar125CampaignsNewRouteImport
       parentRoute: typeof AppAtChar123workspaceSlugChar125CampaignsRoute
     }
     '/_app/@{$workspaceSlug}/inventory/': {
@@ -779,7 +759,6 @@ declare module '@tanstack/react-router' {
 
 interface AppAtChar123workspaceSlugChar125CampaignsRouteChildren {
   AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute: typeof AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute
-  AppAtChar123workspaceSlugChar125CampaignsNewRoute: typeof AppAtChar123workspaceSlugChar125CampaignsNewRoute
   AppAtChar123workspaceSlugChar125CampaignsIndexRoute: typeof AppAtChar123workspaceSlugChar125CampaignsIndexRoute
 }
 
@@ -787,8 +766,6 @@ const AppAtChar123workspaceSlugChar125CampaignsRouteChildren: AppAtChar123worksp
   {
     AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute:
       AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute,
-    AppAtChar123workspaceSlugChar125CampaignsNewRoute:
-      AppAtChar123workspaceSlugChar125CampaignsNewRoute,
     AppAtChar123workspaceSlugChar125CampaignsIndexRoute:
       AppAtChar123workspaceSlugChar125CampaignsIndexRoute,
   }
@@ -1013,12 +990,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
