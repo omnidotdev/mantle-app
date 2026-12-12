@@ -33,3 +33,34 @@ export const heraldBroadcastsUrl = (
   base: string = HERALD_APP_URL,
 ): string =>
   `${base.replace(/\/+$/, "")}/@${encodeURIComponent(workspaceSlug)}/broadcasts`;
+
+/** Herald pages a Mantle link can open, within the same workspace */
+export type HeraldPage =
+  | "home"
+  | "audiences"
+  | "broadcasts"
+  | "domains"
+  | "settings";
+
+const HERALD_PATHS: Record<HeraldPage, string> = {
+  home: "",
+  audiences: "/audiences",
+  broadcasts: "/broadcasts",
+  domains: "/~/domains",
+  settings: "/~/settings",
+};
+
+/**
+ * A page in Herald for the workspace (the same Omni workspace, so the same
+ * slug), or Herald's home without one
+ */
+export const heraldUrl = (
+  workspaceSlug: string | null,
+  page: HeraldPage = "home",
+  base: string = HERALD_APP_URL,
+): string => {
+  const root = base.replace(/\/+$/, "");
+  return workspaceSlug
+    ? `${root}/@${encodeURIComponent(workspaceSlug)}${HERALD_PATHS[page]}`
+    : root;
+};

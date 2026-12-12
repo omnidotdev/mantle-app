@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import SectionCard from "@/components/core/SectionCard";
 import StatusBadge from "@/components/core/StatusBadge";
 import { Button } from "@/components/ui/button";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import {
   useConnectHeraldMutation,
   useEmailSendingQuery,
@@ -77,11 +78,15 @@ const EmailSendingCard = ({
     >
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Email to your contacts is written and sent in Herald, from domains
-          verified in your Herald account, with replies tracked by the reply
-          mailbox connected in Herald. Connecting here lets Herald email your
-          contacts and saved views, and shows what each contact received on
-          their page.
+          Email to your contacts is written and sent in{" "}
+          <HeraldLink page="broadcasts" />, from domains{" "}
+          <HeraldLink page="domains">verified in Herald</HeraldLink>, with
+          replies tracked by the{" "}
+          <HeraldLink page="settings">
+            reply mailbox connected in Herald
+          </HeraldLink>
+          . Connecting here lets Herald email your contacts and saved views, and
+          shows what each contact received on their page.
         </p>
 
         {connected && (
@@ -100,8 +105,11 @@ const EmailSendingCard = ({
               </ul>
             ) : (
               <p className="text-sm text-muted-foreground">
-                No verified domains yet. Verify a domain in Herald before
-                sending.
+                No verified domains yet.{" "}
+                <HeraldLink page="domains">
+                  Verify a domain in Herald
+                </HeraldLink>{" "}
+                before sending.
               </p>
             )}
           </div>
@@ -208,9 +216,15 @@ const HeraldContacts = ({
         />
       </div>
       <p className="text-sm text-muted-foreground">
-        {linked
-          ? "Herald audiences can use your contacts and saved views. They are read from Mantle when Herald sends, so nothing is copied."
-          : "Herald audiences cannot use your contacts yet."}
+        {linked ? (
+          <>
+            <HeraldLink page="audiences">Herald audiences</HeraldLink> can use
+            your contacts and saved views. They are read from Mantle when Herald
+            sends, so nothing is copied.
+          </>
+        ) : (
+          "Herald audiences cannot use your contacts yet."
+        )}
       </p>
       {!linked && canManage && (
         <Button

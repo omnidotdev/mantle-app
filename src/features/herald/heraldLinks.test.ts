@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   heraldBroadcastsUrl,
   heraldOutreachUrl,
+  heraldUrl,
   startHeraldEmailError,
 } from "./heraldLinks";
 
@@ -21,6 +22,19 @@ describe("heraldBroadcastsUrl", () => {
     expect(heraldBroadcastsUrl("basalt", "https://herald.omni.dev/")).toBe(
       "https://herald.omni.dev/@basalt/broadcasts",
     );
+  });
+});
+
+describe("heraldUrl", () => {
+  it("opens a Herald page in the same workspace", () => {
+    const base = "https://herald.omni.dev/";
+    expect(heraldUrl("basalt", "settings", base)).toBe(
+      "https://herald.omni.dev/@basalt/~/settings",
+    );
+    expect(heraldUrl("basalt", "home", base)).toBe(
+      "https://herald.omni.dev/@basalt",
+    );
+    expect(heraldUrl(null, "domains", base)).toBe("https://herald.omni.dev");
   });
 });
 
