@@ -9,7 +9,6 @@ import StatusBadge from "@/components/core/StatusBadge";
 import { Button } from "@/components/ui/button";
 import {
   useConnectHeraldMutation,
-  useConnectReplyMailboxMutation,
   useEmailSendingQuery,
   useLinkHeraldContactsMutation,
 } from "@/generated/graphql";
@@ -40,7 +39,6 @@ const EmailSendingCard = ({
 
   const connected = data?.emailSending.connected ?? false;
   const domains = data?.emailSending.domains ?? [];
-  const replyTracking = data?.emailSending.replyTracking ?? false;
   const contactsLinked = data?.emailSending.contactsLinked ?? false;
 
   const connect = async () => {
@@ -81,7 +79,7 @@ const EmailSendingCard = ({
         <p className="text-sm text-muted-foreground">
           Email to your contacts is written and sent in Herald, from domains
           verified in your Herald account, with replies tracked by the reply
-          mailbox you connect in Herald. Connecting here lets Herald email your
+          mailbox connected in Herald. Connecting here lets Herald email your
           contacts and saved views, and shows what each contact received on
           their page.
         </p>
@@ -158,21 +156,6 @@ const EmailSendingCard = ({
             Only workspace owners and admins can connect email sending.
           </p>
         )}
-
-        {/* only for campaigns sent from Mantle; new email tracks replies in Herald */}
-        {replyTracking && (
-          <ReplyMailbox
-            organizationId={organizationId}
-            canManage={canManage}
-            connected={replyTracking}
-            loading={isLoading}
-            onConnected={(status) =>
-              queryClient.setQueryData(useEmailSendingQuery.getKey(variables), {
-                emailSending: { ...data?.emailSending, ...status },
-              })
-            }
-          />
-        )}
       </div>
     </SectionCard>
   );
@@ -197,7 +180,6 @@ const HeraldContacts = ({
   onLinked: (status: {
     connected: boolean;
     domains: string[];
-    replyTracking: boolean;
     contactsLinked: boolean;
   }) => void;
 }) => {
@@ -239,150 +221,6 @@ const HeraldContacts = ({
         >
           {linkMutation.isPending ? "Linking..." : "Link contacts"}
         </Button>
-      )}
-    </div>
-  );
-};
-
-/**
- * The mailbox campaign replies land in, connected over IMAP so recipients who
- * write back are marked replied. The password travels in a POST body only
- */
-const ReplyMailbox = ({
-  organizationId,
-  canManage,
-  connected,
-  loading,
-  onConnected,
-}: {
-  organizationId: string;
-  canManage: boolean;
-  connected: boolean;
-  /** The status is still loading, so it is not shown as off yet */
-  loading: boolean;
-  onConnected: (status: { replyTracking: boolean }) => void;
-}) => {
-  const connectMutation = useConnectReplyMailboxMutation();
-  const [form, setForm] = useState({
-    host: "",
-    port: "993",
-    username: "",
-    password: "",
-  });
-  const set = (field: keyof typeof form) => (value: string) =>
-    setForm((prev) => ({ ...prev, [field]: value }));
-
-  const ready =
-    !!form.host.trim() &&
-    !!form.username.trim() &&
-    !!form.password &&
-    Number(form.port) > 0;
-
-  const connect = async () => {
-    if (!ready || connectMutation.isPending) return;
-    try {
-      const result = await connectMutation.mutateAsync({
-        input: {
-          organizationId,
-          host: form.host.trim(),
-          port: Number(form.port),
-          username: form.username.trim(),
-          password: form.password,
-        },
-      });
-      onConnected({ replyTracking: result.connectReplyMailbox.replyTracking });
-      setForm((prev) => ({ ...prev, password: "" }));
-      toast.success("Reply mailbox connected");
-    } catch {
-      toast.error(
-        "Could not sign in to the mailbox. Check the details and try again.",
-      );
-    }
-  };
-
-  return (
-    <div className="space-y-3 border-t border-border pt-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">Reply tracking</p>
-        {!loading && (
-          <StatusBadge
-            status={connected ? "active" : "inactive"}
-            label={connected ? "On" : "Off"}
-          />
-        )}
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Replies to campaigns sent from Mantle in the last 60 days are still
-        picked up from this mailbox every 10 minutes. Nothing in the mailbox is
-        changed or marked read. Replies to email sent from Herald are tracked by
-        the reply mailbox connected in Herald.
-      </p>
-
-      {canManage && (
-        <form
-          method="post"
-          className="grid gap-3 sm:grid-cols-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void connect();
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="reply-host">IMAP server</Label>
-            <Input
-              id="reply-host"
-              name="host"
-              value={form.host}
-              onChange={(e) => set("host")(e.target.value)}
-              placeholder="imap.example.com"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="reply-port">Port</Label>
-            <Input
-              id="reply-port"
-              name="port"
-              inputMode="numeric"
-              value={form.port}
-              onChange={(e) => set("port")(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="reply-username">Username</Label>
-            <Input
-              id="reply-username"
-              name="username"
-              autoComplete="off"
-              value={form.username}
-              onChange={(e) => set("username")(e.target.value)}
-              placeholder="press@example.com"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="reply-password">Password</Label>
-            <Input
-              id="reply-password"
-              name="password"
-              type="password"
-              autoComplete="off"
-              value={form.password}
-              onChange={(e) => set("password")(e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={!ready || connectMutation.isPending}
-            >
-              {connectMutation.isPending
-                ? "Connecting..."
-                : connected
-                  ? "Replace mailbox"
-                  : "Connect mailbox"}
-            </Button>
-          </div>
-        </form>
       )}
     </div>
   );

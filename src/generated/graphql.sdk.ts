@@ -78,14 +78,6 @@ export type ConnectHeraldInput = {
   organizationId: string;
 };
 
-export type ConnectReplyMailboxInput = {
-  host: string;
-  organizationId: string;
-  password: string;
-  port: number;
-  username: string;
-};
-
 export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
 };
@@ -1092,7 +1084,7 @@ export type EmailSendingQueryVariables = Exact<{
 }>;
 
 
-export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
+export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, contactsLinked: boolean } };
 
 export type DeleteEmailCampaignMutationVariables = Exact<{
   input: DeleteEmailCampaignInput;
@@ -1113,14 +1105,14 @@ export type ConnectHeraldMutationVariables = Exact<{
 }>;
 
 
-export type ConnectHeraldMutation = { connectHerald: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
+export type ConnectHeraldMutation = { connectHerald: { connected: boolean, domains: Array<string>, contactsLinked: boolean } };
 
 export type LinkHeraldContactsMutationVariables = Exact<{
   organizationId: string;
 }>;
 
 
-export type LinkHeraldContactsMutation = { linkHeraldContacts: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
+export type LinkHeraldContactsMutation = { linkHeraldContacts: { connected: boolean, domains: Array<string>, contactsLinked: boolean } };
 
 export type WorkspaceEmailEngagementQueryVariables = Exact<{
   organizationId: string;
@@ -1342,20 +1334,6 @@ export type ConvertQuoteToInvoiceMutationVariables = Exact<{
 
 
 export type ConvertQuoteToInvoiceMutation = { convertQuoteToInvoice: { invoiceId: string, invoiceNumber: string, skippedLineItems: Array<{ rowId: string, description: string, pricingType: string }> } | null };
-
-export type ConnectReplyMailboxMutationVariables = Exact<{
-  input: ConnectReplyMailboxInput;
-}>;
-
-
-export type ConnectReplyMailboxMutation = { connectReplyMailbox: { connected: boolean, domains: Array<string>, replyTracking: boolean } };
-
-export type CheckCampaignRepliesMutationVariables = Exact<{
-  campaignId: string;
-}>;
-
-
-export type CheckCampaignRepliesMutation = { checkCampaignReplies: number };
 
 export type SavedViewsQueryVariables = Exact<{
   organizationId: string;
@@ -1849,7 +1827,6 @@ export const EmailSendingDocument = gql`
   emailSending(organizationId: $organizationId) {
     connected
     domains
-    replyTracking
     contactsLinked
   }
 }
@@ -1876,7 +1853,6 @@ export const ConnectHeraldDocument = gql`
   connectHerald(input: $input) {
     connected
     domains
-    replyTracking
     contactsLinked
   }
 }
@@ -1886,7 +1862,6 @@ export const LinkHeraldContactsDocument = gql`
   linkHeraldContacts(organizationId: $organizationId) {
     connected
     domains
-    replyTracking
     contactsLinked
   }
 }
@@ -2372,20 +2347,6 @@ export const ConvertQuoteToInvoiceDocument = gql`
   }
 }
     `;
-export const ConnectReplyMailboxDocument = gql`
-    mutation ConnectReplyMailbox($input: ConnectReplyMailboxInput!) {
-  connectReplyMailbox(input: $input) {
-    connected
-    domains
-    replyTracking
-  }
-}
-    `;
-export const CheckCampaignRepliesDocument = gql`
-    mutation CheckCampaignReplies($campaignId: UUID!) {
-  checkCampaignReplies(campaignId: $campaignId)
-}
-    `;
 export const SavedViewsDocument = gql`
     query SavedViews($organizationId: String!) {
   savedViews(condition: { organizationId: $organizationId }) {
@@ -2686,12 +2647,6 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     ConvertQuoteToInvoice(variables: ConvertQuoteToInvoiceMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ConvertQuoteToInvoiceMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<ConvertQuoteToInvoiceMutation>({ document: ConvertQuoteToInvoiceDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ConvertQuoteToInvoice', 'mutation', variables);
-    },
-    ConnectReplyMailbox(variables: ConnectReplyMailboxMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ConnectReplyMailboxMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<ConnectReplyMailboxMutation>({ document: ConnectReplyMailboxDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ConnectReplyMailbox', 'mutation', variables);
-    },
-    CheckCampaignReplies(variables: CheckCampaignRepliesMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CheckCampaignRepliesMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<CheckCampaignRepliesMutation>({ document: CheckCampaignRepliesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CheckCampaignReplies', 'mutation', variables);
     },
     SavedViews(variables: SavedViewsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<SavedViewsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<SavedViewsQuery>({ document: SavedViewsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'SavedViews', 'query', variables);
