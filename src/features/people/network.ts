@@ -1,3 +1,4 @@
+import { heraldCopyStatus } from "@/features/campaigns/recipients";
 import { isSelectType } from "@/features/customFields/types";
 import { selectedOptions } from "@/features/customFields/values";
 import { personName } from "@/features/people/types";
@@ -285,6 +286,76 @@ const beats = (a: ContactEngagement, b: ContactEngagement) =>
 const time = (at: string | null | undefined) => {
   const ms = at ? Date.parse(at) : Number.NaN;
   return Number.isFinite(ms) ? ms : 0;
+};
+
+/**
+ * Start of the engagement window, at the start of today (UTC) so it stays the
+ * same all day, as an ISO string
+ */
+export const engagementSince = (now: Date = new Date()): string => {
+  const day = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  return new Date(
+    day - ENGAGEMENT_WINDOW_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+};
+
+/** One email Herald sent a contact, as Mantle reads it from Herald */
+export interface HeraldCopy {
+  messageId: string;
+  personId: string;
+  broadcastId?: string | null;
+  broadcastName?: string | null;
+  state: string;
+  sentAt: string;
+  openedAt?: string | null;
+  clickedAt?: string | null;
+  repliedAt?: string | null;
+}
+
+/**
+ * Herald email as engagement records. A broadcast stands in for a campaign
+ * (its id never collides with a campaign's), and a copy from a broadcast since
+ * deleted stands alone
+ */
+export const heraldEngagementRecords = (
+  copies: HeraldCopy[],
+): EngagementRecord[] =>
+  copies.map((copy) => ({
+    personId: copy.personId,
+    campaignId: copy.broadcastId ?? `herald:${copy.messageId}`,
+    status: heraldCopyStatus(copy.state),
+    sentAt: copy.sentAt,
+    openedAt: copy.openedAt ?? null,
+    clickedAt: copy.clickedAt ?? null,
+    repliedAt: copy.repliedAt ?? null,
+  }));
+
+/**
+ * The Herald broadcasts behind some copies, each with its name and when its
+ * latest copy went out, for picking one to color the map by
+ */
+export const heraldBroadcasts = (
+  copies: HeraldCopy[],
+): { rowId: string; name: string; sentAt: string }[] => {
+  const byId = new Map<
+    string,
+    { rowId: string; name: string; sentAt: string }
+  >();
+  for (const copy of copies) {
+    if (!copy.broadcastId) continue;
+    const seen = byId.get(copy.broadcastId);
+    if (!seen || copy.sentAt > seen.sentAt)
+      byId.set(copy.broadcastId, {
+        rowId: copy.broadcastId,
+        name: copy.broadcastName ?? "Herald broadcast",
+        sentAt: copy.sentAt,
+      });
+  }
+  return [...byId.values()];
 };
 
 /**

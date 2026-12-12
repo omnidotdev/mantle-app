@@ -1,0 +1,34 @@
+# Email Herald sent the workspace's contacts, read live from Herald (Mantle
+# keeps no copy). Newest first; one contact with personId, or all since a time
+query HeraldEmailActivity(
+  $organizationId: String!
+  $personId: UUID
+  $since: Datetime
+  $first: Int
+  $offset: Int
+) {
+  heraldEmailActivity(
+    organizationId: $organizationId
+    personId: $personId
+    since: $since
+    first: $first
+    offset: $offset
+  ) {
+    connected
+    hasMore
+    copies {
+      messageId
+      personId
+      email
+      broadcastId
+      broadcastName
+      subject
+      state
+      sentAt
+      openedAt
+      openCount
+      clickedAt
+      repliedAt
+    }
+  }
+}

@@ -1246,6 +1246,17 @@ export type WorkspaceEmailEngagementQueryVariables = Exact<{
 
 export type WorkspaceEmailEngagementQuery = { emailRecipients: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ personId: string | null, campaignId: string, status: string, sentAt: string | null, openedAt: string | null, clickedAt: string | null, repliedAt: string | null } | null> } | null };
 
+export type HeraldEmailActivityQueryVariables = Exact<{
+  organizationId: string;
+  personId?: string | null | undefined;
+  since?: Date | null | undefined;
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type HeraldEmailActivityQuery = { heraldEmailActivity: { connected: boolean, hasMore: boolean, copies: Array<{ messageId: string, personId: string, email: string, broadcastId: string | null, broadcastName: string | null, subject: string, state: string, sentAt: string, openedAt: string | null, openCount: number, clickedAt: string | null, repliedAt: string | null }> } };
+
 export type AllInvoicesQueryVariables = Exact<{
   organizationId: string;
 }>;
@@ -2060,6 +2071,34 @@ export const WorkspaceEmailEngagementDocument = gql`
   }
 }
     `;
+export const HeraldEmailActivityDocument = gql`
+    query HeraldEmailActivity($organizationId: String!, $personId: UUID, $since: Datetime, $first: Int, $offset: Int) {
+  heraldEmailActivity(
+    organizationId: $organizationId
+    personId: $personId
+    since: $since
+    first: $first
+    offset: $offset
+  ) {
+    connected
+    hasMore
+    copies {
+      messageId
+      personId
+      email
+      broadcastId
+      broadcastName
+      subject
+      state
+      sentAt
+      openedAt
+      openCount
+      clickedAt
+      repliedAt
+    }
+  }
+}
+    `;
 export const AllInvoicesDocument = gql`
     query AllInvoices($organizationId: String!) {
   invoices(condition: { organizationId: $organizationId }) {
@@ -2724,6 +2763,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     WorkspaceEmailEngagement(variables: WorkspaceEmailEngagementQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceEmailEngagementQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceEmailEngagementQuery>({ document: WorkspaceEmailEngagementDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceEmailEngagement', 'query', variables);
+    },
+    HeraldEmailActivity(variables: HeraldEmailActivityQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<HeraldEmailActivityQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<HeraldEmailActivityQuery>({ document: HeraldEmailActivityDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'HeraldEmailActivity', 'query', variables);
     },
     AllInvoices(variables: AllInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllInvoicesQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllInvoicesQuery>({ document: AllInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllInvoices', 'query', variables);
