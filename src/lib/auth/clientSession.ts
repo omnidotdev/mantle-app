@@ -1,4 +1,5 @@
 import type {
+  AuthStatus,
   GetAuthSession,
   OrganizationClaim,
 } from "@omnidotdev/providers/auth";
@@ -21,6 +22,10 @@ export interface ClientSession {
   /** OAuth access token the browser sends to the API as a bearer */
   accessToken?: string;
   organizations: OrganizationClaim[];
+  /** How the identity provider judges the sign-in (see `getAuth`) */
+  authStatus?: AuthStatus;
+  /** Fingerprint of the identity provider session the sign-in belongs to */
+  idpSessionHash?: string;
 }
 
 /**
@@ -41,5 +46,9 @@ export const toClientSession = (session: GetAuthSession): ClientSession => {
     },
     accessToken: session.accessToken,
     organizations: session.organizations,
+    authStatus: session.authStatus,
+    ...(session.idpSessionHash
+      ? { idpSessionHash: session.idpSessionHash }
+      : {}),
   };
 };
