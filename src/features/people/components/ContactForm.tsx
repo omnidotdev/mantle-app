@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import SectionCard from "@/components/core/SectionCard";
 import { PhoneInput } from "@/components/ui/phone-input";
 import CustomFieldInputs from "@/features/customFields/components/CustomFieldInputs";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import { useAllPeople } from "@/lib/graphql/listQueries";
 import ContactPicker from "./ContactPicker";
 import EmailList from "./EmailList";
@@ -135,7 +136,8 @@ const ContactForm = ({
           <div className="space-y-0.5">
             <Label htmlFor="contact-email-consent">Email consent</Label>
             <p className="text-xs text-muted-foreground">
-              They agreed to receive marketing email. Herald audiences built
+              They agreed to receive marketing email.{" "}
+              <HeraldLink page="audiences">Herald audiences</HeraldLink> built
               from Mantle only include people with consent, and an unsubscribe
               turns it off.
             </p>

@@ -27,6 +27,7 @@ import {
   formatSentDate,
   toRecipient,
 } from "@/features/campaigns/types";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import {
   useDeleteEmailCampaignMutation,
   useEmailCampaignQuery,
@@ -229,8 +230,9 @@ const CampaignPage = () => {
       <div className="space-y-4 md:space-y-6">
         {unsent && (
           <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
-            Email is now written and sent in Herald, so this campaign can no
-            longer be sent. To email these contacts, open a saved view in{" "}
+            Email is now written and sent in <HeraldLink page="broadcasts" />,
+            so this campaign can no longer be sent. To email these contacts,
+            open a saved view in{" "}
             <Link
               to="/@{$workspaceSlug}/people"
               params={{ workspaceSlug }}

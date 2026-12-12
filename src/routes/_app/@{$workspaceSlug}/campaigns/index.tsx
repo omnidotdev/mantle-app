@@ -13,6 +13,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { summarizeRecipients } from "@/features/campaigns/recipients";
 import { formatSentDate } from "@/features/campaigns/types";
 import EmailInHeraldButton from "@/features/herald/components/EmailInHeraldButton";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import { heraldBroadcastsUrl } from "@/features/herald/heraldLinks";
 import { heraldSends } from "@/features/herald/heraldSends";
 import {
@@ -302,15 +303,29 @@ const CampaignsPage = () => {
           <EmptyState
             icon={MailIcon}
             title="No campaigns yet"
-            description="Email is written and sent in Herald, with opens, deliveries, and replies tracked per recipient. Email a saved view of contacts from People, or everyone at once."
+            description={
+              <>
+                Email is written and sent in <HeraldLink page="broadcasts" />,
+                with opens, deliveries, and replies tracked per recipient. Email
+                a saved view of contacts from{" "}
+                <Link
+                  to="/@{$workspaceSlug}/people"
+                  params={{ workspaceSlug }}
+                  className="font-medium text-foreground underline underline-offset-2"
+                >
+                  People
+                </Link>
+                , or everyone at once.
+              </>
+            }
             action={emailButton}
           />
         </SectionCard>
       ) : (
         <div className="space-y-4 md:space-y-6">
           <p className="text-sm text-muted-foreground">
-            Email is written and sent in Herald. To email a group, open a saved
-            view in{" "}
+            Email is written and sent in <HeraldLink page="broadcasts" />. To
+            email a group, open a saved view in{" "}
             <Link
               to="/@{$workspaceSlug}/people"
               params={{ workspaceSlug }}
