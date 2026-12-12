@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { MailCheckIcon, MailIcon, Trash2Icon } from "lucide-react";
+import { MailIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -28,11 +28,9 @@ import {
   toRecipient,
 } from "@/features/campaigns/types";
 import {
-  useCheckCampaignRepliesMutation,
   useDeleteEmailCampaignMutation,
   useEmailCampaignQuery,
   useEmailCampaignsQuery,
-  useEmailSendingQuery,
   useUpdateEmailRecipientMutation,
 } from "@/generated/graphql";
 
@@ -41,8 +39,7 @@ import type { CampaignContent, Recipient } from "@/features/campaigns/types";
 /**
  * One campaign sent from Mantle, read-only: its message, who it went to, and
  * how they responded. Email is now written and sent in Herald, so a campaign
- * here is history. Replies to recent sends are still picked up from the reply
- * mailbox, and can be marked by hand
+ * here is history, and a reply that comes in can be marked by hand
  */
 const CampaignPage = () => {
   const { organizationId } = Route.useRouteContext();
@@ -58,32 +55,11 @@ const CampaignPage = () => {
     { rowId: campaignId },
     { enabled: !!campaignId },
   );
-  const { data: sendingData } = useEmailSendingQuery(
-    { organizationId: organizationId ?? "" },
-    { enabled: !!organizationId },
-  );
 
   const campaign = data?.emailCampaign ?? null;
   // a campaign that never went out can no longer be sent
   const unsent =
     campaign?.status === "draft" || campaign?.status === "scheduled";
-  const replyTracking = sendingData?.emailSending.replyTracking ?? false;
-  const checkRepliesMutation = useCheckCampaignRepliesMutation();
-  const checkReplies = async () => {
-    try {
-      const { checkCampaignReplies: found } =
-        await checkRepliesMutation.mutateAsync({ campaignId });
-      await queryClient.invalidateQueries({ queryKey: campaignKey });
-      toast.success(
-        found > 0
-          ? `${found} new ${found === 1 ? "reply" : "replies"} found`
-          : "No new replies",
-      );
-    } catch {
-      toast.error("Could not check for replies right now");
-    }
-  };
-
   const content = useMemo<CampaignContent>(
     () =>
       campaign
@@ -246,18 +222,6 @@ const CampaignPage = () => {
                 Delete
               </Button>
             )}
-            {!unsent && replyTracking && (
-              <Button
-                variant="outline"
-                onClick={() => void checkReplies()}
-                disabled={checkRepliesMutation.isPending}
-              >
-                <MailCheckIcon />
-                {checkRepliesMutation.isPending
-                  ? "Checking..."
-                  : "Check replies"}
-              </Button>
-            )}
           </div>
         }
       />
@@ -293,11 +257,8 @@ const CampaignPage = () => {
             <p className="text-xs text-muted-foreground">
               Delivered and bounced come from the receiving mail server. Opened
               counts when the email's images load, so it is approximate: some
-              mail apps load images on their own and others block them.{" "}
-              {replyTracking
-                ? "Replies to the last 60 days of sends are picked up from your connected mailbox every 10 minutes."
-                : "Mark replies by hand."}{" "}
-              Location and device are not tracked.
+              mail apps load images on their own and others block them. Mark
+              replies by hand. Location and device are not tracked.
             </p>
           </div>
         )}

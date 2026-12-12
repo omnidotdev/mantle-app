@@ -413,7 +413,6 @@ const campaignView = (campaign: Row) => ({
 const DEMO_EMAIL_SENDING = {
   connected: true,
   domains: ["basaltstudio.co"],
-  replyTracking: false,
   contactsLinked: true,
 };
 
