@@ -30,6 +30,7 @@ import {
 } from "@/generated/graphql";
 import cn from "@/lib/utils";
 
+import type { ReactNode } from "react";
 import type { ViewFilters } from "@/features/savedViews/filters";
 
 export interface SavedView {
@@ -52,6 +53,14 @@ interface SavedViewBarProps {
   /** Records the list shows now, and in all */
   count: number;
   total: number;
+  /**
+   * Extra action for the open view, given the view (null for every record)
+   * and why it can't be used as filtered right now (unsaved filters), if so
+   */
+  viewAction?: (
+    view: SavedView | null,
+    blockedReason: string | null,
+  ) => ReactNode;
 }
 
 const MAX_NAME_LENGTH = 80;
@@ -69,6 +78,7 @@ const SavedViewBar = ({
   onOpen,
   count,
   total,
+  viewAction,
 }: SavedViewBarProps) => {
   const queryClient = useQueryClient();
   const variables = { organizationId };
@@ -237,6 +247,14 @@ const SavedViewBar = ({
             ? `${total} ${noun}`
             : `${count} of ${total} ${noun}`}
         </p>
+        {viewAction?.(
+          active,
+          active && changed
+            ? "Save changes to the view first: Herald uses the view as saved"
+            : !active && hasFilters(filters)
+              ? "Save these filters as a view first"
+              : null,
+        )}
         <Button variant="outline" size="sm" onClick={() => setNaming(true)}>
           <Plus />
           New view

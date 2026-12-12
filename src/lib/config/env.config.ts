@@ -30,6 +30,10 @@ export const AUTH_CLIENT_ID = env.AUTH_CLIENT_ID;
 
 /** Omni account hub, where workspaces are created and managed */
 export const ACCOUNT_URL = env.VITE_ACCOUNT_URL;
+
+/** Herald's dashboard, where email to contacts is written and sent */
+export const HERALD_APP_URL =
+  env.VITE_HERALD_APP_URL || "https://herald.omni.dev";
 export const AUTH_CLIENT_SECRET = env.AUTH_CLIENT_SECRET;
 
 // Internal auth URL for server-to-server communication (Docker service name)

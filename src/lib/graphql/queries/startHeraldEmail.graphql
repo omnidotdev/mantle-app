@@ -1,0 +1,8 @@
+# Get (or make) the Herald audience for a saved contact view, to write an
+# email to it in Herald
+mutation StartHeraldEmail($organizationId: String!, $savedViewId: UUID) {
+  startHeraldEmail(organizationId: $organizationId, savedViewId: $savedViewId) {
+    audienceId
+    created
+  }
+}

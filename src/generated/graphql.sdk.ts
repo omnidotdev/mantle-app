@@ -1500,6 +1500,14 @@ export type DeleteSavedViewMutationVariables = Exact<{
 
 export type DeleteSavedViewMutation = { deleteSavedView: { deletedSavedViewId: string | null } | null };
 
+export type StartHeraldEmailMutationVariables = Exact<{
+  organizationId: string;
+  savedViewId?: string | null | undefined;
+}>;
+
+
+export type StartHeraldEmailMutation = { startHeraldEmail: { audienceId: string, created: boolean } };
+
 export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
 
 export type WorkspaceProfileQueryVariables = Exact<{
@@ -2578,6 +2586,14 @@ export const DeleteSavedViewDocument = gql`
   }
 }
     `;
+export const StartHeraldEmailDocument = gql`
+    mutation StartHeraldEmail($organizationId: String!, $savedViewId: UUID) {
+  startHeraldEmail(organizationId: $organizationId, savedViewId: $savedViewId) {
+    audienceId
+    created
+  }
+}
+    `;
 export const WorkspaceProfileDocument = gql`
     query WorkspaceProfile($organizationId: String!) {
   organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
@@ -2868,6 +2884,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     DeleteSavedView(variables: DeleteSavedViewMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeleteSavedViewMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<DeleteSavedViewMutation>({ document: DeleteSavedViewDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeleteSavedView', 'mutation', variables);
+    },
+    StartHeraldEmail(variables: StartHeraldEmailMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<StartHeraldEmailMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<StartHeraldEmailMutation>({ document: StartHeraldEmailDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'StartHeraldEmail', 'mutation', variables);
     },
     WorkspaceProfile(variables: WorkspaceProfileQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceProfileQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceProfileQuery>({ document: WorkspaceProfileDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceProfile', 'query', variables);
