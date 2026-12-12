@@ -37,10 +37,7 @@ export const heraldSends = (copies: HeraldCopy[]): HeraldSend[] => {
     .map(([id, send]) => ({
       id,
       name: send.name,
-      sentAt: send.copies.reduce(
-        (latest, copy) => (copy.sentAt > latest ? copy.sentAt : latest),
-        "",
-      ),
+      sentAt: send.copies.map((copy) => copy.sentAt).sort().at(-1) ?? "",
       summary: summarizeRecipients(
         send.copies.map((copy) => ({
           status: heraldCopyStatus(copy.state),
