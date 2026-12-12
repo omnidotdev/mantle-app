@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  RECOVERY_COOLDOWN_MS,
-  claimRecovery,
-  isDeadSession,
-} from "@/lib/auth/sessionRecovery";
+import { isDeadSession } from "@/lib/auth/sessionRecovery";
 
 const user = {
   id: "user-1",
@@ -19,18 +15,6 @@ const workspace = {
   type: "team" as const,
   roles: ["owner"],
   teams: [],
-};
-
-/** In-memory stand-in for `window.sessionStorage` */
-const memoryStorage = () => {
-  const items = new Map<string, string>();
-
-  return {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      items.set(key, value);
-    },
-  };
 };
 
 describe("isDeadSession", () => {
@@ -53,21 +37,5 @@ describe("isDeadSession", () => {
         organizations: [],
       }),
     ).toBe(false);
-  });
-});
-
-describe("claimRecovery", () => {
-  test("recovers the first time", () => {
-    expect(claimRecovery(memoryStorage(), 1_000)).toBe(true);
-  });
-
-  test("waits out the cooldown before recovering again", () => {
-    const storage = memoryStorage();
-
-    expect(claimRecovery(storage, 1_000)).toBe(true);
-    expect(claimRecovery(storage, 1_000 + RECOVERY_COOLDOWN_MS - 1)).toBe(
-      false,
-    );
-    expect(claimRecovery(storage, 1_000 + RECOVERY_COOLDOWN_MS)).toBe(true);
   });
 });

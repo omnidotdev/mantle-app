@@ -3,12 +3,14 @@ import {
   SiGithub as GithubIcon,
   SiX as XSocialIcon,
 } from "@icons-pack/react-simple-icons";
+import { useIdentitySync } from "@omnidotdev/providers/react";
 import { AppFooter } from "@omnidotdev/thornberry/app-footer";
 import { Badge } from "@omnidotdev/thornberry/badge";
 import {
   Outlet,
   createFileRoute,
   useRouteContext,
+  useRouter,
 } from "@tanstack/react-router";
 import { MenuIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +19,7 @@ import { FaLinkedin as LinkedInIcon } from "react-icons/fa6";
 import MantleLogo from "@/components/core/MantleLogo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DEMO_PATH } from "@/features/demo/config";
+import { followSignOut, followSwitch } from "@/lib/auth/followIdentity";
 import { isDeadSession } from "@/lib/auth/sessionRecovery";
 import signIn from "@/lib/auth/signIn";
 import signOut from "@/lib/auth/signOut";
@@ -29,8 +32,23 @@ export const Route = createFileRoute("/_public")({
 });
 
 function PublicLayout() {
-  const { session } = useRouteContext({ from: "__root__" });
+  const router = useRouter();
+  const { session, authBaseUrl } = useRouteContext({ from: "__root__" });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // A dead session looks signed in but can never reach a workspace, so sign in
+  // again (without a prompt while the Omni session is live) and land in the
+  // app. One tab does it and the others follow, and a sign-in that comes back
+  // dead is not retried, so it never loops; the page then offers "Sign in"
+  useIdentitySync({
+    authBaseUrl,
+    subject: session?.user?.identityProviderId,
+    authStatus: session?.authStatus,
+    idpSessionHash: session?.idpSessionHash,
+    onSignedOut: followSignOut,
+    onSwitched: followSwitch,
+    recheck: () => router.invalidate(),
+  });
 
   // Only treat the user as "signed in" if fully provisioned (has
   // identityProviderId). A session without it is a zombie session that will

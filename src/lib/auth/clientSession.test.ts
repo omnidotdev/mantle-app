@@ -6,6 +6,7 @@ import type { GetAuthSession } from "@omnidotdev/providers/auth";
 
 const serverSession: GetAuthSession = {
   accessToken: "access-token",
+  authStatus: "active",
   organizations: [
     {
       id: "org-a",
