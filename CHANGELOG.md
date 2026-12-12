@@ -1,5 +1,21 @@
 # @omnidotdev/mantle-app
 
+## 0.4.0
+
+### Minor Changes
+
+- [#121](https://github.com/omnidotdev/mantle-app/pull/121) [`0eb670b`](https://github.com/omnidotdev/mantle-app/commit/0eb670b70a9d09d379a2f3954970532774d63898) Thanks [@coopbri](https://github.com/coopbri)! - Email your contacts from Herald. Once Herald is connected, the contacts list has **Email this view** (or **Email all contacts**), which opens a new outreach email to the view's contacts in Herald, where it is written, approved, and sent. Set `VITE_HERALD_APP_URL` to point at a different Herald dashboard (defaults to herald.omni.dev).
+
+- [#119](https://github.com/omnidotdev/mantle-app/pull/119) [`8163d69`](https://github.com/omnidotdev/mantle-app/commit/8163d69fa4679afc65ce62bb9374b525e42b9396) Thanks [@coopbri](https://github.com/coopbri)! - Email sent from Herald now shows in Mantle. A contact's Email activity lists the Herald broadcasts they were sent (with opens and replies) next to Mantle campaigns, and the People map colors contacts by Herald email too, with each Herald broadcast available under Color by.
+
+- [#122](https://github.com/omnidotdev/mantle-app/pull/122) [`8099215`](https://github.com/omnidotdev/mantle-app/commit/80992154f68d0abf80c1573d1d931edad73d7a06) Thanks [@coopbri](https://github.com/coopbri)! - Email to your contacts is now written and sent in Herald. The Campaigns page lists Herald broadcasts that reached your contacts (opening them in Herald) and an "Email all contacts" button, and campaigns sent from Mantle stay as read-only history with their results and reply marking. Mantle no longer creates, schedules, or sends campaigns; an unsent draft can still be deleted.
+
+### Patch Changes
+
+- [#124](https://github.com/omnidotdev/mantle-app/pull/124) [`26172f9`](https://github.com/omnidotdev/mantle-app/commit/26172f92feaf0d429c2475fd835761815ab1c762) Thanks [@coopbri](https://github.com/coopbri)! - Mentions of Herald on Campaigns, a campaign, Settings, and the contact form now link to the matching Herald page for your workspace (broadcasts, sending domains, reply mailbox settings, audiences), and the empty Campaigns page links to People.
+
+- [#123](https://github.com/omnidotdev/mantle-app/pull/123) [`1d2cb97`](https://github.com/omnidotdev/mantle-app/commit/1d2cb9726f406d8ac3dd9747f587dcc9a6a1abc5) Thanks [@coopbri](https://github.com/coopbri)! - Settings no longer offers Mantle's own reply mailbox, and campaigns sent from Mantle no longer have "Check replies". Replies to email sent from Herald are tracked by the reply mailbox connected in Herald; a reply to an earlier Mantle campaign can still be marked by hand.
+
 ## 0.3.0
 
 ### Minor Changes
