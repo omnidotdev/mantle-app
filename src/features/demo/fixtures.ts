@@ -841,7 +841,8 @@ export const createDemoDb = (): DemoDb => {
     }),
   );
 
-  // A sent campaign with engagement on every recipient, and a draft
+  // A campaign sent before email moved to Herald, with engagement on every
+  // recipient
   const emailCampaigns: Row[] = [
     {
       rowId: nextId("e0c1"),
@@ -856,20 +857,6 @@ export const createDemoDb = (): DemoDb => {
       sentAt: ts("2026-11-12"),
       createdAt: ts("2026-11-10"),
       updatedAt: ts("2026-11-12"),
-    },
-    {
-      rowId: nextId("e0c1"),
-      organizationId: ORG,
-      name: "Holiday hours",
-      fromAddress: "Basalt Studio <hello@basaltstudio.co>",
-      replyTo: null,
-      subject: "Our holiday hours, {{firstName}}",
-      html: "<p>Hi {{firstName}},</p><p>The studio closes December 22 and reopens January 5. Anything for {{company}} that needs to land before the break, send it our way by December 15.</p><p>Happy holidays,<br>Orin</p>",
-      text: "Hi {{firstName}},\n\nThe studio closes December 22 and reopens January 5. Anything for {{company}} that needs to land before the break, send it our way by December 15.\n\nHappy holidays,\nOrin",
-      status: "draft",
-      sentAt: null,
-      createdAt: ts("2026-11-21"),
-      updatedAt: ts("2026-11-21"),
     },
   ];
 
@@ -890,7 +877,7 @@ export const createDemoDb = (): DemoDb => {
   };
 
   const external = people.filter((person) => !person.internal);
-  const [sentCampaign, draftCampaign] = emailCampaigns;
+  const [sentCampaign] = emailCampaigns;
   const emailRecipients: Row[] = [];
 
   // [status, opened, open count, replied] per external contact, in order
@@ -933,26 +920,6 @@ export const createDemoDb = (): DemoDb => {
       createdAt: ts("2026-11-10"),
     });
   });
-
-  for (const person of external.slice(0, 3)) {
-    emailRecipients.push({
-      rowId: nextId("e0d1"),
-      campaignId: draftCampaign?.rowId,
-      personId: person.rowId,
-      email: (person.emails as string[])[0],
-      variables: recipientVariables(person),
-      status: "pending",
-      heraldMessageId: null,
-      error: null,
-      sentAt: null,
-      deliveredAt: null,
-      openedAt: null,
-      openCount: 0,
-      clickedAt: null,
-      repliedAt: null,
-      createdAt: ts("2026-11-21"),
-    });
-  }
 
   const tote = products.find((product) => product.sku === "TOTE-NAT");
   const inventoryAdjustments: Row[] = (

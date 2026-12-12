@@ -6,11 +6,6 @@ type GraphQLClientRequestHeaders = RequestOptions['requestHeaders'];
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-export type AddEmailCampaignRecipientsInput = {
-  campaignId: string;
-  personIds: Array<string>;
-};
-
 export type ApplyInvoiceCreditInput = {
   amount: string;
   invoiceId: string;
@@ -137,17 +132,6 @@ export type CreateDocumentNumberingConfigInput = {
   clientMutationId?: string | null | undefined;
   /** The `DocumentNumberingConfig` to be created by this mutation. */
   documentNumberingConfig: DocumentNumberingConfigInput;
-};
-
-/** All input for the create `EmailCampaign` mutation. */
-export type CreateEmailCampaignInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  /** The `EmailCampaign` to be created by this mutation. */
-  emailCampaign: EmailCampaignInput;
 };
 
 /** All input for the create `InventoryAdjustment` mutation. */
@@ -333,16 +317,6 @@ export type DeleteEmailCampaignInput = {
   rowId: string;
 };
 
-/** All input for the `deleteEmailRecipient` mutation. */
-export type DeleteEmailRecipientInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  rowId: string;
-};
-
 /** All input for the `deleteInvoice` mutation. */
 export type DeleteInvoiceInput = {
   /**
@@ -455,33 +429,6 @@ export type DocumentNumberingConfigPatch = {
   rowId?: string | null | undefined;
   separator?: string | null | undefined;
   sequentialPadding?: number | null | undefined;
-  updatedAt?: Date | null | undefined;
-};
-
-/** An input for mutations affecting `EmailCampaign` */
-export type EmailCampaignInput = {
-  createdAt?: Date | null | undefined;
-  fromAddress: string;
-  html?: string | null | undefined;
-  name: string;
-  organizationId: string;
-  replyTo?: string | null | undefined;
-  rowId?: string | null | undefined;
-  subject: string;
-  text?: string | null | undefined;
-  updatedAt?: Date | null | undefined;
-};
-
-/** Represents an update to a `EmailCampaign`. Fields that are set will be updated. */
-export type EmailCampaignPatch = {
-  createdAt?: Date | null | undefined;
-  fromAddress?: string | null | undefined;
-  html?: string | null | undefined;
-  name?: string | null | undefined;
-  replyTo?: string | null | undefined;
-  rowId?: string | null | undefined;
-  subject?: string | null | undefined;
-  text?: string | null | undefined;
   updatedAt?: Date | null | undefined;
 };
 
@@ -832,14 +779,6 @@ export type SavedViewPatch = {
   updatedAt?: Date | null | undefined;
 };
 
-export type SendEmailCampaignInput = {
-  campaignId: string;
-  /** Send at this time instead of now (the campaign waits as scheduled) */
-  sendAt?: Date | null | undefined;
-  /** Send one preview copy here instead of sending the campaign */
-  testEmail?: string | null | undefined;
-};
-
 /** All input for the `updateCompany` mutation. */
 export type UpdateCompanyInput = {
   /**
@@ -885,18 +824,6 @@ export type UpdateDocumentNumberingConfigInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `DocumentNumberingConfig` being updated. */
   patch: DocumentNumberingConfigPatch;
-  rowId: string;
-};
-
-/** All input for the `updateEmailCampaign` mutation. */
-export type UpdateEmailCampaignInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  /** An object where the defined keys will be set on the `EmailCampaign` being updated. */
-  patch: EmailCampaignPatch;
   rowId: string;
 };
 
@@ -1167,20 +1094,6 @@ export type EmailSendingQueryVariables = Exact<{
 
 export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
-export type CreateEmailCampaignMutationVariables = Exact<{
-  input: CreateEmailCampaignInput;
-}>;
-
-
-export type CreateEmailCampaignMutation = { createEmailCampaign: { emailCampaign: { rowId: string } | null } | null };
-
-export type UpdateEmailCampaignMutationVariables = Exact<{
-  input: UpdateEmailCampaignInput;
-}>;
-
-
-export type UpdateEmailCampaignMutation = { updateEmailCampaign: { emailCampaign: { rowId: string } | null } | null };
-
 export type DeleteEmailCampaignMutationVariables = Exact<{
   input: DeleteEmailCampaignInput;
 }>;
@@ -1194,34 +1107,6 @@ export type UpdateEmailRecipientMutationVariables = Exact<{
 
 
 export type UpdateEmailRecipientMutation = { updateEmailRecipient: { emailRecipient: { rowId: string, repliedAt: string | null } | null } | null };
-
-export type DeleteEmailRecipientMutationVariables = Exact<{
-  input: DeleteEmailRecipientInput;
-}>;
-
-
-export type DeleteEmailRecipientMutation = { deleteEmailRecipient: { deletedEmailRecipientId: string | null } | null };
-
-export type AddEmailCampaignRecipientsMutationVariables = Exact<{
-  input: AddEmailCampaignRecipientsInput;
-}>;
-
-
-export type AddEmailCampaignRecipientsMutation = { addEmailCampaignRecipients: { added: number, skipped: number } };
-
-export type SendEmailCampaignMutationVariables = Exact<{
-  input: SendEmailCampaignInput;
-}>;
-
-
-export type SendEmailCampaignMutation = { sendEmailCampaign: { sent: number, failed: number, scheduledAt: string | null } };
-
-export type CancelScheduledEmailCampaignMutationVariables = Exact<{
-  campaignId: string;
-}>;
-
-
-export type CancelScheduledEmailCampaignMutation = { cancelScheduledEmailCampaign: boolean };
 
 export type ConnectHeraldMutationVariables = Exact<{
   input: ConnectHeraldInput;
@@ -1969,24 +1854,6 @@ export const EmailSendingDocument = gql`
   }
 }
     `;
-export const CreateEmailCampaignDocument = gql`
-    mutation CreateEmailCampaign($input: CreateEmailCampaignInput!) {
-  createEmailCampaign(input: $input) {
-    emailCampaign {
-      rowId
-    }
-  }
-}
-    `;
-export const UpdateEmailCampaignDocument = gql`
-    mutation UpdateEmailCampaign($input: UpdateEmailCampaignInput!) {
-  updateEmailCampaign(input: $input) {
-    emailCampaign {
-      rowId
-    }
-  }
-}
-    `;
 export const DeleteEmailCampaignDocument = gql`
     mutation DeleteEmailCampaign($input: DeleteEmailCampaignInput!) {
   deleteEmailCampaign(input: $input) {
@@ -2002,35 +1869,6 @@ export const UpdateEmailRecipientDocument = gql`
       repliedAt
     }
   }
-}
-    `;
-export const DeleteEmailRecipientDocument = gql`
-    mutation DeleteEmailRecipient($input: DeleteEmailRecipientInput!) {
-  deleteEmailRecipient(input: $input) {
-    deletedEmailRecipientId
-  }
-}
-    `;
-export const AddEmailCampaignRecipientsDocument = gql`
-    mutation AddEmailCampaignRecipients($input: AddEmailCampaignRecipientsInput!) {
-  addEmailCampaignRecipients(input: $input) {
-    added
-    skipped
-  }
-}
-    `;
-export const SendEmailCampaignDocument = gql`
-    mutation SendEmailCampaign($input: SendEmailCampaignInput!) {
-  sendEmailCampaign(input: $input) {
-    sent
-    failed
-    scheduledAt
-  }
-}
-    `;
-export const CancelScheduledEmailCampaignDocument = gql`
-    mutation CancelScheduledEmailCampaign($campaignId: UUID!) {
-  cancelScheduledEmailCampaign(campaignId: $campaignId)
 }
     `;
 export const ConnectHeraldDocument = gql`
@@ -2747,29 +2585,11 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     EmailSending(variables: EmailSendingQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<EmailSendingQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<EmailSendingQuery>({ document: EmailSendingDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'EmailSending', 'query', variables);
     },
-    CreateEmailCampaign(variables: CreateEmailCampaignMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreateEmailCampaignMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<CreateEmailCampaignMutation>({ document: CreateEmailCampaignDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreateEmailCampaign', 'mutation', variables);
-    },
-    UpdateEmailCampaign(variables: UpdateEmailCampaignMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateEmailCampaignMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<UpdateEmailCampaignMutation>({ document: UpdateEmailCampaignDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateEmailCampaign', 'mutation', variables);
-    },
     DeleteEmailCampaign(variables: DeleteEmailCampaignMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeleteEmailCampaignMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<DeleteEmailCampaignMutation>({ document: DeleteEmailCampaignDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeleteEmailCampaign', 'mutation', variables);
     },
     UpdateEmailRecipient(variables: UpdateEmailRecipientMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateEmailRecipientMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<UpdateEmailRecipientMutation>({ document: UpdateEmailRecipientDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateEmailRecipient', 'mutation', variables);
-    },
-    DeleteEmailRecipient(variables: DeleteEmailRecipientMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeleteEmailRecipientMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<DeleteEmailRecipientMutation>({ document: DeleteEmailRecipientDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeleteEmailRecipient', 'mutation', variables);
-    },
-    AddEmailCampaignRecipients(variables: AddEmailCampaignRecipientsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AddEmailCampaignRecipientsMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<AddEmailCampaignRecipientsMutation>({ document: AddEmailCampaignRecipientsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AddEmailCampaignRecipients', 'mutation', variables);
-    },
-    SendEmailCampaign(variables: SendEmailCampaignMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<SendEmailCampaignMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<SendEmailCampaignMutation>({ document: SendEmailCampaignDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'SendEmailCampaign', 'mutation', variables);
-    },
-    CancelScheduledEmailCampaign(variables: CancelScheduledEmailCampaignMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CancelScheduledEmailCampaignMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<CancelScheduledEmailCampaignMutation>({ document: CancelScheduledEmailCampaignDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CancelScheduledEmailCampaign', 'mutation', variables);
     },
     ConnectHerald(variables: ConnectHeraldMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ConnectHeraldMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<ConnectHeraldMutation>({ document: ConnectHeraldDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ConnectHerald', 'mutation', variables);

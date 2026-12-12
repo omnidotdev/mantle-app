@@ -79,10 +79,11 @@ const EmailSendingCard = ({
     >
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Campaigns send through Herald, from domains verified in your Herald
-          account. Deliveries, bounces, and opens are tracked on each recipient.
-          Opens are approximate: some mail apps load images on their own
-          (counted as opened) and others block them (not counted).
+          Email to your contacts is written and sent in Herald, from domains
+          verified in your Herald account, with replies tracked by the reply
+          mailbox you connect in Herald. Connecting here lets Herald email your
+          contacts and saved views, and shows what each contact received on
+          their page.
         </p>
 
         {connected && (
@@ -158,17 +159,20 @@ const EmailSendingCard = ({
           </p>
         )}
 
-        <ReplyMailbox
-          organizationId={organizationId}
-          canManage={canManage}
-          connected={replyTracking}
-          loading={isLoading}
-          onConnected={(status) =>
-            queryClient.setQueryData(useEmailSendingQuery.getKey(variables), {
-              emailSending: { ...data?.emailSending, ...status },
-            })
-          }
-        />
+        {/* only for campaigns sent from Mantle; new email tracks replies in Herald */}
+        {replyTracking && (
+          <ReplyMailbox
+            organizationId={organizationId}
+            canManage={canManage}
+            connected={replyTracking}
+            loading={isLoading}
+            onConnected={(status) =>
+              queryClient.setQueryData(useEmailSendingQuery.getKey(variables), {
+                emailSending: { ...data?.emailSending, ...status },
+              })
+            }
+          />
+        )}
       </div>
     </SectionCard>
   );
@@ -308,9 +312,10 @@ const ReplyMailbox = ({
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        Replies go to your own mailbox, not through Herald. Connect that mailbox
-        and recipients who write back are marked replied, checked every 10
-        minutes. Nothing in the mailbox is changed or marked read.
+        Replies to campaigns sent from Mantle in the last 60 days are still
+        picked up from this mailbox every 10 minutes. Nothing in the mailbox is
+        changed or marked read. Replies to email sent from Herald are tracked by
+        the reply mailbox connected in Herald.
       </p>
 
       {canManage && (

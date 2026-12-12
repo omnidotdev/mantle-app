@@ -6,11 +6,6 @@ import { graphqlFetch } from '@/lib/graphql/graphqlFetch';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
-export type AddEmailCampaignRecipientsInput = {
-  campaignId: string;
-  personIds: Array<string>;
-};
-
 export type ApplyInvoiceCreditInput = {
   amount: string;
   invoiceId: string;
@@ -137,17 +132,6 @@ export type CreateDocumentNumberingConfigInput = {
   clientMutationId?: string | null | undefined;
   /** The `DocumentNumberingConfig` to be created by this mutation. */
   documentNumberingConfig: DocumentNumberingConfigInput;
-};
-
-/** All input for the create `EmailCampaign` mutation. */
-export type CreateEmailCampaignInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  /** The `EmailCampaign` to be created by this mutation. */
-  emailCampaign: EmailCampaignInput;
 };
 
 /** All input for the create `InventoryAdjustment` mutation. */
@@ -333,16 +317,6 @@ export type DeleteEmailCampaignInput = {
   rowId: string;
 };
 
-/** All input for the `deleteEmailRecipient` mutation. */
-export type DeleteEmailRecipientInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  rowId: string;
-};
-
 /** All input for the `deleteInvoice` mutation. */
 export type DeleteInvoiceInput = {
   /**
@@ -455,33 +429,6 @@ export type DocumentNumberingConfigPatch = {
   rowId?: string | null | undefined;
   separator?: string | null | undefined;
   sequentialPadding?: number | null | undefined;
-  updatedAt?: Date | null | undefined;
-};
-
-/** An input for mutations affecting `EmailCampaign` */
-export type EmailCampaignInput = {
-  createdAt?: Date | null | undefined;
-  fromAddress: string;
-  html?: string | null | undefined;
-  name: string;
-  organizationId: string;
-  replyTo?: string | null | undefined;
-  rowId?: string | null | undefined;
-  subject: string;
-  text?: string | null | undefined;
-  updatedAt?: Date | null | undefined;
-};
-
-/** Represents an update to a `EmailCampaign`. Fields that are set will be updated. */
-export type EmailCampaignPatch = {
-  createdAt?: Date | null | undefined;
-  fromAddress?: string | null | undefined;
-  html?: string | null | undefined;
-  name?: string | null | undefined;
-  replyTo?: string | null | undefined;
-  rowId?: string | null | undefined;
-  subject?: string | null | undefined;
-  text?: string | null | undefined;
   updatedAt?: Date | null | undefined;
 };
 
@@ -832,14 +779,6 @@ export type SavedViewPatch = {
   updatedAt?: Date | null | undefined;
 };
 
-export type SendEmailCampaignInput = {
-  campaignId: string;
-  /** Send at this time instead of now (the campaign waits as scheduled) */
-  sendAt?: Date | null | undefined;
-  /** Send one preview copy here instead of sending the campaign */
-  testEmail?: string | null | undefined;
-};
-
 /** All input for the `updateCompany` mutation. */
 export type UpdateCompanyInput = {
   /**
@@ -885,18 +824,6 @@ export type UpdateDocumentNumberingConfigInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `DocumentNumberingConfig` being updated. */
   patch: DocumentNumberingConfigPatch;
-  rowId: string;
-};
-
-/** All input for the `updateEmailCampaign` mutation. */
-export type UpdateEmailCampaignInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  /** An object where the defined keys will be set on the `EmailCampaign` being updated. */
-  patch: EmailCampaignPatch;
   rowId: string;
 };
 
@@ -1167,20 +1094,6 @@ export type EmailSendingQueryVariables = Exact<{
 
 export type EmailSendingQuery = { emailSending: { connected: boolean, domains: Array<string>, replyTracking: boolean, contactsLinked: boolean } };
 
-export type CreateEmailCampaignMutationVariables = Exact<{
-  input: CreateEmailCampaignInput;
-}>;
-
-
-export type CreateEmailCampaignMutation = { createEmailCampaign: { emailCampaign: { rowId: string } | null } | null };
-
-export type UpdateEmailCampaignMutationVariables = Exact<{
-  input: UpdateEmailCampaignInput;
-}>;
-
-
-export type UpdateEmailCampaignMutation = { updateEmailCampaign: { emailCampaign: { rowId: string } | null } | null };
-
 export type DeleteEmailCampaignMutationVariables = Exact<{
   input: DeleteEmailCampaignInput;
 }>;
@@ -1194,34 +1107,6 @@ export type UpdateEmailRecipientMutationVariables = Exact<{
 
 
 export type UpdateEmailRecipientMutation = { updateEmailRecipient: { emailRecipient: { rowId: string, repliedAt: string | null } | null } | null };
-
-export type DeleteEmailRecipientMutationVariables = Exact<{
-  input: DeleteEmailRecipientInput;
-}>;
-
-
-export type DeleteEmailRecipientMutation = { deleteEmailRecipient: { deletedEmailRecipientId: string | null } | null };
-
-export type AddEmailCampaignRecipientsMutationVariables = Exact<{
-  input: AddEmailCampaignRecipientsInput;
-}>;
-
-
-export type AddEmailCampaignRecipientsMutation = { addEmailCampaignRecipients: { added: number, skipped: number } };
-
-export type SendEmailCampaignMutationVariables = Exact<{
-  input: SendEmailCampaignInput;
-}>;
-
-
-export type SendEmailCampaignMutation = { sendEmailCampaign: { sent: number, failed: number, scheduledAt: string | null } };
-
-export type CancelScheduledEmailCampaignMutationVariables = Exact<{
-  campaignId: string;
-}>;
-
-
-export type CancelScheduledEmailCampaignMutation = { cancelScheduledEmailCampaign: boolean };
 
 export type ConnectHeraldMutationVariables = Exact<{
   input: ConnectHeraldInput;
@@ -3156,62 +3041,6 @@ useSuspenseInfiniteEmailSendingQuery.getKey = (variables: EmailSendingQueryVaria
 
 useEmailSendingQuery.fetcher = (variables: EmailSendingQueryVariables, options?: RequestInit['headers']) => graphqlFetch<EmailSendingQuery, EmailSendingQueryVariables>(EmailSendingDocument, variables, options);
 
-export const CreateEmailCampaignDocument = new TypedDocumentString(`
-    mutation CreateEmailCampaign($input: CreateEmailCampaignInput!) {
-  createEmailCampaign(input: $input) {
-    emailCampaign {
-      rowId
-    }
-  }
-}
-    `);
-
-export const useCreateEmailCampaignMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<CreateEmailCampaignMutation, TError, CreateEmailCampaignMutationVariables, TContext>) => {
-    
-    return useMutation<CreateEmailCampaignMutation, TError, CreateEmailCampaignMutationVariables, TContext>(
-      {
-    mutationKey: ['CreateEmailCampaign'],
-    mutationFn: (variables?: CreateEmailCampaignMutationVariables) => graphqlFetch<CreateEmailCampaignMutation, CreateEmailCampaignMutationVariables>(CreateEmailCampaignDocument, variables)(),
-    ...options
-  }
-    )};
-
-useCreateEmailCampaignMutation.getKey = () => ['CreateEmailCampaign'];
-
-
-useCreateEmailCampaignMutation.fetcher = (variables: CreateEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateEmailCampaignMutation, CreateEmailCampaignMutationVariables>(CreateEmailCampaignDocument, variables, options);
-
-export const UpdateEmailCampaignDocument = new TypedDocumentString(`
-    mutation UpdateEmailCampaign($input: UpdateEmailCampaignInput!) {
-  updateEmailCampaign(input: $input) {
-    emailCampaign {
-      rowId
-    }
-  }
-}
-    `);
-
-export const useUpdateEmailCampaignMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<UpdateEmailCampaignMutation, TError, UpdateEmailCampaignMutationVariables, TContext>) => {
-    
-    return useMutation<UpdateEmailCampaignMutation, TError, UpdateEmailCampaignMutationVariables, TContext>(
-      {
-    mutationKey: ['UpdateEmailCampaign'],
-    mutationFn: (variables?: UpdateEmailCampaignMutationVariables) => graphqlFetch<UpdateEmailCampaignMutation, UpdateEmailCampaignMutationVariables>(UpdateEmailCampaignDocument, variables)(),
-    ...options
-  }
-    )};
-
-useUpdateEmailCampaignMutation.getKey = () => ['UpdateEmailCampaign'];
-
-
-useUpdateEmailCampaignMutation.fetcher = (variables: UpdateEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateEmailCampaignMutation, UpdateEmailCampaignMutationVariables>(UpdateEmailCampaignDocument, variables, options);
-
 export const DeleteEmailCampaignDocument = new TypedDocumentString(`
     mutation DeleteEmailCampaign($input: DeleteEmailCampaignInput!) {
   deleteEmailCampaign(input: $input) {
@@ -3266,111 +3095,6 @@ useUpdateEmailRecipientMutation.getKey = () => ['UpdateEmailRecipient'];
 
 
 useUpdateEmailRecipientMutation.fetcher = (variables: UpdateEmailRecipientMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateEmailRecipientMutation, UpdateEmailRecipientMutationVariables>(UpdateEmailRecipientDocument, variables, options);
-
-export const DeleteEmailRecipientDocument = new TypedDocumentString(`
-    mutation DeleteEmailRecipient($input: DeleteEmailRecipientInput!) {
-  deleteEmailRecipient(input: $input) {
-    deletedEmailRecipientId
-  }
-}
-    `);
-
-export const useDeleteEmailRecipientMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<DeleteEmailRecipientMutation, TError, DeleteEmailRecipientMutationVariables, TContext>) => {
-    
-    return useMutation<DeleteEmailRecipientMutation, TError, DeleteEmailRecipientMutationVariables, TContext>(
-      {
-    mutationKey: ['DeleteEmailRecipient'],
-    mutationFn: (variables?: DeleteEmailRecipientMutationVariables) => graphqlFetch<DeleteEmailRecipientMutation, DeleteEmailRecipientMutationVariables>(DeleteEmailRecipientDocument, variables)(),
-    ...options
-  }
-    )};
-
-useDeleteEmailRecipientMutation.getKey = () => ['DeleteEmailRecipient'];
-
-
-useDeleteEmailRecipientMutation.fetcher = (variables: DeleteEmailRecipientMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteEmailRecipientMutation, DeleteEmailRecipientMutationVariables>(DeleteEmailRecipientDocument, variables, options);
-
-export const AddEmailCampaignRecipientsDocument = new TypedDocumentString(`
-    mutation AddEmailCampaignRecipients($input: AddEmailCampaignRecipientsInput!) {
-  addEmailCampaignRecipients(input: $input) {
-    added
-    skipped
-  }
-}
-    `);
-
-export const useAddEmailCampaignRecipientsMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<AddEmailCampaignRecipientsMutation, TError, AddEmailCampaignRecipientsMutationVariables, TContext>) => {
-    
-    return useMutation<AddEmailCampaignRecipientsMutation, TError, AddEmailCampaignRecipientsMutationVariables, TContext>(
-      {
-    mutationKey: ['AddEmailCampaignRecipients'],
-    mutationFn: (variables?: AddEmailCampaignRecipientsMutationVariables) => graphqlFetch<AddEmailCampaignRecipientsMutation, AddEmailCampaignRecipientsMutationVariables>(AddEmailCampaignRecipientsDocument, variables)(),
-    ...options
-  }
-    )};
-
-useAddEmailCampaignRecipientsMutation.getKey = () => ['AddEmailCampaignRecipients'];
-
-
-useAddEmailCampaignRecipientsMutation.fetcher = (variables: AddEmailCampaignRecipientsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<AddEmailCampaignRecipientsMutation, AddEmailCampaignRecipientsMutationVariables>(AddEmailCampaignRecipientsDocument, variables, options);
-
-export const SendEmailCampaignDocument = new TypedDocumentString(`
-    mutation SendEmailCampaign($input: SendEmailCampaignInput!) {
-  sendEmailCampaign(input: $input) {
-    sent
-    failed
-    scheduledAt
-  }
-}
-    `);
-
-export const useSendEmailCampaignMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<SendEmailCampaignMutation, TError, SendEmailCampaignMutationVariables, TContext>) => {
-    
-    return useMutation<SendEmailCampaignMutation, TError, SendEmailCampaignMutationVariables, TContext>(
-      {
-    mutationKey: ['SendEmailCampaign'],
-    mutationFn: (variables?: SendEmailCampaignMutationVariables) => graphqlFetch<SendEmailCampaignMutation, SendEmailCampaignMutationVariables>(SendEmailCampaignDocument, variables)(),
-    ...options
-  }
-    )};
-
-useSendEmailCampaignMutation.getKey = () => ['SendEmailCampaign'];
-
-
-useSendEmailCampaignMutation.fetcher = (variables: SendEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<SendEmailCampaignMutation, SendEmailCampaignMutationVariables>(SendEmailCampaignDocument, variables, options);
-
-export const CancelScheduledEmailCampaignDocument = new TypedDocumentString(`
-    mutation CancelScheduledEmailCampaign($campaignId: UUID!) {
-  cancelScheduledEmailCampaign(campaignId: $campaignId)
-}
-    `);
-
-export const useCancelScheduledEmailCampaignMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<CancelScheduledEmailCampaignMutation, TError, CancelScheduledEmailCampaignMutationVariables, TContext>) => {
-    
-    return useMutation<CancelScheduledEmailCampaignMutation, TError, CancelScheduledEmailCampaignMutationVariables, TContext>(
-      {
-    mutationKey: ['CancelScheduledEmailCampaign'],
-    mutationFn: (variables?: CancelScheduledEmailCampaignMutationVariables) => graphqlFetch<CancelScheduledEmailCampaignMutation, CancelScheduledEmailCampaignMutationVariables>(CancelScheduledEmailCampaignDocument, variables)(),
-    ...options
-  }
-    )};
-
-useCancelScheduledEmailCampaignMutation.getKey = () => ['CancelScheduledEmailCampaign'];
-
-
-useCancelScheduledEmailCampaignMutation.fetcher = (variables: CancelScheduledEmailCampaignMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CancelScheduledEmailCampaignMutation, CancelScheduledEmailCampaignMutationVariables>(CancelScheduledEmailCampaignDocument, variables, options);
 
 export const ConnectHeraldDocument = new TypedDocumentString(`
     mutation ConnectHerald($input: ConnectHeraldInput!) {

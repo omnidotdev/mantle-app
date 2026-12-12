@@ -417,25 +417,6 @@ const DEMO_EMAIL_SENDING = {
   contactsLinked: true,
 };
 
-/** Merge values for a contact, as the API stores them on a recipient */
-const recipientVariables = (person: Row) => {
-  const members = getDb().companyMembers.filter(
-    (member) => member.personId === person.rowId,
-  );
-  const member = members.find((m) => m.isPrimary) ?? members[0];
-  const company = String(find("companies", member?.companyId)?.name ?? "");
-  const firstName = String(person.firstName ?? "");
-  const lastName = String(person.lastName ?? "");
-
-  return {
-    firstName,
-    lastName,
-    fullName: [firstName, lastName].filter(Boolean).join(" "),
-    company,
-    agency: company,
-  };
-};
-
 /** Next free number for a document type, after the highest one in use */
 const nextDocumentNumber = (documentType: unknown) => {
   const isQuote = documentType === "quote";
@@ -816,18 +797,6 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   EmailSending: () => ({ emailSending: DEMO_EMAIL_SENDING }),
   ConnectHerald: () => ({ connectHerald: DEMO_EMAIL_SENDING }),
   LinkHeraldContacts: () => ({ linkHeraldContacts: DEMO_EMAIL_SENDING }),
-  CreateEmailCampaign: (vars) => ({
-    createEmailCampaign: create("emailCampaigns", "emailCampaign")(vars),
-  }),
-  UpdateEmailCampaign: (vars) => ({
-    updateEmailCampaign: {
-      emailCampaign: update(
-        "emailCampaigns",
-        input(vars).rowId,
-        input(vars).patch,
-      ),
-    },
-  }),
   DeleteEmailCampaign: (vars) => {
     const { rowId } = input(vars);
     remove("emailCampaigns", rowId);
@@ -844,102 +813,6 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
       ),
     },
   }),
-  DeleteEmailRecipient: (vars) => {
-    const { rowId } = input(vars);
-    remove("emailRecipients", rowId);
-
-    return { deleteEmailRecipient: { deletedEmailRecipientId: rowId } };
-  },
-  // Contacts without an email, or whose address is already on the campaign,
-  // are skipped, as the API does
-  AddEmailCampaignRecipients: (vars) => {
-    const { campaignId, personIds } = input(vars) as {
-      campaignId: string;
-      personIds: string[];
-    };
-    const campaign = find("emailCampaigns", campaignId);
-    if (!campaign) throw new Error("Campaign not found");
-    if (campaign.status !== "draft") {
-      throw new Error("Recipients can only be added before sending");
-    }
-
-    let added = 0;
-    for (const personId of personIds) {
-      const person = find("people", personId);
-      const email = (person?.emails as string[] | undefined)?.[0];
-      if (!person || !email) continue;
-      const taken = campaignRecipients(campaignId).some(
-        (row) => row.email === email.toLowerCase(),
-      );
-      if (taken) continue;
-
-      insert("emailRecipients", {
-        campaignId,
-        personId,
-        email: email.toLowerCase(),
-        variables: recipientVariables(person),
-      });
-      added++;
-    }
-
-    return {
-      addEmailCampaignRecipients: {
-        added,
-        skipped: personIds.length - added,
-      },
-    };
-  },
-  // Sending only marks recipients as sent; the demo never emails anyone
-  SendEmailCampaign: (vars) => {
-    const { campaignId, testEmail, sendAt } = input(vars);
-    const campaign = find("emailCampaigns", campaignId);
-    if (!campaign) throw new Error("Campaign not found");
-    if (testEmail) {
-      return { sendEmailCampaign: { sent: 1, failed: 0, scheduledAt: null } };
-    }
-    if (sendAt && Date.parse(sendAt as string) > Date.now() + 60_000) {
-      const scheduledAt = new Date(sendAt as string).toISOString();
-      Object.assign(campaign, {
-        status: "scheduled",
-        scheduledAt,
-        updatedAt: nowIso(),
-      });
-      return { sendEmailCampaign: { sent: 0, failed: 0, scheduledAt } };
-    }
-
-    const now = nowIso();
-    const pending = campaignRecipients(campaignId).filter(
-      (row) => row.status === "pending",
-    );
-    for (const row of pending) {
-      Object.assign(row, { status: "queued", sentAt: now });
-    }
-    Object.assign(campaign, {
-      status: "sent",
-      sentAt: now,
-      scheduledAt: null,
-      updatedAt: now,
-    });
-
-    return {
-      sendEmailCampaign: { sent: pending.length, failed: 0, scheduledAt: null },
-    };
-  },
-  CancelScheduledEmailCampaign: (vars) => {
-    const campaign = find(
-      "emailCampaigns",
-      (vars as { campaignId: string }).campaignId,
-    );
-    if (!campaign || campaign.status !== "scheduled") {
-      throw new Error("This campaign is not scheduled");
-    }
-    Object.assign(campaign, {
-      status: "draft",
-      scheduledAt: null,
-      updatedAt: nowIso(),
-    });
-    return { cancelScheduledEmailCampaign: true };
-  },
 
   // Numbering and workspace profile
   GenerateDocumentNumber: (vars) => ({

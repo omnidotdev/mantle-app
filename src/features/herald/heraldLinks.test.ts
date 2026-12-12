@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { heraldOutreachUrl, startHeraldEmailError } from "./heraldLinks";
+import {
+  heraldBroadcastsUrl,
+  heraldOutreachUrl,
+  startHeraldEmailError,
+} from "./heraldLinks";
 
 describe("heraldOutreachUrl", () => {
   it("opens a new outreach email on the audience", () => {
@@ -8,6 +12,14 @@ describe("heraldOutreachUrl", () => {
       heraldOutreachUrl("basalt", "aud-1", "https://herald.omni.dev/"),
     ).toBe(
       "https://herald.omni.dev/@basalt/broadcasts?new=1&audience=aud-1&kind=outreach",
+    );
+  });
+});
+
+describe("heraldBroadcastsUrl", () => {
+  it("links to the workspace's broadcasts", () => {
+    expect(heraldBroadcastsUrl("basalt", "https://herald.omni.dev/")).toBe(
+      "https://herald.omni.dev/@basalt/broadcasts",
     );
   });
 });
