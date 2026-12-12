@@ -1,0 +1,28 @@
+import { HERALD_APP_URL } from "@/lib/config/env.config";
+
+/**
+ * Herald's editor for a new outreach email to a Herald audience. Herald owns
+ * composing, approval, and sending, so Mantle links here instead of writing
+ * the email itself
+ */
+export const heraldOutreachUrl = (
+  workspaceSlug: string,
+  audienceId: string,
+  base: string = HERALD_APP_URL,
+): string => {
+  const params = new URLSearchParams({
+    new: "1",
+    audience: audienceId,
+    kind: "outreach",
+  });
+  return `${base.replace(/\/+$/, "")}/@${encodeURIComponent(workspaceSlug)}/broadcasts?${params.toString()}`;
+};
+
+/** Toast copy for a refused or failed "Email in Herald" */
+export const startHeraldEmailError = (code: string | undefined): string => {
+  if (code === "HERALD_NOT_CONNECTED")
+    return "Connect Herald in Settings to email your contacts.";
+  if (code === "NOT_FOUND")
+    return "That view no longer exists. Refresh the page and try again.";
+  return "Couldn't open Herald. Check the Herald connection in Settings, then try again.";
+};

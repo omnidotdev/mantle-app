@@ -28,6 +28,7 @@ import {
   parseFieldFilters,
   serializeFieldFilters,
 } from "@/features/customFields/values";
+import EmailInHeraldButton from "@/features/herald/components/EmailInHeraldButton";
 import {
   parseColumnMatch,
   serializeColumnMatch,
@@ -1176,6 +1177,15 @@ const ContactsTable = ({
             }),
           })
         }
+        viewAction={(view, blockedReason) => (
+          <EmailInHeraldButton
+            organizationId={organizationId}
+            workspaceSlug={workspaceSlug}
+            viewId={view?.id ?? null}
+            blockedReason={blockedReason}
+            label={view ? "Email this view" : "Email all contacts"}
+          />
+        )}
       />
       <ListToolbar>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">

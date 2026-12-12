@@ -1500,6 +1500,14 @@ export type DeleteSavedViewMutationVariables = Exact<{
 
 export type DeleteSavedViewMutation = { deleteSavedView: { deletedSavedViewId: string | null } | null };
 
+export type StartHeraldEmailMutationVariables = Exact<{
+  organizationId: string;
+  savedViewId?: string | null | undefined;
+}>;
+
+
+export type StartHeraldEmailMutation = { startHeraldEmail: { audienceId: string, created: boolean } };
+
 export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
 
 export type WorkspaceProfileQueryVariables = Exact<{
@@ -5331,6 +5339,33 @@ useDeleteSavedViewMutation.getKey = () => ['DeleteSavedView'];
 
 
 useDeleteSavedViewMutation.fetcher = (variables: DeleteSavedViewMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteSavedViewMutation, DeleteSavedViewMutationVariables>(DeleteSavedViewDocument, variables, options);
+
+export const StartHeraldEmailDocument = new TypedDocumentString(`
+    mutation StartHeraldEmail($organizationId: String!, $savedViewId: UUID) {
+  startHeraldEmail(organizationId: $organizationId, savedViewId: $savedViewId) {
+    audienceId
+    created
+  }
+}
+    `);
+
+export const useStartHeraldEmailMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<StartHeraldEmailMutation, TError, StartHeraldEmailMutationVariables, TContext>) => {
+    
+    return useMutation<StartHeraldEmailMutation, TError, StartHeraldEmailMutationVariables, TContext>(
+      {
+    mutationKey: ['StartHeraldEmail'],
+    mutationFn: (variables?: StartHeraldEmailMutationVariables) => graphqlFetch<StartHeraldEmailMutation, StartHeraldEmailMutationVariables>(StartHeraldEmailDocument, variables)(),
+    ...options
+  }
+    )};
+
+useStartHeraldEmailMutation.getKey = () => ['StartHeraldEmail'];
+
+
+useStartHeraldEmailMutation.fetcher = (variables: StartHeraldEmailMutationVariables, options?: RequestInit['headers']) => graphqlFetch<StartHeraldEmailMutation, StartHeraldEmailMutationVariables>(StartHeraldEmailDocument, variables, options);
 
 export const WorkspaceProfileDocument = new TypedDocumentString(`
     query WorkspaceProfile($organizationId: String!) {
