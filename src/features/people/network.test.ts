@@ -3,11 +3,15 @@ import { describe, expect, test } from "bun:test";
 import {
   buildNetwork,
   engagementFrom,
+  engagementSince,
   groupByOptions,
+  heraldBroadcasts,
+  heraldEngagementRecords,
   revenueFrom,
 } from "@/features/people/network";
 
 import type { CustomField } from "@/features/customFields/types";
+import type { HeraldCopy } from "@/features/people/network";
 import type { Company, Person } from "@/features/people/types";
 
 const person = (id: string, overrides: Partial<Person> = {}): Person => ({
@@ -317,5 +321,73 @@ describe("revenue", () => {
 
   test("no paid invoices means no currency", () => {
     expect(revenueFrom([]).currency).toBeNull();
+  });
+});
+
+describe("Herald email on the map", () => {
+  const now = new Date("2026-12-11T15:30:00.000Z");
+  const copy = (overrides: Partial<HeraldCopy> = {}): HeraldCopy => ({
+    messageId: "m-1",
+    personId: "p-1",
+    broadcastId: "b-1",
+    broadcastName: "Press pitch",
+    state: "delivered",
+    sentAt: "2026-12-10T10:00:00.000Z",
+    ...overrides,
+  });
+
+  test("the window starts at a day boundary, so it holds all day", () => {
+    expect(engagementSince(now)).toBe("2026-09-12T00:00:00.000Z");
+    expect(engagementSince(new Date("2026-12-11T23:59:00.000Z"))).toBe(
+      engagementSince(now),
+    );
+  });
+
+  test("Herald copies count like campaign email", () => {
+    const records = heraldEngagementRecords([
+      copy({
+        personId: "replied",
+        state: "replied",
+        repliedAt: "2026-12-10T12:00:00.000Z",
+      }),
+      copy({
+        personId: "opened",
+        state: "opened",
+        openedAt: "2026-12-10T11:00:00.000Z",
+      }),
+      copy({ personId: "sent", state: "sent" }),
+      copy({ personId: "bounced", state: "bounced" }),
+    ]);
+    const engagement = engagementFrom(records, { now });
+    expect(engagement.get("replied")?.status).toBe("replied");
+    expect(engagement.get("opened")?.status).toBe("opened");
+    expect(engagement.get("sent")?.status).toBe("sent");
+    expect(engagement.get("bounced")?.status).toBe("bounced");
+  });
+
+  test("a broadcast can be picked like a campaign", () => {
+    const records = heraldEngagementRecords([
+      copy({
+        personId: "a",
+        broadcastId: "b-1",
+        state: "replied",
+        repliedAt: "2026-12-10T12:00:00.000Z",
+      }),
+      copy({ personId: "b", broadcastId: "b-2" }),
+    ]);
+    const onlyFirst = engagementFrom(records, { campaignId: "b-1", now });
+    expect([...onlyFirst.keys()]).toEqual(["a"]);
+  });
+
+  test("lists each broadcast once, with its latest send", () => {
+    expect(
+      heraldBroadcasts([
+        copy({ messageId: "1", sentAt: "2026-12-01T00:00:00.000Z" }),
+        copy({ messageId: "2", sentAt: "2026-12-05T00:00:00.000Z" }),
+        copy({ messageId: "3", broadcastId: null }),
+      ]),
+    ).toEqual([
+      { rowId: "b-1", name: "Press pitch", sentAt: "2026-12-05T00:00:00.000Z" },
+    ]);
   });
 });

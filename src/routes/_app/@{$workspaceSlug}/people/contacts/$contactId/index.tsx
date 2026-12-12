@@ -446,6 +446,7 @@ const ContactPage = () => {
           {app.modules.campaigns.enabled && (
             <ContactEmailActivity
               personId={person.id}
+              organizationId={organizationId ?? ""}
               workspaceSlug={workspaceSlug}
             />
           )}

@@ -3,6 +3,7 @@ import {
   AllPeopleDocument,
   CompanyMembersByCompanyDocument,
   CompanyMembersByPersonDocument,
+  HeraldEmailActivityDocument,
   PaidInvoiceTotalsDocument,
   WorkspaceCompanyMembersDocument,
   WorkspaceEmailEngagementDocument,
@@ -10,6 +11,7 @@ import {
   useAllPeopleQuery,
   useCompanyMembersByCompanyQuery,
   useCompanyMembersByPersonQuery,
+  useHeraldEmailActivityQuery,
   usePaidInvoiceTotalsQuery,
   useWorkspaceCompanyMembersQuery,
   useWorkspaceEmailEngagementQuery,
@@ -27,6 +29,8 @@ import type {
   CompanyMembersByCompanyQueryVariables,
   CompanyMembersByPersonQuery,
   CompanyMembersByPersonQueryVariables,
+  HeraldEmailActivityQuery,
+  HeraldEmailActivityQueryVariables,
   PaidInvoiceTotalsQuery,
   PaidInvoiceTotalsQueryVariables,
   WorkspaceCompanyMembersQuery,
@@ -184,4 +188,47 @@ export const useWorkspaceEmailEngagement = (
         return data.emailRecipients;
       }),
     }),
+  });
+
+/** Herald's page size for email activity */
+const HERALD_ACTIVITY_PAGE = 500;
+/** Most pages read for the workspace map (10,000 emails) */
+const HERALD_ACTIVITY_MAX_PAGES = 20;
+
+/**
+ * Every email Herald sent the workspace's contacts since a time, read live
+ * from Herald page by page (Herald owns the email; Mantle keeps no copy).
+ * Keep `since` stable across renders (a day boundary), since it is part of
+ * the query key
+ */
+export const useWorkspaceHeraldActivity = (
+  variables: { organizationId: string; since: Date },
+  options?: ListOptions<HeraldEmailActivityQuery>,
+) =>
+  useHeraldEmailActivityQuery<HeraldEmailActivityQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<HeraldEmailActivityQuery> => {
+      const copies: HeraldEmailActivityQuery["heraldEmailActivity"]["copies"] =
+        [];
+      let connected = false;
+      let hasMore = true;
+      for (
+        let pageIndex = 0;
+        hasMore && pageIndex < HERALD_ACTIVITY_MAX_PAGES;
+        pageIndex++
+      ) {
+        const data = await graphqlFetch<
+          HeraldEmailActivityQuery,
+          HeraldEmailActivityQueryVariables
+        >(HeraldEmailActivityDocument.toString(), {
+          ...variables,
+          first: HERALD_ACTIVITY_PAGE,
+          offset: pageIndex * HERALD_ACTIVITY_PAGE,
+        })();
+        connected = data.heraldEmailActivity.connected;
+        hasMore = data.heraldEmailActivity.hasMore;
+        copies.push(...data.heraldEmailActivity.copies);
+      }
+      return { heraldEmailActivity: { connected, hasMore, copies } };
+    },
   });

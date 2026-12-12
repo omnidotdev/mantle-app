@@ -1246,6 +1246,17 @@ export type WorkspaceEmailEngagementQueryVariables = Exact<{
 
 export type WorkspaceEmailEngagementQuery = { emailRecipients: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ personId: string | null, campaignId: string, status: string, sentAt: string | null, openedAt: string | null, clickedAt: string | null, repliedAt: string | null } | null> } | null };
 
+export type HeraldEmailActivityQueryVariables = Exact<{
+  organizationId: string;
+  personId?: string | null | undefined;
+  since?: Date | null | undefined;
+  first?: number | null | undefined;
+  offset?: number | null | undefined;
+}>;
+
+
+export type HeraldEmailActivityQuery = { heraldEmailActivity: { connected: boolean, hasMore: boolean, copies: Array<{ messageId: string, personId: string, email: string, broadcastId: string | null, broadcastName: string | null, subject: string, state: string, sentAt: string, openedAt: string | null, openCount: number, clickedAt: string | null, repliedAt: string | null }> } };
+
 export type AllInvoicesQueryVariables = Exact<{
   organizationId: string;
 }>;
@@ -3518,6 +3529,116 @@ useSuspenseInfiniteWorkspaceEmailEngagementQuery.getKey = (variables: WorkspaceE
 
 
 useWorkspaceEmailEngagementQuery.fetcher = (variables: WorkspaceEmailEngagementQueryVariables, options?: RequestInit['headers']) => graphqlFetch<WorkspaceEmailEngagementQuery, WorkspaceEmailEngagementQueryVariables>(WorkspaceEmailEngagementDocument, variables, options);
+
+export const HeraldEmailActivityDocument = new TypedDocumentString(`
+    query HeraldEmailActivity($organizationId: String!, $personId: UUID, $since: Datetime, $first: Int, $offset: Int) {
+  heraldEmailActivity(
+    organizationId: $organizationId
+    personId: $personId
+    since: $since
+    first: $first
+    offset: $offset
+  ) {
+    connected
+    hasMore
+    copies {
+      messageId
+      personId
+      email
+      broadcastId
+      broadcastName
+      subject
+      state
+      sentAt
+      openedAt
+      openCount
+      clickedAt
+      repliedAt
+    }
+  }
+}
+    `);
+
+export const useHeraldEmailActivityQuery = <
+      TData = HeraldEmailActivityQuery,
+      TError = unknown
+    >(
+      variables: HeraldEmailActivityQueryVariables,
+      options?: Omit<UseQueryOptions<HeraldEmailActivityQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<HeraldEmailActivityQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<HeraldEmailActivityQuery, TError, TData>(
+      {
+    queryKey: ['HeraldEmailActivity', variables],
+    queryFn: graphqlFetch<HeraldEmailActivityQuery, HeraldEmailActivityQueryVariables>(HeraldEmailActivityDocument, variables),
+    ...options
+  }
+    )};
+
+useHeraldEmailActivityQuery.getKey = (variables: HeraldEmailActivityQueryVariables) => ['HeraldEmailActivity', variables];
+
+export const useSuspenseHeraldEmailActivityQuery = <
+      TData = HeraldEmailActivityQuery,
+      TError = unknown
+    >(
+      variables: HeraldEmailActivityQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<HeraldEmailActivityQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<HeraldEmailActivityQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<HeraldEmailActivityQuery, TError, TData>(
+      {
+    queryKey: ['HeraldEmailActivity', variables],
+    queryFn: graphqlFetch<HeraldEmailActivityQuery, HeraldEmailActivityQueryVariables>(HeraldEmailActivityDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseHeraldEmailActivityQuery.getKey = (variables: HeraldEmailActivityQueryVariables) => ['HeraldEmailActivity', variables];
+
+export const useInfiniteHeraldEmailActivityQuery = <
+      TData = InfiniteData<HeraldEmailActivityQuery>,
+      TError = unknown
+    >(
+      variables: HeraldEmailActivityQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<HeraldEmailActivityQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<HeraldEmailActivityQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<HeraldEmailActivityQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['HeraldEmailActivity.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<HeraldEmailActivityQuery, HeraldEmailActivityQueryVariables>(HeraldEmailActivityDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteHeraldEmailActivityQuery.getKey = (variables: HeraldEmailActivityQueryVariables) => ['HeraldEmailActivity.infinite', variables];
+
+export const useSuspenseInfiniteHeraldEmailActivityQuery = <
+      TData = InfiniteData<HeraldEmailActivityQuery>,
+      TError = unknown
+    >(
+      variables: HeraldEmailActivityQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<HeraldEmailActivityQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<HeraldEmailActivityQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<HeraldEmailActivityQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['HeraldEmailActivity.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<HeraldEmailActivityQuery, HeraldEmailActivityQueryVariables>(HeraldEmailActivityDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteHeraldEmailActivityQuery.getKey = (variables: HeraldEmailActivityQueryVariables) => ['HeraldEmailActivity.infinite', variables];
+
+
+useHeraldEmailActivityQuery.fetcher = (variables: HeraldEmailActivityQueryVariables, options?: RequestInit['headers']) => graphqlFetch<HeraldEmailActivityQuery, HeraldEmailActivityQueryVariables>(HeraldEmailActivityDocument, variables, options);
 
 export const AllInvoicesDocument = new TypedDocumentString(`
     query AllInvoices($organizationId: String!) {

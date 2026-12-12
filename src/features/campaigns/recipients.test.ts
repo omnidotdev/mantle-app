@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import {
   formatRate,
+  heraldCopyStatus,
   rate,
   recipientState,
   summarizeRecipients,
@@ -78,5 +79,20 @@ describe("rate", () => {
     expect(rate(0, 0)).toBeNull();
     expect(formatRate(rate(2, 3))).toBe("67%");
     expect(formatRate(null)).toBe("");
+  });
+});
+
+describe("heraldCopyStatus", () => {
+  it("reads a Herald copy like a campaign recipient", () => {
+    const at = "2026-12-10T10:00:00.000Z";
+    const read = (state: string, times = {}) =>
+      recipientState({ status: heraldCopyStatus(state), ...times });
+    expect(read("sent")).toBe("sent");
+    expect(read("delivered")).toBe("delivered");
+    expect(read("opened", { openedAt: at })).toBe("opened");
+    expect(read("replied", { repliedAt: at })).toBe("replied");
+    expect(read("bounced")).toBe("bounced");
+    expect(read("complained")).toBe("complained");
+    expect(read("failed")).toBe("failed");
   });
 });

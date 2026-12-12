@@ -41,6 +41,17 @@ export const RECIPIENT_STATE_LABELS: Record<RecipientState, string> = {
 const PROBLEM_STATUSES = new Set(["bounced", "complained", "failed"]);
 
 /**
+ * The delivery status a Herald copy's state stands for, so Herald email reads
+ * like a campaign recipient here. Herald folds opens and replies into the
+ * state; their times say the rest
+ */
+export const heraldCopyStatus = (state: string): string => {
+  if (state === "sent") return "queued";
+  if (state === "opened" || state === "replied") return "delivered";
+  return state;
+};
+
+/**
  * A recipient's state. A reply wins over everything (it proves the message
  * arrived), then a delivery problem, then an open, then plain delivery
  */

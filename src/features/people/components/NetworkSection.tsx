@@ -15,7 +15,10 @@ import {
   ENGAGEMENT_WINDOW_DAYS,
   buildNetwork,
   engagementFrom,
+  engagementSince,
   groupByOptions,
+  heraldBroadcasts,
+  heraldEngagementRecords,
   revenueFrom,
 } from "@/features/people/network";
 import { useEmailCampaignsQuery } from "@/generated/graphql";
@@ -23,6 +26,7 @@ import {
   usePaidInvoiceTotals,
   useWorkspaceCompanyMembers,
   useWorkspaceEmailEngagement,
+  useWorkspaceHeraldActivity,
 } from "@/lib/graphql/listQueries";
 import PeopleMap from "./PeopleMap";
 
@@ -95,14 +99,27 @@ const NetworkSection = ({
   const { data: engagementData, isLoading: engagementLoading } =
     useWorkspaceEmailEngagement({ organizationId });
   const { data: campaignsData } = useEmailCampaignsQuery({ organizationId });
+  // Herald broadcasts reach contacts too; read the engagement window from
+  // Herald (a day boundary keeps the query key stable)
+  const heraldSince = useMemo(() => new Date(engagementSince()), []);
+  const { data: heraldData, isLoading: heraldLoading } =
+    useWorkspaceHeraldActivity({ organizationId, since: heraldSince });
+  const heraldCopies = useMemo(
+    () => heraldData?.heraldEmailActivity.copies ?? [],
+    [heraldData],
+  );
 
-  // Campaigns that went out, newest first, for the color-by control
+  // Campaigns and Herald broadcasts that went out, newest first, for the
+  // color-by control
   const campaigns = useMemo(
     () =>
-      (campaignsData?.emailCampaigns?.nodes ?? [])
-        .flatMap((c) => (c?.sentAt ? [c] : []))
-        .sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? "")),
-    [campaignsData],
+      [
+        ...(campaignsData?.emailCampaigns?.nodes ?? []).flatMap((c) =>
+          c?.sentAt ? [{ rowId: c.rowId, name: c.name, sentAt: c.sentAt }] : [],
+        ),
+        ...heraldBroadcasts(heraldCopies),
+      ].sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? "")),
+    [campaignsData, heraldCopies],
   );
   const campaignNames = useMemo(
     () => new Map(campaigns.map((c) => [c.rowId, c.name])),
@@ -147,12 +164,15 @@ const NetworkSection = ({
   const engagement = useMemo(
     () =>
       engagementFrom(
-        (engagementData?.emailRecipients?.nodes ?? []).flatMap((node) =>
-          node ? [node] : [],
-        ),
+        [
+          ...(engagementData?.emailRecipients?.nodes ?? []).flatMap((node) =>
+            node ? [node] : [],
+          ),
+          ...heraldEngagementRecords(heraldCopies),
+        ],
         { campaignId: activeCampaign },
       ),
-    [engagementData, activeCampaign],
+    [engagementData, heraldCopies, activeCampaign],
   );
 
   const map = useMemo(
@@ -168,7 +188,8 @@ const NetworkSection = ({
     [people, companies, memberships, fields, activeValue, revenue],
   );
 
-  const loading = membersLoading || revenueLoading || engagementLoading;
+  const loading =
+    membersLoading || revenueLoading || engagementLoading || heraldLoading;
   const byRevenue = sizeBy === "revenue";
   const coloring = activeCampaign
     ? `how they answered ${campaignNames.get(activeCampaign)}`
