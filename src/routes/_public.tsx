@@ -3,7 +3,7 @@ import {
   SiGithub as GithubIcon,
   SiX as XSocialIcon,
 } from "@icons-pack/react-simple-icons";
-import { useIdentitySync } from "@omnidotdev/providers/react";
+import { safeReturnPath, useIdentitySync } from "@omnidotdev/providers/react";
 import { AppFooter } from "@omnidotdev/thornberry/app-footer";
 import { Badge } from "@omnidotdev/thornberry/badge";
 import {
@@ -11,6 +11,7 @@ import {
   createFileRoute,
   useRouteContext,
   useRouter,
+  useSearch,
 } from "@tanstack/react-router";
 import { MenuIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/_public")({
 function PublicLayout() {
   const router = useRouter();
   const { session, authBaseUrl } = useRouteContext({ from: "__root__" });
+  const search = useSearch({ strict: false }) as { redirect?: unknown };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // A dead session looks signed in but can never reach a workspace, so sign in
@@ -60,7 +62,11 @@ function PublicLayout() {
 
   const handleSignIn = async () => {
     try {
-      await signIn({ redirectUrl: BASE_URL, providerId: "omni" });
+      await signIn({
+        // return to the page asked for, when the landing carries one
+        redirectUrl: safeReturnPath(search.redirect) ?? BASE_URL,
+        providerId: "omni",
+      });
     } catch (error) {
       console.error("[handleSignIn] OAuth sign-in failed:", error);
     }

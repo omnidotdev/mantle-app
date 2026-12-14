@@ -19,8 +19,11 @@ import { followSignOut, followSwitch } from "@/lib/auth/followIdentity";
  * workspace is always carried in the URL rather than a global switcher.
  */
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ context: { session } }) => {
-    if (!session?.user) throw redirect({ to: "/" });
+  beforeLoad: async ({ context: { session }, location }) => {
+    // keep the page asked for (an email link, say) through sign-in
+    if (!session?.user) {
+      throw redirect({ to: "/", search: { redirect: location.href } });
+    }
   },
   component: AuthenticatedLayout,
 });
