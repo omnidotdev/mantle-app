@@ -1,3 +1,7 @@
+import {
+  startSignInOnce,
+  validateReturnSearch,
+} from "@omnidotdev/providers/react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
@@ -10,6 +14,7 @@ import {
   RocketIcon,
   UsersIcon,
 } from "lucide-react";
+import { useCallback, useEffect } from "react";
 import { LuGithub as GithubIcon } from "react-icons/lu";
 
 import StatusBadge from "@/components/core/StatusBadge";
@@ -24,14 +29,20 @@ import { getLastOrgCookie } from "@/server/functions/lastWorkspace";
 import type { LucideIcon } from "lucide-react";
 
 export const Route = createFileRoute("/_public/")({
-  beforeLoad: async ({ context: { session } }) => {
+  // A signed-in page reached while signed out arrives with that page in
+  // `redirect` (same-origin paths only), and sign-in returns to it
+  validateSearch: validateReturnSearch,
+  beforeLoad: async ({ context: { session }, search }) => {
     const user = session?.user;
 
     if (!user) return;
 
-    // Fully provisioned: send them into their last-visited workspace (or their
-    // first one), so the active workspace is always carried in the URL
+    // Fully provisioned: send them on to the page they asked for, or else into
+    // their last-visited workspace (or their first one), so the active
+    // workspace is always carried in the URL
     if (user.identityProviderId) {
+      if (search.redirect) throw redirect({ href: search.redirect });
+
       const organizations = session?.organizations ?? [];
       const lastSlug = await getLastOrgCookie();
       const landing =
@@ -137,12 +148,6 @@ const previewInvoices = [
   },
 ];
 
-const startSignIn = () =>
-  signIn({
-    redirectUrl: BASE_URL,
-    providerId: "omni",
-  });
-
 /** Static, non-interactive mini dashboard shown beside the hero copy */
 const ProductShot = () => (
   <div
@@ -196,6 +201,23 @@ const ProductShot = () => (
 );
 
 function HomePage() {
+  const { redirect: returnTo } = Route.useSearch();
+
+  const startSignIn = useCallback(
+    () =>
+      signIn({
+        redirectUrl: returnTo ?? BASE_URL,
+        providerId: "omni",
+      }),
+    [returnTo],
+  );
+
+  // A link to a signed-in page goes straight on to sign-in; one tab starts
+  // it and the others reload once it is done
+  useEffect(() => {
+    if (returnTo) startSignInOnce(() => startSignIn());
+  }, [returnTo, startSignIn]);
+
   return (
     <>
       {/* Hero */}
