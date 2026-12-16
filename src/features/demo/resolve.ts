@@ -1,3 +1,7 @@
+import { GraphQLError } from "graphql";
+import { ClientError } from "graphql-request";
+import Papa from "papaparse";
+
 import {
   INVOICE_NOTES,
   createDemoDb,
@@ -519,7 +523,11 @@ const DEMO_EMAIL_SENDING = {
   contactsLinked: true,
 };
 
-/** The workspace's modules as the API lists them: core always on, Partners off */
+/**
+ * The workspace's modules as the API lists them. Core modules are always on;
+ * the demo has no Settings page, so its sample workspace starts with
+ * Partners on
+ */
 const DEMO_MODULES = [
   ["people", "People", "core"],
   ["invoices", "Invoices", "core"],
@@ -529,8 +537,8 @@ const DEMO_MODULES = [
   ["partners", "Partners", "optional"],
 ] as const;
 
-// Optional modules the visitor switched on, kept until a reload like the data
-const demoEnabledModules = new Set<string>();
+// Optional modules turned on, kept until a reload like the data
+const demoEnabledModules = new Set<string>(["partners"]);
 
 const demoModule = ([id, label, mode]: (typeof DEMO_MODULES)[number]) => ({
   id,
@@ -615,6 +623,513 @@ const partnerStatements = (programId: unknown) => {
         conversionCount: counted.length,
       };
     });
+};
+
+/**
+ * A refusal shaped like the API's, so the screens show the same plain message
+ * for its code
+ */
+const demoError = (message: string, code: string) =>
+  new ClientError(
+    {
+      status: 200,
+      headers: new Headers(),
+      body: "",
+      errors: [new GraphQLError(message, { extensions: { code } })],
+    },
+    { query: "" },
+  );
+
+/** The rate a partner earns: their own deal, else the program's (its first level) */
+const partnerRate = (programId: unknown, partnerId: unknown): number => {
+  const { commissionRules } = getDb();
+  const rule =
+    commissionRules.find((r) => r.partnerId && r.partnerId === partnerId) ??
+    commissionRules.find((r) => r.programId === programId && !r.partnerId);
+  if (!rule) return 0;
+  if (rule.rate != null) return Number(rule.rate);
+
+  const levels = Array.isArray(rule.levels)
+    ? (rule.levels as { rate?: unknown }[])
+    : [];
+
+  return Number(levels[0]?.rate ?? 0);
+};
+
+/** `n` days after a `YYYY-MM-DD` date */
+const daysAfter = (key: string, n: number) =>
+  new Date(Date.parse(`${key}T00:00:00.000Z`) + n * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+/** Etsy writes dates as MM/DD/YY or MM/DD/YYYY */
+const etsyDate = (value: string) => {
+  const iso = /^\d{4}-\d{2}-\d{2}/.exec(value);
+  if (iso) return iso[0];
+
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/.exec(value);
+  if (!m) throw demoError(`Unrecognized date "${value}"`, "INVALID_FILE");
+  const [, mm = "", dd = "", yy = ""] = m;
+
+  return `${yy.length === 2 ? `20${yy}` : yy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+};
+
+const ETSY_COLUMNS = ["Sale Date", "Order ID", "Coupon Code", "Order Value"];
+
+const etsyMoney = (value: string | undefined) =>
+  Number((value ?? "").replace(/[^0-9.-]/g, "")) || 0;
+
+/**
+ * The Etsy import, as the API runs it: coded orders become conversions with
+ * pending commissions, doubtful ones are held for review, and orders already
+ * imported change nothing. Buyer columns are never read
+ */
+const importEtsyOrders = (vars: Vars) => {
+  const { programId, files, dryRun } = input(vars) as {
+    programId: string;
+    files: string[];
+    dryRun: boolean;
+  };
+  const program = find("partnerPrograms", programId);
+  if (!program) throw demoError("Program not found", "NOT_FOUND");
+  if (!files?.length)
+    throw demoError("Add at least one Etsy Orders export", "INVALID_FILE");
+
+  let parsedRows = 0;
+  const orders = new Map<
+    string,
+    {
+      id: string;
+      date: string;
+      code: string;
+      base: number;
+      adjusted: boolean;
+      currency: string;
+    }
+  >();
+
+  files.forEach((text, index) => {
+    const rows = Papa.parse<Record<string, string>>(text.trim(), {
+      header: true,
+      skipEmptyLines: true,
+      transformHeader: (header) => header.trim(),
+    }).data;
+    const first = rows[0];
+    const missing = first ? ETSY_COLUMNS.filter((c) => !(c in first)) : [];
+    if (missing.length) {
+      throw demoError(
+        `${files.length > 1 ? `File ${index + 1}: ` : ""}Not an Etsy Orders export: missing ${missing.join(", ")}. Download Orders, not Order Items`,
+        "INVALID_FILE",
+      );
+    }
+    parsedRows += rows.length;
+
+    for (const row of rows) {
+      const id = row["Order ID"]?.trim();
+      const code = row["Coupon Code"]?.trim().toUpperCase();
+      if (!id || !code) continue;
+      const total = etsyMoney(row["Order Total"]);
+      const adjustedTotal = row["Adjusted Order Total"]?.trim();
+
+      orders.set(id, {
+        id,
+        date: etsyDate(row["Sale Date"] ?? ""),
+        code,
+        base: Math.max(
+          0,
+          Math.round(
+            (etsyMoney(row["Order Value"]) -
+              etsyMoney(row["Discount Amount"])) *
+              100,
+          ),
+        ),
+        adjusted:
+          !!adjustedTotal && Math.abs(etsyMoney(adjustedTotal) - total) > 0.005,
+        currency: (row.Currency?.trim() || "USD").toUpperCase(),
+      });
+    }
+  });
+
+  const db = getDb();
+  const programPartners = db.partners.filter((p) => p.programId === programId);
+  const partnerIds = new Set<unknown>(programPartners.map((p) => p.rowId));
+  const codes = new Map(
+    db.referralCodes
+      .filter((c) => partnerIds.has(c.partnerId))
+      .map((c) => [String(c.code), c]),
+  );
+  const partnerName = (partnerId: unknown) => {
+    const partner = find("partners", partnerId);
+    const person = partner ? personRef(partner.personId) : null;
+
+    return person ? `${person.firstName} ${person.lastName ?? ""}`.trim() : "";
+  };
+
+  const unmatched = new Map<string, number>();
+  const review: Record<string, unknown>[] = [];
+  const perPartner = new Map<
+    string,
+    { newCount: number; base: number; commission: number }
+  >();
+  let newConversions = 0;
+  let unchangedConversions = 0;
+  let beforeStart = 0;
+
+  for (const order of orders.values()) {
+    const code = codes.get(order.code);
+    if (!code) {
+      unmatched.set(order.code, (unmatched.get(order.code) ?? 0) + 1);
+      continue;
+    }
+    if (db.conversions.some((c) => c.externalOrderId === order.id)) {
+      unchangedConversions++;
+      continue;
+    }
+
+    const partner = find("partners", code.partnerId);
+    if (
+      !partner ||
+      order.date < String(partner.startedOn) ||
+      (partner.endedOn && order.date >= String(partner.endedOn))
+    ) {
+      beforeStart++;
+      continue;
+    }
+
+    const reason = order.adjusted
+      ? "adjusted"
+      : order.currency !== program.currency
+        ? "currency"
+        : null;
+    const rate = partnerRate(programId, partner.rowId);
+    const commission = reason ? 0 : Math.round(order.base * rate);
+    const totals = perPartner.get(String(partner.rowId)) ?? {
+      newCount: 0,
+      base: 0,
+      commission: 0,
+    };
+    totals.newCount++;
+    if (!reason) {
+      totals.base += order.base;
+      totals.commission += commission;
+    }
+    perPartner.set(String(partner.rowId), totals);
+    newConversions++;
+    if (reason)
+      review.push({
+        externalOrderId: order.id,
+        partnerId: partner.rowId,
+        partnerName: partnerName(partner.rowId),
+        reason,
+      });
+
+    if (dryRun) continue;
+
+    const conversion = insert("conversions", {
+      organizationId: program.organizationId,
+      programId,
+      partnerId: partner.rowId,
+      referralCodeId: code.rowId,
+      code: order.code,
+      externalOrderId: order.id,
+      occurredOn: order.date,
+      baseAmount: dollars(order.base),
+      currency: order.currency,
+      state: reason ? "review" : "counted",
+      reviewReason: reason,
+    });
+    if (!reason && rate > 0) {
+      insert("commissions", {
+        organizationId: program.organizationId,
+        conversionId: conversion.rowId,
+        partnerId: partner.rowId,
+        amount: dollars(commission),
+        rate: rate.toFixed(4),
+        currency: program.currency,
+        status: "pending",
+        holdUntil: daysAfter(order.date, Number(program.holdDays ?? 0)),
+      });
+    }
+  }
+
+  const hasDefault = db.commissionRules.some(
+    (r) => r.programId === programId && !r.partnerId,
+  );
+
+  return {
+    importEtsyPartnerOrders: {
+      dryRun: !!dryRun,
+      parsedRows,
+      codedRows: orders.size,
+      newConversions,
+      updatedConversions: 0,
+      unchangedConversions,
+      beforeStart,
+      unmatchedCodes: [...unmatched].map(([code, count]) => ({
+        code,
+        orders: count,
+      })),
+      review,
+      perPartner: [...perPartner].map(([partnerId, t]) => ({
+        partnerId,
+        partnerName: partnerName(partnerId),
+        newCount: t.newCount,
+        newBase: dollars(t.base),
+        newCommission: dollars(t.commission),
+      })),
+      verifiedAgainstSync: 0,
+      missingCommissionRule:
+        !hasDefault &&
+        programPartners.some(
+          (p) => !db.commissionRules.some((r) => r.partnerId === p.rowId),
+        ),
+    },
+  };
+};
+
+/** Count or exclude an order held for review */
+const resolveConversion = (vars: Vars) => {
+  const { conversionId, decision, baseAmount } = input(vars);
+  const conversion = find("conversions", conversionId);
+  if (!conversion) throw demoError("Conversion not found", "NOT_FOUND");
+  const program = find("partnerPrograms", conversion.programId);
+  const commission = getDb().commissions.find(
+    (c) => c.conversionId === conversion.rowId,
+  );
+  const now = nowIso();
+
+  if (decision === "EXCLUDE") {
+    Object.assign(conversion, {
+      state: "excluded",
+      decidedAt: now,
+      updatedAt: now,
+    });
+    if (commission && commission.status !== "reversed")
+      Object.assign(commission, {
+        status: "reversed",
+        reversalReason:
+          conversion.reviewReason === "refunded" ? "refund" : "other",
+        reversedAt: now,
+        updatedAt: now,
+      });
+
+    return { resolvePartnerConversion: { conversion } };
+  }
+
+  const otherCurrency = conversion.currency !== program?.currency;
+  if (otherCurrency && !baseAmount)
+    throw demoError(
+      `This order is in ${conversion.currency}. Enter its base amount in ${program?.currency} to count it`,
+      "INVALID_AMOUNT",
+    );
+
+  const base = baseAmount ? cents(baseAmount) : cents(conversion.baseAmount);
+  Object.assign(conversion, {
+    state: "counted",
+    baseAmount: dollars(base),
+    currency: program?.currency ?? conversion.currency,
+    decidedAt: now,
+    updatedAt: now,
+  });
+  const rate = partnerRate(conversion.programId, conversion.partnerId);
+
+  if (commission && commission.status === "reversed" && !commission.payoutId) {
+    Object.assign(commission, {
+      status: "pending",
+      amount: dollars(Math.round(base * Number(commission.rate))),
+      reversedAt: null,
+      reversalReason: null,
+      updatedAt: now,
+    });
+  } else if (!commission && rate > 0) {
+    insert("commissions", {
+      organizationId: conversion.organizationId,
+      conversionId: conversion.rowId,
+      partnerId: conversion.partnerId,
+      amount: dollars(Math.round(base * rate)),
+      rate: rate.toFixed(4),
+      currency: conversion.currency,
+      status: "pending",
+      holdUntil: daysAfter(
+        String(conversion.occurredOn),
+        Number(program?.holdDays ?? 0),
+      ),
+    });
+  }
+
+  return { resolvePartnerConversion: { conversion } };
+};
+
+/** A partner's display name, from their contact */
+const demoPartnerName = (partnerId: unknown) => {
+  const partner = find("partners", partnerId);
+  const person = partner ? personRef(partner.personId) : null;
+
+  return person ? `${person.firstName} ${person.lastName ?? ""}`.trim() : "";
+};
+
+/** Approved commissions in sale order, the order a payment pays them in */
+const approvedOldestFirst = (partnerId: unknown) => {
+  const { commissions } = getDb();
+  const occurred = (c: Row) =>
+    String(find("conversions", c.conversionId)?.occurredOn ?? "");
+
+  return commissions
+    .filter((c) => c.partnerId === partnerId && c.status === "approved")
+    .sort((a, b) => occurred(a).localeCompare(occurred(b)));
+};
+
+/** Approve every pending commission whose hold has ended, as the API does */
+const approveDemoCommissions = (vars: Vars) => {
+  const { programId } = input(vars);
+  const today = localDateKey();
+  const partnerIds = new Set<unknown>(
+    getDb()
+      .partners.filter((p) => p.programId === programId)
+      .map((p) => p.rowId),
+  );
+  const due = getDb().commissions.filter(
+    (c) =>
+      partnerIds.has(c.partnerId) &&
+      c.status === "pending" &&
+      String(c.holdUntil) <= today &&
+      find("conversions", c.conversionId)?.state === "counted",
+  );
+  const now = nowIso();
+
+  for (const commission of due)
+    Object.assign(commission, {
+      status: "approved",
+      approvedAt: now,
+      updatedAt: now,
+    });
+
+  return {
+    approvePartnerCommissions: {
+      approvedCount: due.length,
+      approvedAmount: dollars(
+        due.reduce((total, c) => total + cents(c.amount), 0),
+      ),
+    },
+  };
+};
+
+/** Record a payment made outside Mantle, refusing what the API refuses */
+const recordDemoPayout = (vars: Vars) => {
+  const values = input(vars);
+  const partner = find("partners", values.partnerId);
+  if (!partner) throw new Error("Record not found");
+
+  const name = demoPartnerName(partner.rowId);
+  const program = find("partnerPrograms", partner.programId);
+  const statement = partnerStatements(partner.programId).find(
+    (s) => s.partnerId === partner.rowId,
+  );
+  const owed = cents(statement?.owed);
+  const minimum = cents(program?.minimumPayout);
+  const explicit = values.amount != null && values.amount !== "";
+  const amount = explicit ? cents(values.amount) : owed;
+
+  if (partner.taxFormStatus !== "received")
+    throw demoError(
+      "Record their W-9 or W-8BEN before paying",
+      "TAX_FORM_MISSING",
+    );
+  if (values.disclosureChecked !== true)
+    throw demoError(
+      "Confirm their recent posts say they earn from their code",
+      "DISCLOSURE_UNCHECKED",
+    );
+  if (owed <= 0)
+    throw demoError(`Nothing is owed to ${name} right now`, "NOTHING_OWED");
+  if (explicit && (amount <= 0 || amount > owed))
+    throw demoError(
+      `Enter an amount above $0.00 and no more than the $${dollars(owed)} owed`,
+      "INVALID_AMOUNT",
+    );
+  if (!explicit && owed < minimum)
+    throw demoError(
+      `Owed $${dollars(owed)} is below the $${dollars(minimum)} minimum; it carries over`,
+      "BELOW_MINIMUM",
+    );
+
+  const payout = insert("payouts", {
+    organizationId: partner.organizationId,
+    partnerId: partner.rowId,
+    amount: dollars(amount),
+    currency: program?.currency ?? "USD",
+    paidOn: values.paidOn,
+    method: values.method ?? partner.payoutMethod ?? null,
+    reference: values.reference ?? null,
+    note: values.note ?? null,
+    origin: "mantle",
+    disclosureChecked: true,
+  });
+  let left = amount;
+  const now = nowIso();
+
+  for (const commission of approvedOldestFirst(partner.rowId)) {
+    const value = cents(commission.amount);
+    if (value > left) break;
+    left -= value;
+    Object.assign(commission, {
+      status: "paid",
+      paidAt: now,
+      payoutId: payout.rowId,
+      updatedAt: now,
+    });
+  }
+
+  return { recordPartnerPayout: { payout } };
+};
+
+/** Void a payment: its commissions go back to approved, and voiding twice does nothing */
+const voidDemoPayout = (vars: Vars) => {
+  const { payoutId, reason } = input(vars);
+  const payout = find("payouts", payoutId);
+  if (!payout) throw new Error("Record not found");
+
+  if (!payout.voidedAt) {
+    const now = nowIso();
+    Object.assign(payout, {
+      voidedAt: now,
+      voidReason: reason ?? null,
+      updatedAt: now,
+    });
+    for (const commission of getDb().commissions.filter(
+      (c) => c.payoutId === payout.rowId,
+    ))
+      Object.assign(commission, {
+        status: "approved",
+        paidAt: null,
+        payoutId: null,
+        updatedAt: now,
+      });
+  }
+
+  return { voidPartnerPayout: { payout } };
+};
+
+/** Reverse a commission by hand; its sale stops counting */
+const reverseDemoCommission = (vars: Vars) => {
+  const { commissionId, reason, note } = input(vars);
+  const commission = find("commissions", commissionId);
+  if (!commission) throw new Error("Record not found");
+
+  const now = nowIso();
+  if (commission.status !== "reversed")
+    Object.assign(commission, {
+      status: "reversed",
+      reversedAt: now,
+      reversalReason: String(reason ?? "other").toLowerCase(),
+      note: note ?? null,
+      updatedAt: now,
+    });
+  const conversion = find("conversions", commission.conversionId);
+  if (conversion)
+    Object.assign(conversion, { state: "excluded", decidedAt: now });
+
+  return { reversePartnerCommission: { commission } };
 };
 
 /** Next free number for a document type, after the highest one in use */
@@ -881,6 +1396,39 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
         })),
     ),
   }),
+  ImportEtsyPartnerOrders: importEtsyOrders,
+  ReviewConversions: () => ({
+    conversions: nodes(
+      getDb()
+        .conversions.filter((row) => row.state === "review")
+        .sort((a, b) =>
+          String(b.occurredOn).localeCompare(String(a.occurredOn)),
+        ),
+    ),
+  }),
+  ResolvePartnerConversion: resolveConversion,
+  StatusCommissions: ({ status }) => ({
+    commissions: nodes(
+      getDb()
+        .commissions.filter((row) => row.status === status)
+        .sort((a, b) => String(a.holdUntil).localeCompare(String(b.holdUntil)))
+        .map((commission) => ({
+          ...commission,
+          conversion: find("conversions", commission.conversionId) ?? null,
+        })),
+    ),
+  }),
+  ApprovePartnerCommissions: approveDemoCommissions,
+  WorkspacePayouts: () => ({
+    payouts: nodes(
+      [...getDb().payouts].sort((a, b) =>
+        String(b.paidOn).localeCompare(String(a.paidOn)),
+      ),
+    ),
+  }),
+  RecordPartnerPayout: recordDemoPayout,
+  VoidPartnerPayout: voidDemoPayout,
+  ReversePartnerCommission: reverseDemoCommission,
   PartnerPayouts: ({ partnerId }) => ({
     payouts: nodes(
       getDb().payouts.filter((row) => row.partnerId === partnerId),

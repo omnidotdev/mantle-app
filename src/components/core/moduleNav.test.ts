@@ -50,10 +50,10 @@ describe("filterModuleNav", () => {
     ).toEqual(coreKeys);
   });
 
-  test("the shipped build keeps Partners off until its screens land", () => {
-    expect(app.modules.partners.enabled).toBe(false);
+  test("the shipped build shows Partners once a workspace turns it on", () => {
+    expect(app.modules.partners.enabled).toBe(true);
     expect(
       keys(filterModuleNav(moduleNav, [{ id: "partners", enabled: true }])),
-    ).toEqual(coreKeys);
+    ).toEqual([...coreKeys, "partners"]);
   });
 });

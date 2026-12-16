@@ -7,16 +7,22 @@ import {
   PartnerConversionsDocument,
   PartnerPayoutsDocument,
   PartnersDocument,
+  ReviewConversionsDocument,
+  StatusCommissionsDocument,
+  WorkspacePayoutsDocument,
   useCommissionRulesQuery,
   usePartnerConversionsQuery,
   usePartnerPayoutsQuery,
   usePartnerProgramsQuery,
   usePartnersQuery,
+  useReviewConversionsQuery,
+  useStatusCommissionsQuery,
+  useWorkspacePayoutsQuery,
 } from "@/generated/graphql";
 import { fetchAllPages } from "@/lib/graphql/fetchAllPages";
 import { graphqlFetch } from "@/lib/graphql/graphqlFetch";
 
-import type { UseQueryOptions } from "@tanstack/react-query";
+import type { QueryClient, UseQueryOptions } from "@tanstack/react-query";
 import type { Level } from "@/features/partners/levels";
 import type {
   CommissionRuleFieldsFragment,
@@ -30,6 +36,12 @@ import type {
   PartnerProgramFieldsFragment,
   PartnersQuery,
   PartnersQueryVariables,
+  ReviewConversionsQuery,
+  ReviewConversionsQueryVariables,
+  StatusCommissionsQuery,
+  StatusCommissionsQueryVariables,
+  WorkspacePayoutsQuery,
+  WorkspacePayoutsQueryVariables,
 } from "@/generated/graphql";
 
 /**
@@ -114,6 +126,80 @@ export const useAllPartnerPayouts = (
       }),
     }),
   });
+
+/** Every order held for review in a workspace, newest first */
+export const useAllReviewConversions = (
+  variables: ReviewConversionsQueryVariables,
+  options?: ListOptions<ReviewConversionsQuery>,
+) =>
+  useReviewConversionsQuery<ReviewConversionsQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<ReviewConversionsQuery> => ({
+      conversions: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          ReviewConversionsQuery,
+          ReviewConversionsQueryVariables
+        >(ReviewConversionsDocument.toString(), { ...variables, ...page })();
+        return data.conversions;
+      }),
+    }),
+  });
+
+/** Every commission in a workspace with one status, earliest hold first */
+export const useAllStatusCommissions = (
+  variables: StatusCommissionsQueryVariables,
+  options?: ListOptions<StatusCommissionsQuery>,
+) =>
+  useStatusCommissionsQuery<StatusCommissionsQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<StatusCommissionsQuery> => ({
+      commissions: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          StatusCommissionsQuery,
+          StatusCommissionsQueryVariables
+        >(StatusCommissionsDocument.toString(), { ...variables, ...page })();
+        return data.commissions;
+      }),
+    }),
+  });
+
+/** Every payment recorded in a workspace */
+export const useAllWorkspacePayouts = (
+  variables: WorkspacePayoutsQueryVariables,
+  options?: ListOptions<WorkspacePayoutsQuery>,
+) =>
+  useWorkspacePayoutsQuery<WorkspacePayoutsQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<WorkspacePayoutsQuery> => ({
+      payouts: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          WorkspacePayoutsQuery,
+          WorkspacePayoutsQueryVariables
+        >(WorkspacePayoutsDocument.toString(), { ...variables, ...page })();
+        return data.payouts;
+      }),
+    }),
+  });
+
+/** Queries the partner ledger feeds (statements, orders, commissions, payments) */
+const PARTNER_LEDGER_KEYS = [
+  "PartnerStatements",
+  "PartnerConversions",
+  "PartnerPayouts",
+  "ReviewConversions",
+  "StatusCommissions",
+  "WorkspacePayouts",
+  "Partners",
+  "Partner",
+] as const;
+
+/** Refetch the ledger after an import, decision, approval, or payment */
+export const refreshPartnerLedger = (queryClient: QueryClient) =>
+  Promise.all(
+    PARTNER_LEDGER_KEYS.map((key) =>
+      queryClient.invalidateQueries({ queryKey: [key] }),
+    ),
+  );
 
 /** A commission rule read for display and editing */
 export interface RuleView {

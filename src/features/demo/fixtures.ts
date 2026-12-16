@@ -1035,7 +1035,7 @@ const conversionRows: [
   [0, "3531094421", "2026-09-30", 54, "counted", null, "approved"],
   [0, "3536650978", "2026-10-20", 81, "counted", null, "approved"],
   [0, "3542318806", "2026-11-12", 63, "counted", null, "pending"],
-  [1, "3540127755", "2026-11-02", 45, "counted", null, "pending"],
+  [1, "3540127755", "2026-10-21", 45, "counted", null, "pending"],
   [1, "3541902263", "2026-11-08", 30, "review", "refunded", null],
   [1, "3544736190", "2026-11-18", 90, "counted", null, "pending"],
 ];
@@ -1043,7 +1043,8 @@ const conversionRows: [
 /**
  * A partner program paying one 15% rate, with two partners: Nora, paid once
  * and owed enough for her next payment, and Felix, newer, with sales still on
- * hold, one order held for review, and no tax form yet
+ * hold, one sale past its hold waiting for approval, one order held for
+ * review, and no tax form yet
  */
 const createPartnerData = (people: Row[]) => {
   const program: Row = {

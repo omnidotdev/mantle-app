@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
+import { downloadText } from "@/features/partners/download";
 import { agreementFileName } from "@/features/partners/partner";
 
 /**
@@ -32,14 +33,11 @@ const AgreementCard = ({
 
   const handleDownload = () => {
     if (!agreement) return;
-    const url = URL.createObjectURL(
-      new Blob([agreement], { type: "text/markdown;charset=utf-8" }),
+    downloadText(
+      agreement,
+      agreementFileName(partnerName),
+      "text/markdown;charset=utf-8",
     );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = agreementFileName(partnerName);
-    link.click();
-    URL.revokeObjectURL(url);
   };
 
   return (
