@@ -1,0 +1,221 @@
+import Papa from "papaparse";
+
+import { pluralize } from "@/features/dashboard/lib/metrics";
+import { formatCurrency } from "@/features/invoices/types/invoice";
+import { formatRate } from "@/features/partners/levels";
+
+/** Today as a UTC date (YYYY-MM-DD), the day the API approves and pays on */
+export const utcToday = (date = new Date()) => date.toISOString().slice(0, 10);
+
+const cents = (value: string | number | null | undefined) =>
+  Math.round(Number(value ?? 0) * 100);
+
+const dollars = (amountCents: number) => (amountCents / 100).toFixed(2);
+
+interface CommissionLike {
+  rowId: string;
+  partnerId: string;
+  amount: string;
+  rate: string;
+  holdUntil: string;
+  conversion: {
+    externalOrderId: string;
+    occurredOn: string;
+    baseAmount: string;
+  } | null;
+}
+
+/** Pending commissions past their hold on `today`: how many and how much */
+export const dueSummary = (pending: CommissionLike[], today: string) => {
+  const due = pending.filter((c) => c.holdUntil <= today);
+
+  return {
+    count: due.length,
+    amount: dollars(due.reduce((sum, c) => sum + cents(c.amount), 0)),
+  };
+};
+
+/** Commissions in sale order, the order the API pays them in */
+export const oldestFirst = <T extends CommissionLike>(commissions: T[]) =>
+  [...commissions].sort(
+    (a, b) =>
+      (a.conversion?.occurredOn ?? "").localeCompare(
+        b.conversion?.occurredOn ?? "",
+      ) ||
+      (a.conversion?.externalOrderId ?? "").localeCompare(
+        b.conversion?.externalOrderId ?? "",
+      ),
+  );
+
+/**
+ * Money paid to a partner but not matched to a paid commission (e.g. a
+ * commission reversed after it was paid). The next payment draws on it
+ */
+export const unmatchedFunds = (
+  payoutAmounts: string[],
+  paidCommissionAmounts: string[],
+) =>
+  dollars(
+    Math.max(
+      0,
+      payoutAmounts.reduce((sum, a) => sum + cents(a), 0) -
+        paidCommissionAmounts.reduce((sum, a) => sum + cents(a), 0),
+    ),
+  );
+
+/**
+ * How many approved commissions (oldest first) a payment marks paid: whole
+ * ones, while they fit in the amount plus unmatched earlier payments
+ */
+export const paidCommissionCount = ({
+  approved,
+  amount,
+  unmatched,
+}: {
+  approved: string[];
+  amount: string;
+  unmatched: string;
+}) => {
+  let funds = cents(amount) + cents(unmatched);
+  let count = 0;
+
+  for (const commission of approved) {
+    const value = cents(commission);
+    if (value > funds) break;
+    funds -= value;
+    count++;
+  }
+
+  return count;
+};
+
+const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
+
+/** Why a typed payment amount cannot be used, or null (empty pays all owed) */
+export const payoutAmountProblem = (
+  value: string,
+  owed: string,
+  currency: string,
+): string | null => {
+  const amount = value.trim();
+  if (!amount) return null;
+
+  if (!AMOUNT_PATTERN.test(amount) || cents(amount) <= 0)
+    return "Enter the amount in dollars and cents, above 0";
+  if (cents(amount) > cents(owed))
+    return `This is more than the ${formatCurrency(owed, currency)} owed`;
+
+  return null;
+};
+
+/** The record-payment dialog's title and description */
+export const payoutDialogCopy = ({
+  partnerName,
+  amount,
+  currency,
+  commissionCount,
+}: {
+  partnerName: string;
+  amount: string;
+  currency: string;
+  commissionCount: number;
+}) => ({
+  title: `Record a ${formatCurrency(amount, currency)} payment to ${partnerName}?`,
+  description: `${
+    commissionCount
+      ? `This marks ${pluralize(commissionCount, "commission")} paid.`
+      : "No whole commission fits this amount yet; it counts toward the next one."
+  } Pay them outside Mantle first.`,
+});
+
+interface StatementLike {
+  partnerId: string;
+  partnerName: string;
+  owed: string;
+  payNow: boolean;
+}
+
+interface PartnerLike {
+  rowId: string;
+  taxFormStatus: string;
+  payoutMethod: string | null;
+}
+
+export interface OwedRow {
+  partnerId: string;
+  name: string;
+  owed: string;
+  payNow: boolean;
+  taxFormStatus: string;
+  payoutMethod: string | null;
+}
+
+/** Partners owed something, those at or above the minimum first */
+export const owedRows = (
+  statements: StatementLike[],
+  partners: PartnerLike[],
+): OwedRow[] => {
+  const byId = new Map(partners.map((p) => [p.rowId, p]));
+
+  return statements
+    .filter((s) => cents(s.owed) > 0)
+    .map((s) => ({
+      partnerId: s.partnerId,
+      name: s.partnerName || "Partner",
+      owed: s.owed,
+      payNow: s.payNow,
+      taxFormStatus: byId.get(s.partnerId)?.taxFormStatus ?? "missing",
+      payoutMethod: byId.get(s.partnerId)?.payoutMethod ?? null,
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.payNow) - Number(a.payNow) ||
+        cents(b.owed) - cents(a.owed) ||
+        a.name.localeCompare(b.name),
+    );
+};
+
+export interface ApprovedExportRow {
+  partner: string;
+  order: string;
+  date: string;
+  base: string;
+  rate: string;
+  commission: string;
+}
+
+/** Approved commissions for the export, by partner, then sale order */
+export const approvedExportRows = (
+  commissions: CommissionLike[],
+  partnerNames: Map<string, string>,
+): ApprovedExportRow[] =>
+  oldestFirst(commissions)
+    .map((c) => ({
+      partner: partnerNames.get(c.partnerId) ?? "Partner",
+      order: c.conversion?.externalOrderId ?? "",
+      date: c.conversion?.occurredOn ?? "",
+      base: dollars(cents(c.conversion?.baseAmount)),
+      rate: formatRate(c.rate),
+      commission: dollars(cents(c.amount)),
+    }))
+    .sort((a, b) => a.partner.localeCompare(b.partner));
+
+/**
+ * The export as CSV. Cells that a spreadsheet would run as a formula are
+ * escaped, since partner names are typed by people
+ */
+export const approvedCsv = (rows: ApprovedExportRow[]) =>
+  Papa.unparse(
+    {
+      fields: ["Partner", "Order", "Date", "Base", "Rate", "Commission"],
+      data: rows.map((r) => [
+        r.partner,
+        r.order,
+        r.date,
+        r.base,
+        r.rate,
+        r.commission,
+      ]),
+    },
+    { escapeFormulae: true },
+  );

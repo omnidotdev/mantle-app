@@ -1,5 +1,8 @@
+import { Input } from "@omnidotdev/thornberry/input";
+import { Label } from "@omnidotdev/thornberry/label";
+import { OptionsSelect } from "@omnidotdev/thornberry/select";
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   FileWarningIcon,
   PencilIcon,
@@ -8,7 +11,7 @@ import {
   Trash2Icon,
   UserMinusIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import BackLink from "@/components/core/BackLink";
@@ -18,7 +21,7 @@ import MobileActionBar from "@/components/core/MobileActionBar";
 import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
 import StatCard from "@/components/core/StatCard";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
@@ -49,6 +52,7 @@ import {
 } from "@/features/partners/partner";
 import {
   partnerNodes,
+  refreshPartnerLedger,
   useAllPartnerConversions,
   useAllPartnerPayouts,
   useAllPartners,
@@ -56,6 +60,7 @@ import {
   usePartnerProgram,
 } from "@/features/partners/queries";
 import {
+  PartnerCommissionReversalReason,
   useCommissionRulesQuery,
   useCreateCommissionRuleMutation,
   useCreateReferralCodeMutation,
@@ -65,6 +70,7 @@ import {
   usePartnerQuery,
   usePartnerStatementsQuery,
   usePartnersQuery,
+  useReversePartnerCommissionMutation,
   useUpdateCommissionRuleMutation,
   useUpdatePartnerMutation,
   useUpdateReferralCodeMutation,
@@ -110,6 +116,11 @@ const PartnerPage = () => {
   const [removeOpen, setRemoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reversing, setReversing] = useState<ConversionRow | null>(null);
+  const [reversal, setReversal] = useState({
+    reason: PartnerCommissionReversalReason.Fraud,
+    note: "",
+  });
 
   const updatePartner = useUpdatePartnerMutation();
   const deletePartner = useDeletePartnerMutation();
@@ -119,6 +130,47 @@ const PartnerPage = () => {
   const createRule = useCreateCommissionRuleMutation();
   const updateRule = useUpdateCommissionRuleMutation();
   const deleteRule = useDeleteCommissionRuleMutation();
+  const reverseCommission = useReversePartnerCommissionMutation();
+
+  // Owners and admins reverse a commission by hand, or review a held order
+  const renderActions = useCallback(
+    (row: ConversionRow) => {
+      if (!canManage) return null;
+      if (row.state === "review")
+        return (
+          <Link
+            to="/@{$workspaceSlug}/partners/import"
+            params={{ workspaceSlug }}
+            hash="review"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+          >
+            Review
+          </Link>
+        );
+      if (
+        row.commission &&
+        ["pending", "approved", "paid"].includes(row.commission.status)
+      )
+        return (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setReversal({
+                reason: PartnerCommissionReversalReason.Fraud,
+                note: "",
+              });
+              setReversing(row);
+            }}
+          >
+            Reverse
+          </Button>
+        );
+
+      return null;
+    },
+    [canManage, workspaceSlug],
+  );
 
   const statement = statementsData?.partnerStatements.find(
     (s) => s.partnerId === partnerId,
@@ -376,6 +428,35 @@ const PartnerPage = () => {
     }
   };
 
+  const handleReverse = async () => {
+    const commissionId = reversing?.commission?.rowId;
+    if (!commissionId) return;
+    setBusy(true);
+    try {
+      await reverseCommission.mutateAsync({
+        input: {
+          commissionId,
+          reason: reversal.reason,
+          note: reversal.note.trim() || null,
+        },
+      });
+      toast.success(
+        `Commission on order ${reversing.externalOrderId} reversed`,
+      );
+      setReversing(null);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(
+          err,
+          "Could not reverse the commission. Try again.",
+        ),
+      );
+    } finally {
+      await refreshPartnerLedger(queryClient);
+      setBusy(false);
+    }
+  };
+
   const codeError = (err: unknown, fallback: string) =>
     toast.error(partnerErrorMessage(err, fallback));
 
@@ -571,7 +652,10 @@ const PartnerPage = () => {
             />
           </div>
 
-          <ConversionsTable rows={conversions} />
+          <ConversionsTable
+            rows={conversions}
+            renderActions={canManage ? renderActions : undefined}
+          />
           <PayoutsTable rows={payouts} />
           <AgreementCard
             partnerName={name}
@@ -598,6 +682,65 @@ const PartnerPage = () => {
         loadingLabel="Removing"
         onConfirm={handleRemove}
       />
+
+      <ConfirmDialog
+        open={!!reversing}
+        onOpenChange={(open) => {
+          if (!open) setReversing(null);
+        }}
+        title={`Reverse the commission on order ${reversing?.externalOrderId ?? ""}?`}
+        description={`The sale stops counting toward ${name}'s earnings.${
+          reversing?.commission?.status === "paid"
+            ? " It was already paid, so it comes off their next payment."
+            : ""
+        } This cannot be undone.`}
+        confirmLabel="Reverse"
+        closeOnConfirm={false}
+        loading={busy}
+        loadingLabel="Reversing"
+        onConfirm={handleReverse}
+      >
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label htmlFor="reversal-reason">Reason</Label>
+            <OptionsSelect
+              id="reversal-reason"
+              value={reversal.reason}
+              onValueChange={(value) =>
+                setReversal((r) => ({
+                  ...r,
+                  reason:
+                    value === PartnerCommissionReversalReason.Other
+                      ? PartnerCommissionReversalReason.Other
+                      : PartnerCommissionReversalReason.Fraud,
+                }))
+              }
+              options={[
+                {
+                  value: PartnerCommissionReversalReason.Fraud,
+                  label: "Fraud",
+                },
+                {
+                  value: PartnerCommissionReversalReason.Other,
+                  label: "Other",
+                },
+              ]}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="reversal-note">Note</Label>
+            <Input
+              id="reversal-note"
+              value={reversal.note}
+              onChange={(e) =>
+                setReversal((r) => ({ ...r, note: e.target.value }))
+              }
+              placeholder="Optional"
+              autoComplete="off"
+            />
+          </div>
+        </div>
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={deleteOpen}

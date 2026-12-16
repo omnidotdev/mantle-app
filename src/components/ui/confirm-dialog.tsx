@@ -9,6 +9,7 @@ import {
 } from "@omnidotdev/thornberry/dialog";
 
 import { Button } from "@/components/ui/button";
+import cn from "@/lib/utils";
 
 import type { ReactNode } from "react";
 
@@ -36,6 +37,8 @@ interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   /** Fields or notes shown between the description and the buttons */
   children?: ReactNode;
+  /** Widen the dialog for fields, e.g. `max-w-md` */
+  className?: string;
 }
 
 /**
@@ -56,6 +59,7 @@ const ConfirmDialog = ({
   loadingLabel,
   confirmDisabled = false,
   children,
+  className,
 }: ConfirmDialogProps) => (
   <DialogRoot
     open={open}
@@ -71,7 +75,7 @@ const ConfirmDialog = ({
     <DialogPortal>
       <DialogBackdrop />
       <DialogPositioner>
-        <DialogContent className="max-w-sm">
+        <DialogContent className={cn("max-w-sm", className)}>
           <div className="flex flex-col gap-1.5">
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>

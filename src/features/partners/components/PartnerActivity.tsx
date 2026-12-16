@@ -13,7 +13,7 @@ import {
 } from "@/features/partners/partner";
 
 import type { SortingState } from "@tanstack/react-table";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { DataTableColumnDef } from "@/components/ui/data-table";
 
 type Tone = ComponentProps<typeof StatusBadge>["tone"];
@@ -27,6 +27,7 @@ export interface ConversionRow {
   state: string;
   reviewReason: string | null;
   commission: {
+    rowId: string;
     amount: string;
     rate: string;
     status: string;
@@ -77,7 +78,14 @@ export const conversionStatus = (
 const DEFAULT_SORTING: SortingState = [{ id: "occurredOn", desc: true }];
 
 /** Orders credited to the partner, with their commission */
-export const ConversionsTable = ({ rows }: { rows: ConversionRow[] }) => {
+export const ConversionsTable = ({
+  rows,
+  renderActions,
+}: {
+  rows: ConversionRow[];
+  /** Row actions, e.g. reversing a commission */
+  renderActions?: (row: ConversionRow) => ReactNode;
+}) => {
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORTING);
 
   const columns = useMemo<DataTableColumnDef<ConversionRow>[]>(
@@ -161,8 +169,20 @@ export const ConversionsTable = ({ rows }: { rows: ConversionRow[] }) => {
             <EmptyValue>None</EmptyValue>
           ),
       },
+      ...(renderActions
+        ? [
+            {
+              id: "actions",
+              header: "",
+              enableSorting: false,
+              meta: { align: "right" as const },
+              cell: ({ row }: { row: { original: ConversionRow } }) =>
+                renderActions(row.original),
+            },
+          ]
+        : []),
     ],
-    [],
+    [renderActions],
   );
 
   return (
@@ -197,6 +217,11 @@ export const ConversionsTable = ({ rows }: { rows: ConversionRow[] }) => {
                 {formatCurrency(row.baseAmount, row.currency)}
               </span>
               <StatusBadge status={label} label={label} tone={tone} />
+              {renderActions && (
+                <div className="col-span-2 flex justify-end">
+                  {renderActions(row)}
+                </div>
+              )}
             </div>
           );
         }}

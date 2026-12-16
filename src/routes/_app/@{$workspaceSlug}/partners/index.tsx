@@ -1,5 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
+  BanknoteIcon,
   HandshakeIcon,
   PlusIcon,
   SettingsIcon,
@@ -148,6 +149,14 @@ const PartnersListPage = () => {
             >
               <UploadIcon />
               Import orders
+            </Link>
+            <Link
+              to="/@{$workspaceSlug}/partners/payouts"
+              params={{ workspaceSlug }}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <BanknoteIcon />
+              Payouts
             </Link>
             <Link
               to="/@{$workspaceSlug}/partners/new"

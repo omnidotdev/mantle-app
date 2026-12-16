@@ -179,7 +179,9 @@ describe("resolveDemoOperation", () => {
       resolveDemoOperation("mutation ApplyInvoiceCredit { x }"),
     ).rejects.toThrow("not available in the demo");
   });
-  it("starts with Partners off and lets the visitor switch it on", async () => {
+  // The demo has no Settings page, so its sample workspace starts with
+  // Partners on
+  it("starts with Partners on and keeps the module switch working", async () => {
     type Module = { id: string; enabled: boolean; mode: string };
     const modules = async () =>
       (
@@ -190,17 +192,25 @@ describe("resolveDemoOperation", () => {
       ).workspaceModules;
     const partners = async () =>
       (await modules()).find((m) => m.id === "partners");
+    const setPartners = (enabled: boolean) =>
+      resolveDemoOperation<{
+        setWorkspaceModule: { module: Module };
+      }>(
+        "mutation SetWorkspaceModule($input: SetWorkspaceModuleInput!) { x }",
+        {
+          input: { organizationId: "demo", moduleId: "partners", enabled },
+        },
+      );
 
     expect((await modules()).filter((m) => m.mode === "core")).toHaveLength(5);
+    expect((await partners())?.enabled).toBe(true);
+
+    expect((await setPartners(false)).setWorkspaceModule.module.enabled).toBe(
+      false,
+    );
     expect((await partners())?.enabled).toBe(false);
 
-    const result = await resolveDemoOperation<{
-      setWorkspaceModule: { module: Module };
-    }>("mutation SetWorkspaceModule($input: SetWorkspaceModuleInput!) { x }", {
-      input: { organizationId: "demo", moduleId: "partners", enabled: true },
-    });
-
-    expect(result.setWorkspaceModule.module.enabled).toBe(true);
+    await setPartners(true);
     expect((await partners())?.enabled).toBe(true);
   });
 
@@ -366,5 +376,179 @@ describe("resolveDemoOperation", () => {
       state: "counted",
       baseAmount: "20.00",
     });
+  });
+});
+
+describe("demo partner payouts", () => {
+  type Statement = {
+    partnerId: string;
+    partnerName: string;
+    owed: string;
+    payNow: boolean;
+    dueCount: number;
+  };
+  type Commission = {
+    rowId: string;
+    partnerId: string;
+    amount: string;
+    status: string;
+    conversion: { externalOrderId: string; occurredOn: string } | null;
+  };
+  type Payout = {
+    rowId: string;
+    partnerId: string;
+    amount: string;
+    voidedAt: string | null;
+  };
+
+  const programId = async () => {
+    const id = (
+      await resolveDemoOperation<{
+        partnerPrograms: { nodes: { rowId: string }[] };
+      }>("query PartnerPrograms($organizationId: String!) { x }")
+    ).partnerPrograms.nodes[0]?.rowId;
+    if (!id) throw new Error("missing sample program");
+
+    return id;
+  };
+  const statement = async (name: string) => {
+    const { partnerStatements } = await resolveDemoOperation<{
+      partnerStatements: Statement[];
+    }>("query PartnerStatements($organizationId: String!) { x }", {
+      programId: await programId(),
+    });
+    const found = partnerStatements.find((s) => s.partnerName === name);
+    if (!found) throw new Error(`missing statement for ${name}`);
+
+    return found;
+  };
+  const commissions = async (status: string) =>
+    (
+      await resolveDemoOperation<{ commissions: { nodes: Commission[] } }>(
+        "query StatusCommissions($organizationId: String!, $status: String!) { x }",
+        { organizationId: "demo", status },
+      )
+    ).commissions.nodes;
+  const payouts = async () =>
+    (
+      await resolveDemoOperation<{ payouts: { nodes: Payout[] } }>(
+        "query WorkspacePayouts($organizationId: String!) { x }",
+        { organizationId: "demo" },
+      )
+    ).payouts.nodes;
+  const record = async (name: string, extra: Record<string, unknown> = {}) =>
+    resolveDemoOperation<{
+      recordPartnerPayout: { payout: { rowId: string; amount: string } };
+    }>("mutation RecordPartnerPayout($input: X!) { x }", {
+      input: {
+        partnerId: (await statement(name)).partnerId,
+        paidOn: new Date(),
+        disclosureChecked: true,
+        ...extra,
+      },
+    });
+
+  it("lists commissions by status with the order each came from", async () => {
+    const approved = await commissions("approved");
+
+    expect(approved.every((c) => c.status === "approved")).toBe(true);
+    expect(approved.map((c) => c.conversion?.externalOrderId)).toContain(
+      "3525613588",
+    );
+  });
+
+  it("approves commissions past their hold, once", async () => {
+    expect((await statement("Felix Marsh")).dueCount).toBe(1);
+
+    const approve = async () =>
+      (
+        await resolveDemoOperation<{
+          approvePartnerCommissions: {
+            approvedCount: number;
+            approvedAmount: string;
+          };
+        }>("mutation ApprovePartnerCommissions($input: X!) { x }", {
+          input: { organizationId: "demo", programId: await programId() },
+        })
+      ).approvePartnerCommissions;
+
+    expect(await approve()).toEqual({
+      approvedCount: 1,
+      approvedAmount: "6.75",
+    });
+    expect(await approve()).toEqual({
+      approvedCount: 0,
+      approvedAmount: "0.00",
+    });
+    expect(await statement("Felix Marsh")).toMatchObject({
+      owed: "6.75",
+      dueCount: 0,
+    });
+  });
+
+  it("refuses a payment without a tax form or the disclosure check", async () => {
+    await expect(record("Felix Marsh", { amount: "6.75" })).rejects.toThrow(
+      "W-9",
+    );
+    await expect(
+      record("Nora Quill", { disclosureChecked: false }),
+    ).rejects.toThrow("earn from their code");
+    await expect(record("Nora Quill", { amount: "40" })).rejects.toThrow(
+      "more than the $31.05 owed",
+    );
+  });
+
+  it("records a payment, marking approved commissions paid oldest first", async () => {
+    const before = (await payouts()).length;
+    const { recordPartnerPayout } = await record("Nora Quill");
+
+    expect(recordPartnerPayout.payout.amount).toBe("31.05");
+    expect(await statement("Nora Quill")).toMatchObject({
+      owed: "0.00",
+      payNow: false,
+    });
+    expect(await payouts()).toHaveLength(before + 1);
+    await expect(record("Nora Quill")).rejects.toThrow("Nothing is owed");
+  });
+
+  it("voids a payment, returning its commissions to approved", async () => {
+    const latest = (await payouts()).find(
+      (p) => p.amount === "31.05" && !p.voidedAt,
+    );
+    if (!latest) throw new Error("missing recorded payment");
+
+    const { voidPartnerPayout } = await resolveDemoOperation<{
+      voidPartnerPayout: { payout: { voidedAt: string | null } };
+    }>("mutation VoidPartnerPayout($input: X!) { x }", {
+      input: { payoutId: latest.rowId },
+    });
+
+    expect(voidPartnerPayout.payout.voidedAt).not.toBeNull();
+    expect(await statement("Nora Quill")).toMatchObject({
+      owed: "31.05",
+      payNow: true,
+    });
+  });
+
+  it("reverses a commission by hand, so it stops counting", async () => {
+    const nora = (await statement("Nora Quill")).partnerId;
+    const oldest = (await commissions("approved")).find(
+      (c) =>
+        c.partnerId === nora && c.conversion?.externalOrderId === "3525613588",
+    );
+    if (!oldest) throw new Error("missing approved commission");
+
+    const { reversePartnerCommission } = await resolveDemoOperation<{
+      reversePartnerCommission: { commission: { status: string } };
+    }>("mutation ReversePartnerCommission($input: X!) { x }", {
+      input: { commissionId: oldest.rowId, reason: "FRAUD", note: null },
+    });
+
+    expect(reversePartnerCommission.commission.status).toBe("reversed");
+    expect(await statement("Nora Quill")).toMatchObject({
+      owed: "20.25",
+      payNow: false,
+    });
+    await expect(record("Nora Quill")).rejects.toThrow("below the $25.00");
   });
 });
