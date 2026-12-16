@@ -32,6 +32,7 @@ import { Route as AppAtChar123workspaceSlugChar125InventoryNewRouteImport } from
 import { Route as AppAtChar123workspaceSlugChar125InvoicesIndexRouteImport } from './routes/_app/@{$workspaceSlug}/invoices/index'
 import { Route as AppAtChar123workspaceSlugChar125InvoicesInvoiceIdRouteImport } from './routes/_app/@{$workspaceSlug}/invoices/$invoiceId'
 import { Route as AppAtChar123workspaceSlugChar125InvoicesNewRouteImport } from './routes/_app/@{$workspaceSlug}/invoices/new'
+import { Route as AppAtChar123workspaceSlugChar125PartnersIndexRouteImport } from './routes/_app/@{$workspaceSlug}/partners/index'
 import { Route as AppAtChar123workspaceSlugChar125PartnersPartnerIdRouteImport } from './routes/_app/@{$workspaceSlug}/partners/$partnerId'
 import { Route as AppAtChar123workspaceSlugChar125PartnersNewRouteImport } from './routes/_app/@{$workspaceSlug}/partners/new'
 import { Route as AppAtChar123workspaceSlugChar125PartnersProgramRouteImport } from './routes/_app/@{$workspaceSlug}/partners/program'
@@ -181,6 +182,12 @@ const AppAtChar123workspaceSlugChar125InvoicesNewRoute =
     id: '/new',
     path: '/new',
     getParentRoute: () => AppAtChar123workspaceSlugChar125InvoicesRoute,
+  } as any)
+const AppAtChar123workspaceSlugChar125PartnersIndexRoute =
+  AppAtChar123workspaceSlugChar125PartnersIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppAtChar123workspaceSlugChar125PartnersRoute,
   } as any)
 const AppAtChar123workspaceSlugChar125PartnersPartnerIdRoute =
   AppAtChar123workspaceSlugChar125PartnersPartnerIdRouteImport.update({
@@ -342,6 +349,7 @@ export interface FileRoutesByFullPath {
   '/@{$workspaceSlug}/campaigns/': typeof AppAtChar123workspaceSlugChar125CampaignsIndexRoute
   '/@{$workspaceSlug}/inventory/': typeof AppAtChar123workspaceSlugChar125InventoryIndexRoute
   '/@{$workspaceSlug}/invoices/': typeof AppAtChar123workspaceSlugChar125InvoicesIndexRoute
+  '/@{$workspaceSlug}/partners/': typeof AppAtChar123workspaceSlugChar125PartnersIndexRoute
   '/@{$workspaceSlug}/people/': typeof AppAtChar123workspaceSlugChar125PeopleIndexRoute
   '/@{$workspaceSlug}/quotes/': typeof AppAtChar123workspaceSlugChar125QuotesIndexRoute
   '/@{$workspaceSlug}/settings/': typeof AppAtChar123workspaceSlugChar125SettingsIndexRoute
@@ -363,7 +371,6 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/pricing': typeof PublicPricingRoute
-  '/@{$workspaceSlug}/partners': typeof AppAtChar123workspaceSlugChar125PartnersRouteWithChildren
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/@{$workspaceSlug}': typeof AppAtChar123workspaceSlugChar125IndexRoute
   '/@{$workspaceSlug}/campaigns/$campaignId': typeof AppAtChar123workspaceSlugChar125CampaignsCampaignIdRoute
@@ -376,6 +383,7 @@ export interface FileRoutesByTo {
   '/@{$workspaceSlug}/campaigns': typeof AppAtChar123workspaceSlugChar125CampaignsIndexRoute
   '/@{$workspaceSlug}/inventory': typeof AppAtChar123workspaceSlugChar125InventoryIndexRoute
   '/@{$workspaceSlug}/invoices': typeof AppAtChar123workspaceSlugChar125InvoicesIndexRoute
+  '/@{$workspaceSlug}/partners': typeof AppAtChar123workspaceSlugChar125PartnersIndexRoute
   '/@{$workspaceSlug}/people': typeof AppAtChar123workspaceSlugChar125PeopleIndexRoute
   '/@{$workspaceSlug}/quotes': typeof AppAtChar123workspaceSlugChar125QuotesIndexRoute
   '/@{$workspaceSlug}/settings': typeof AppAtChar123workspaceSlugChar125SettingsIndexRoute
@@ -422,6 +430,7 @@ export interface FileRoutesById {
   '/_app/@{$workspaceSlug}/campaigns/': typeof AppAtChar123workspaceSlugChar125CampaignsIndexRoute
   '/_app/@{$workspaceSlug}/inventory/': typeof AppAtChar123workspaceSlugChar125InventoryIndexRoute
   '/_app/@{$workspaceSlug}/invoices/': typeof AppAtChar123workspaceSlugChar125InvoicesIndexRoute
+  '/_app/@{$workspaceSlug}/partners/': typeof AppAtChar123workspaceSlugChar125PartnersIndexRoute
   '/_app/@{$workspaceSlug}/people/': typeof AppAtChar123workspaceSlugChar125PeopleIndexRoute
   '/_app/@{$workspaceSlug}/quotes/': typeof AppAtChar123workspaceSlugChar125QuotesIndexRoute
   '/_app/@{$workspaceSlug}/settings/': typeof AppAtChar123workspaceSlugChar125SettingsIndexRoute
@@ -467,6 +476,7 @@ export interface FileRouteTypes {
     | '/@{$workspaceSlug}/campaigns/'
     | '/@{$workspaceSlug}/inventory/'
     | '/@{$workspaceSlug}/invoices/'
+    | '/@{$workspaceSlug}/partners/'
     | '/@{$workspaceSlug}/people/'
     | '/@{$workspaceSlug}/quotes/'
     | '/@{$workspaceSlug}/settings/'
@@ -488,7 +498,6 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/pricing'
-    | '/@{$workspaceSlug}/partners'
     | '/api/auth/$'
     | '/@{$workspaceSlug}'
     | '/@{$workspaceSlug}/campaigns/$campaignId'
@@ -501,6 +510,7 @@ export interface FileRouteTypes {
     | '/@{$workspaceSlug}/campaigns'
     | '/@{$workspaceSlug}/inventory'
     | '/@{$workspaceSlug}/invoices'
+    | '/@{$workspaceSlug}/partners'
     | '/@{$workspaceSlug}/people'
     | '/@{$workspaceSlug}/quotes'
     | '/@{$workspaceSlug}/settings'
@@ -546,6 +556,7 @@ export interface FileRouteTypes {
     | '/_app/@{$workspaceSlug}/campaigns/'
     | '/_app/@{$workspaceSlug}/inventory/'
     | '/_app/@{$workspaceSlug}/invoices/'
+    | '/_app/@{$workspaceSlug}/partners/'
     | '/_app/@{$workspaceSlug}/people/'
     | '/_app/@{$workspaceSlug}/quotes/'
     | '/_app/@{$workspaceSlug}/settings/'
@@ -733,6 +744,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/@{$workspaceSlug}/invoices/new'
       preLoaderRoute: typeof AppAtChar123workspaceSlugChar125InvoicesNewRouteImport
       parentRoute: typeof AppAtChar123workspaceSlugChar125InvoicesRoute
+    }
+    '/_app/@{$workspaceSlug}/partners/': {
+      id: '/_app/@{$workspaceSlug}/partners/'
+      path: '/'
+      fullPath: '/@{$workspaceSlug}/partners/'
+      preLoaderRoute: typeof AppAtChar123workspaceSlugChar125PartnersIndexRouteImport
+      parentRoute: typeof AppAtChar123workspaceSlugChar125PartnersRoute
     }
     '/_app/@{$workspaceSlug}/partners/$partnerId': {
       id: '/_app/@{$workspaceSlug}/partners/$partnerId'
@@ -977,6 +995,7 @@ interface AppAtChar123workspaceSlugChar125PartnersRouteChildren {
   AppAtChar123workspaceSlugChar125PartnersPartnerIdRoute: typeof AppAtChar123workspaceSlugChar125PartnersPartnerIdRoute
   AppAtChar123workspaceSlugChar125PartnersNewRoute: typeof AppAtChar123workspaceSlugChar125PartnersNewRoute
   AppAtChar123workspaceSlugChar125PartnersProgramRoute: typeof AppAtChar123workspaceSlugChar125PartnersProgramRoute
+  AppAtChar123workspaceSlugChar125PartnersIndexRoute: typeof AppAtChar123workspaceSlugChar125PartnersIndexRoute
 }
 
 const AppAtChar123workspaceSlugChar125PartnersRouteChildren: AppAtChar123workspaceSlugChar125PartnersRouteChildren =
@@ -987,6 +1006,8 @@ const AppAtChar123workspaceSlugChar125PartnersRouteChildren: AppAtChar123workspa
       AppAtChar123workspaceSlugChar125PartnersNewRoute,
     AppAtChar123workspaceSlugChar125PartnersProgramRoute:
       AppAtChar123workspaceSlugChar125PartnersProgramRoute,
+    AppAtChar123workspaceSlugChar125PartnersIndexRoute:
+      AppAtChar123workspaceSlugChar125PartnersIndexRoute,
   }
 
 const AppAtChar123workspaceSlugChar125PartnersRouteWithChildren =
