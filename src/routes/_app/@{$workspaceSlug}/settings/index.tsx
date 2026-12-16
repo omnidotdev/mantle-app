@@ -17,6 +17,7 @@ import CustomFieldSettings from "@/features/customFields/components/CustomFieldS
 import { isDemoHref } from "@/features/demo/config";
 import BuiltInFieldSettings from "@/features/people/components/BuiltInFieldSettings";
 import DocumentNumberingSettings from "@/features/settings/components/DocumentNumberingSettings";
+import WorkspaceModulesCard from "@/features/settings/components/WorkspaceModulesCard";
 import WorkspacePlanCard from "@/features/settings/components/WorkspacePlanCard";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
 import useHubLoginHint from "@/lib/auth/useHubLoginHint";
@@ -428,6 +429,11 @@ const SettingsPage = () => {
           workspaceSlug={workspaceSlug}
           canManage={canEdit}
           loginHint={loginHint}
+        />
+
+        <WorkspaceModulesCard
+          organizationId={organizationId}
+          canManage={canEdit}
         />
 
         <BuiltInFieldSettings
