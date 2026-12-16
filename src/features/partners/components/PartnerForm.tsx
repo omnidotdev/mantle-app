@@ -55,7 +55,7 @@ interface PartnerFormProps {
   organizationId: string;
   /** The program's Etsy shop, to show the partner's link */
   etsyShop?: string | null;
-  /** Owners and admins set custom deals (commission rules) */
+  /** Owners and admins set custom deals (commission rules) and record the signed agreement */
   canManage: boolean;
   /** The partner's status, when editing a removed partner (not editable here) */
   removed?: boolean;
@@ -214,7 +214,15 @@ const PartnerForm = ({
           )}
 
           {mode === "edit" && !removed && (
-            <Field id="partner-status" label="Status">
+            <Field
+              id="partner-status"
+              label="Status"
+              hint={
+                draft.status === "paused"
+                  ? "Paused: from the day you pause, their orders go to review instead of earning, and their Etsy coupon is listed to turn off"
+                  : undefined
+              }
+            >
               <OptionsSelect
                 id="partner-status"
                 value={draft.status}
@@ -257,6 +265,21 @@ const PartnerForm = ({
                 value: status,
                 label: TAX_FORM_LABELS[status] ?? status,
               }))}
+            />
+          </Field>
+
+          <Field
+            id="partner-agreement-signed-on"
+            label="Agreement signed"
+            badge={<AdminOnly />}
+            hint="Needed before any email or payment to them. Leave empty until they sign"
+          >
+            <Input
+              id="partner-agreement-signed-on"
+              type="date"
+              value={draft.agreementSignedOn}
+              onChange={(e) => set("agreementSignedOn", e.target.value)}
+              disabled={!canManage}
             />
           </Field>
 

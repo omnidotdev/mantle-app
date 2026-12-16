@@ -4,6 +4,8 @@ import { OptionsSelect } from "@omnidotdev/thornberry/select";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
+  CirclePauseIcon,
+  FileSignatureIcon,
   FileWarningIcon,
   PencilIcon,
   RotateCcwIcon,
@@ -32,6 +34,7 @@ import {
   BetaBadge,
   PartnerStatusBadge,
 } from "@/features/partners/components/Labels";
+import Notice from "@/features/partners/components/Notice";
 import {
   ConversionsTable,
   PayoutsTable,
@@ -41,15 +44,19 @@ import PartnerForm from "@/features/partners/components/PartnerForm";
 import { formatRate, nextLevel } from "@/features/partners/levels";
 import {
   TAX_FORM_LABELS,
+  agreementFields,
   dateInput,
+  partnerBlocks,
   partnerDisplayName,
   partnerDraftFromRecord,
   partnerFields,
   percentToRate,
   removalEndDate,
   todayKey,
+  usedCodeIds,
   validatePartnerDraft,
 } from "@/features/partners/partner";
+import { balanceAdjustments } from "@/features/partners/payouts";
 import {
   partnerNodes,
   refreshPartnerLedger,
@@ -296,6 +303,14 @@ const PartnerPage = () => {
     : null;
 
   const canDelete = conversions.length === 0 && payouts.length === 0;
+  const blocks = partnerBlocks(partner);
+  const usedCodes = usedCodeIds(
+    codes,
+    (conversionsData?.conversions?.nodes ?? []).flatMap((node) =>
+      node ? [node] : [],
+    ),
+  );
+  const adjustments = statement ? balanceAdjustments(statement, currency) : [];
 
   const handleSaveEdit = async () => {
     if (!editing || saving) return;
@@ -313,6 +328,7 @@ const PartnerPage = () => {
           rowId: partner.rowId,
           patch: {
             ...partnerFields(editing),
+            ...agreementFields(editing, canManage),
             endedOn: editing.endedOn ? dateInput(editing.endedOn) : null,
             ...(removed ? {} : { status: editing.status }),
           },
@@ -509,6 +525,9 @@ const PartnerPage = () => {
           <>
             Partner since {formatDate(partner.startedOn)}
             {partner.endedOn && <> · Ended {formatDate(partner.endedOn)}</>}
+            {partner.agreementSignedOn && (
+              <> · Agreement signed {formatDate(partner.agreementSignedOn)}</>
+            )}
             {rate != null && (
               <>
                 {" · "}
@@ -549,19 +568,41 @@ const PartnerPage = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          {partner.taxFormStatus !== "received" && (
-            <div className="flex gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm">
-              <FileWarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-              <div>
-                <p className="font-medium">
-                  Tax form needed before the first payment
-                </p>
-                <p className="text-muted-foreground">
-                  Tax form: {TAX_FORM_LABELS[partner.taxFormStatus]}. US
-                  partners send a W-9, others a W-8BEN.
-                </p>
-              </div>
-            </div>
+          {blocks.includes("agreement") && (
+            <Notice
+              icon={FileSignatureIcon}
+              title="Agreement not signed: no emails and no payments until it is"
+            >
+              {canManage
+                ? "Send them the agreement below. Once they sign, record the date in Edit."
+                : "Send them the agreement below. Once they sign, an owner or admin records the date."}
+            </Notice>
+          )}
+
+          {blocks.includes("tax_form") && (
+            <Notice
+              icon={FileWarningIcon}
+              title="Tax form needed before the first payment"
+            >
+              Tax form: {TAX_FORM_LABELS[partner.taxFormStatus]}. US partners
+              send a W-9, others a W-8BEN.
+            </Notice>
+          )}
+
+          {partner.status === "paused" && (
+            <Notice
+              icon={CirclePauseIcon}
+              tone="info"
+              title={
+                partner.pausedOn
+                  ? `Paused since ${formatDate(partner.pausedOn)}`
+                  : "Paused"
+              }
+            >
+              Their orders from that day go to review instead of earning, and
+              their Etsy coupon is listed to turn off. Orders before the pause
+              still pay out.
+            </Notice>
           )}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -597,11 +638,20 @@ const PartnerPage = () => {
             />
           </div>
 
+          {adjustments.length > 0 && (
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {adjustments.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+
           <div className="grid gap-6 lg:grid-cols-2">
             <PartnerCodes
               codes={codes}
               etsyShop={program?.etsyShop}
               takenCodes={takenCodes}
+              usedCodeIds={usedCodes}
               onAdd={async (code) => {
                 try {
                   await createCode.mutateAsync({
@@ -675,7 +725,7 @@ const PartnerPage = () => {
         open={removeOpen}
         onOpenChange={setRemoveOpen}
         title={`Remove partner "${name}"?`}
-        description="Their code stops earning from today. Orders before today still pay out."
+        description="They stop earning from today: orders from today on are not credited, and their Etsy coupon is listed to turn off. Orders before today still pay out. If a paid sale is refunded after they leave, it is written off, never asked back."
         confirmLabel="Remove"
         closeOnConfirm={false}
         loading={busy}

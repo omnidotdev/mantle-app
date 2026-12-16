@@ -22,6 +22,7 @@ interface Code {
   rowId: string;
   code: string;
   active: boolean;
+  etsyCouponOffAt: string | null;
 }
 
 interface PartnerCodesProps {
@@ -29,6 +30,8 @@ interface PartnerCodesProps {
   etsyShop: string | null | undefined;
   /** Codes already used in the workspace */
   takenCodes: ReadonlySet<string>;
+  /** Codes orders used: kept to credit them, so never deleted */
+  usedCodeIds: ReadonlySet<string>;
   onAdd: (code: string) => Promise<void>;
   onToggle: (code: Code, active: boolean) => Promise<void>;
   onDelete: (code: Code) => Promise<void>;
@@ -43,11 +46,15 @@ const copy = async (text: string, what: string) => {
   }
 };
 
-/** A partner's codes, each with its Etsy link, to copy, switch off, or delete */
+/**
+ * A partner's codes, each with its Etsy link, to copy or switch off. A code
+ * no order used yet can be deleted; a used one stays to credit its orders
+ */
 const PartnerCodes = ({
   codes,
   etsyShop,
   takenCodes,
+  usedCodeIds,
   onAdd,
   onToggle,
   onDelete,
@@ -108,6 +115,13 @@ const PartnerCodes = ({
                         Add the Etsy shop in the program settings to get a link
                       </p>
                     )}
+                    {!code.active && (
+                      <p className="text-xs text-muted-foreground">
+                        {code.etsyCouponOffAt
+                          ? "Etsy coupon marked off"
+                          : "Turn its Etsy coupon off, then mark it on the Partners page"}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
@@ -152,15 +166,17 @@ const PartnerCodes = ({
                       </SwitchLabel>
                       <SwitchHiddenInput />
                     </SwitchRoot>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Delete code ${code.code}`}
-                      onClick={() => setDeleting(code)}
-                    >
-                      <Trash2Icon />
-                    </Button>
+                    {!usedCodeIds.has(code.rowId) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Delete code ${code.code}`}
+                        onClick={() => setDeleting(code)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    )}
                   </div>
                 </li>
               );
@@ -192,7 +208,8 @@ const PartnerCodes = ({
         </form>
         <p className="text-xs text-muted-foreground">
           A code cannot be renamed. To change it, switch it off and add a new
-          one.
+          one. A code orders used stays with this partner for good, so it can be
+          switched off but not deleted or given to someone else.
         </p>
       </div>
 
@@ -202,7 +219,7 @@ const PartnerCodes = ({
           if (!open) setDeleting(null);
         }}
         title={`Delete code "${deleting?.code ?? ""}"?`}
-        description="This cannot be undone. Orders already credited stay with the partner; new orders with this code will not be."
+        description="No order used this code yet. Deleting it frees the code for another partner. This cannot be undone."
         confirmLabel="Delete code"
         closeOnConfirm={false}
         loading={deleteBusy}

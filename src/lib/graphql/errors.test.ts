@@ -147,6 +147,41 @@ describe("Partners errors", () => {
     ).toBe("Record their W-9 or W-8BEN before paying");
   });
 
+  test("a taken or used code explains itself", () => {
+    expect(
+      partnerErrorMessage(
+        apiError(
+          "NORA is already another partner's code. Choose another code",
+          "CODE_TAKEN",
+        ),
+        fallback,
+      ),
+    ).toBe("NORA is already another partner's code. Choose another code");
+    expect(
+      partnerErrorMessage(
+        apiError(
+          "NORA was used by 2 orders, so it is kept to credit them. Switch it off instead",
+          "CODE_IN_USE",
+        ),
+        fallback,
+      ),
+    ).toBe(
+      "NORA was used by 2 orders, so it is kept to credit them. Switch it off instead",
+    );
+  });
+
+  test("a payment before the agreement is signed says what to record", () => {
+    expect(
+      partnerErrorMessage(
+        apiError(
+          "Record when they signed the partner agreement before paying",
+          "AGREEMENT_UNSIGNED",
+        ),
+        fallback,
+      ),
+    ).toBe("Record when they signed the partner agreement before paying");
+  });
+
   test("anything else falls back, never showing database text", () => {
     expect(
       partnerErrorMessage(

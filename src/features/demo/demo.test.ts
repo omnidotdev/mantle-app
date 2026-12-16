@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { createDemoRewrite, isDemoHref } from "./config";
+import { demoImportStatus } from "./fixtures";
 import { resolveDemoOperation } from "./resolve";
 
 const QUOTES =
@@ -214,7 +215,7 @@ describe("resolveDemoOperation", () => {
     expect((await partners())?.enabled).toBe(true);
   });
 
-  it("has a partner program with two partners and their balances", async () => {
+  it("has a partner program with its partners and their balances", async () => {
     type Statement = {
       partnerName: string;
       owed: string;
@@ -273,7 +274,7 @@ describe("resolveDemoOperation", () => {
       resolveDemoOperation("mutation CreateReferralCode($input: X!) { x }", {
         input: { referralCode: { partnerId: nora.rowId, code: "NORA" } },
       }),
-    ).rejects.toThrow("already in use");
+    ).rejects.toThrow("already has NORA");
   });
   it("previews an Etsy import, then imports it once", async () => {
     type Result = {
@@ -486,7 +487,16 @@ describe("demo partner payouts", () => {
     });
   });
 
-  it("refuses a payment without a tax form or the disclosure check", async () => {
+  it("refuses a payment without a signed agreement, a tax form or the disclosure check", async () => {
+    await expect(record("Felix Marsh", { amount: "6.75" })).rejects.toThrow(
+      "partner agreement",
+    );
+    await resolveDemoOperation("mutation UpdatePartner($input: X!) { x }", {
+      input: {
+        rowId: (await statement("Felix Marsh")).partnerId,
+        patch: { agreementSignedOn: new Date("2026-10-16T00:00:00.000Z") },
+      },
+    });
     await expect(record("Felix Marsh", { amount: "6.75" })).rejects.toThrow(
       "W-9",
     );
@@ -550,5 +560,168 @@ describe("demo partner payouts", () => {
       payNow: false,
     });
     await expect(record("Nora Quill")).rejects.toThrow("below the $25.00");
+  });
+});
+
+describe("demo partner alerts", () => {
+  type Alerts = {
+    couponsToTurnOff: {
+      referralCodeId: string;
+      code: string;
+      partnerName: string;
+      reason: string;
+    }[];
+    codesUsedAfterEnd: {
+      code: string;
+      partnerName: string;
+      orders: number;
+      latestOn: string;
+    }[];
+  };
+  const alerts = async () =>
+    (
+      await resolveDemoOperation<{ partnerCodeAlerts: Alerts }>(
+        "query PartnerCodeAlerts($organizationId: String!) { x }",
+        { organizationId: "demo" },
+      )
+    ).partnerCodeAlerts;
+
+  it("counts coupon orders since the last import, cleared by an import", async () => {
+    expect(demoImportStatus().unimportedCouponOrders).toBe(3);
+
+    // The import test above already imported a file
+    const { partnerImportStatus } = await resolveDemoOperation<{
+      partnerImportStatus: {
+        lastImportAt: string | null;
+        lastImportedOrderOn: string | null;
+        unimportedCouponOrders: number;
+      };
+    }>("query PartnerImportStatus($organizationId: String!) { x }", {
+      organizationId: "demo",
+    });
+
+    expect(partnerImportStatus.unimportedCouponOrders).toBe(0);
+    expect(partnerImportStatus.lastImportedOrderOn).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
+  });
+
+  it("reports a code used after its partner ended, without crediting it", async () => {
+    const { partnerPrograms } = await resolveDemoOperation<{
+      partnerPrograms: { nodes: { rowId: string }[] };
+    }>("query PartnerPrograms($organizationId: String!) { x }");
+    const csv = [
+      "Sale Date,Order ID,Buyer User ID,Coupon Code,Order Value,Discount Amount,Order Total,Adjusted Order Total,Currency",
+      "12/30/27,4100000001,,IRIS,50.00,5.00,48.00,,USD",
+    ].join("\n");
+
+    const { importEtsyPartnerOrders } = await resolveDemoOperation<{
+      importEtsyPartnerOrders: {
+        newConversions: number;
+        usedAfterEnd: { code: string; orders: number; latestOn: string }[];
+      };
+    }>("mutation ImportEtsyPartnerOrders($input: X!) { x }", {
+      input: {
+        organizationId: "demo",
+        programId: partnerPrograms.nodes[0]?.rowId,
+        files: [csv],
+        dryRun: true,
+      },
+    });
+
+    expect(importEtsyPartnerOrders).toMatchObject({
+      newConversions: 0,
+      usedAfterEnd: [{ code: "IRIS", orders: 1, latestOn: "2027-12-30" }],
+    });
+  });
+
+  it("lists a removed partner's coupon to turn off, until it is marked off", async () => {
+    const before = await alerts();
+    const iris = before.couponsToTurnOff.find((c) => c.code === "IRIS");
+
+    expect(iris).toMatchObject({
+      partnerName: "Iris Vale",
+      reason: "partner_removed",
+    });
+    expect(before.codesUsedAfterEnd).toContainEqual(
+      expect.objectContaining({ code: "IRIS", orders: 2 }),
+    );
+    if (!iris) throw new Error("missing coupon to turn off");
+
+    await resolveDemoOperation(
+      "mutation UpdateReferralCode($input: X!) { x }",
+      {
+        input: {
+          rowId: iris.referralCodeId,
+          patch: { etsyCouponOffAt: new Date() },
+        },
+      },
+    );
+
+    const after = await alerts();
+    expect(after.couponsToTurnOff.some((c) => c.code === "IRIS")).toBe(false);
+    expect(after.codesUsedAfterEnd.some((c) => c.code === "IRIS")).toBe(false);
+  });
+
+  it("writes off a removed partner's clawback", async () => {
+    const { partnerPrograms } = await resolveDemoOperation<{
+      partnerPrograms: { nodes: { rowId: string }[] };
+    }>("query PartnerPrograms($organizationId: String!) { x }");
+    const { partnerStatements } = await resolveDemoOperation<{
+      partnerStatements: {
+        partnerName: string;
+        owed: string;
+        clawedBack: string;
+        writtenOff: string;
+      }[];
+    }>("query PartnerStatements($organizationId: String!) { x }", {
+      programId: partnerPrograms.nodes[0]?.rowId,
+    });
+
+    expect(
+      partnerStatements.find((s) => s.partnerName === "Iris Vale"),
+    ).toMatchObject({ owed: "0.00", clawedBack: "9.00", writtenOff: "9.00" });
+    expect(
+      partnerStatements.find((s) => s.partnerName === "Nora Quill"),
+    ).toMatchObject({ clawedBack: "0.00", writtenOff: "0.00" });
+  });
+
+  it("keeps a used code and frees an unused one", async () => {
+    type Partner = {
+      rowId: string;
+      referralCodes: { nodes: { rowId: string; code: string }[] };
+    };
+    const { partners } = await resolveDemoOperation<{
+      partners: { nodes: Partner[] };
+    }>("query Partners($organizationId: String!) { x }");
+    const nora = partners.nodes.find((p) =>
+      p.referralCodes.nodes.some((c) => c.code === "NORA"),
+    );
+    const noraCode = nora?.referralCodes.nodes[0];
+    if (!nora || !noraCode) throw new Error("missing sample partner");
+
+    await expect(
+      resolveDemoOperation("mutation DeleteReferralCode($input: X!) { x }", {
+        input: { rowId: noraCode.rowId },
+      }),
+    ).rejects.toThrow("Switch it off instead");
+
+    await expect(
+      resolveDemoOperation("mutation CreateReferralCode($input: X!) { x }", {
+        input: { referralCode: { partnerId: nora.rowId, code: "FELIX" } },
+      }),
+    ).rejects.toThrow("Choose another code");
+
+    const { createReferralCode } = await resolveDemoOperation<{
+      createReferralCode: { referralCode: { rowId: string } };
+    }>("mutation CreateReferralCode($input: X!) { x }", {
+      input: { referralCode: { partnerId: nora.rowId, code: "NORASPARE" } },
+    });
+    await resolveDemoOperation(
+      "mutation DeleteReferralCode($input: X!) { x }",
+      {
+        input: { rowId: createReferralCode.referralCode.rowId },
+      },
+    );
   });
 });

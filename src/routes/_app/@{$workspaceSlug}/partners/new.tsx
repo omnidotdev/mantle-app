@@ -15,6 +15,7 @@ import { BetaBadge } from "@/features/partners/components/Labels";
 import PartnerForm from "@/features/partners/components/PartnerForm";
 import { normalizeCode } from "@/features/partners/links";
 import {
+  agreementFields,
   emptyPartnerDraft,
   partnerFields,
   percentToRate,
@@ -129,6 +130,7 @@ const NewPartnerPage = () => {
             programId: program.rowId,
             personId,
             ...partnerFields(draft),
+            ...agreementFields(draft, canManage),
           },
         },
       });

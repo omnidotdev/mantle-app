@@ -17,6 +17,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency } from "@/features/invoices/types/invoice";
 import { BetaBadge } from "@/features/partners/components/Labels";
+import PartnerAlerts from "@/features/partners/components/PartnerAlerts";
 import PartnerTable from "@/features/partners/components/PartnerTable";
 import { partnerListRows } from "@/features/partners/list";
 import {
@@ -172,6 +173,14 @@ const PartnersListPage = () => {
           </>
         }
       />
+
+      {organizationId && (
+        <PartnerAlerts
+          organizationId={organizationId}
+          workspaceSlug={workspaceSlug}
+          canManage={canManage}
+        />
+      )}
 
       <SectionCard flush>
         {rows.length === 0 ? (

@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   approvedCsv,
   approvedExportRows,
+  balanceAdjustments,
   dueSummary,
   oldestFirst,
   owedRows,
@@ -195,8 +196,18 @@ describe("owedRows", () => {
         { partnerId: "p4", partnerName: "Di", owed: "-4.00", payNow: false },
       ],
       [
-        { rowId: "p1", taxFormStatus: "missing", payoutMethod: null },
-        { rowId: "p2", taxFormStatus: "received", payoutMethod: "PayPal" },
+        {
+          rowId: "p1",
+          taxFormStatus: "missing",
+          payoutMethod: null,
+          agreementSignedOn: null,
+        },
+        {
+          rowId: "p2",
+          taxFormStatus: "received",
+          payoutMethod: "PayPal",
+          agreementSignedOn: "2026-08-03",
+        },
       ],
     );
 
@@ -207,8 +218,55 @@ describe("owedRows", () => {
       payNow: true,
       taxFormStatus: "received",
       payoutMethod: "PayPal",
+      agreementSigned: true,
     });
     expect(rows[1]?.taxFormStatus).toBe("missing");
+    expect(rows[1]?.agreementSigned).toBe(false);
+  });
+});
+
+describe("balanceAdjustments", () => {
+  const statement = (
+    patch: Partial<{ owed: string; clawedBack: string; writtenOff: string }>,
+  ) => ({ owed: "0.00", clawedBack: "0.00", writtenOff: "0.00", ...patch });
+
+  it("has nothing to say without clawbacks or write-offs", () => {
+    expect(balanceAdjustments(statement({ owed: "12.00" }), "USD")).toEqual([]);
+  });
+
+  it("shows a clawback netted against the next payment", () => {
+    expect(
+      balanceAdjustments(
+        statement({ owed: "-4.50", clawedBack: "13.50" }),
+        "USD",
+      ),
+    ).toEqual([
+      "$13.50 clawed back: paid sales refunded later, taken out of earned",
+      "$4.50 comes off their next payment",
+    ]);
+  });
+
+  it("shows a clawback already covered by new earnings", () => {
+    expect(
+      balanceAdjustments(
+        statement({ owed: "20.00", clawedBack: "6.00" }),
+        "USD",
+      ),
+    ).toEqual([
+      "$6.00 clawed back: paid sales refunded later, taken out of earned",
+    ]);
+  });
+
+  it("shows a removed partner's write-off", () => {
+    expect(
+      balanceAdjustments(
+        statement({ clawedBack: "9.00", writtenOff: "9.00" }),
+        "USD",
+      ),
+    ).toEqual([
+      "$9.00 clawed back: paid sales refunded later, taken out of earned",
+      "$9.00 written off when they left, never asked back",
+    ]);
   });
 });
 
