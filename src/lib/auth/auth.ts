@@ -15,29 +15,52 @@ import {
 
 const { AUTH_SECRET } = process.env;
 
+type OAuthConfig = Parameters<typeof genericOAuth>[0]["config"][number];
+
+/**
+ * Omni (Gatekeeper) sign-in provider. It forces no `prompt`, so a live Omni
+ * session signs the user straight in. Switching accounts uses
+ * `prompt=select_account`, and sign-out ends the Omni session too, so another
+ * account can sign in afterwards
+ */
+export const omniOAuthConfig = ({
+  clientId,
+  clientSecret,
+  authBaseUrl,
+}: {
+  clientId: string;
+  clientSecret: string;
+  authBaseUrl: string;
+}): OAuthConfig => ({
+  providerId: "omni",
+  clientId,
+  clientSecret,
+  discoveryUrl: `${authBaseUrl}/.well-known/openid-configuration`,
+  scopes: ["openid", "profile", "email", "offline_access", "organization"],
+  accessType: "offline",
+  pkce: true,
+  mapProfileToUser: (profile) => ({
+    name: profile.name,
+    email: profile.email,
+    // better-auth 1.7 types these OIDC claims as unknown; coerce to the
+    // OAuthMappedUser shape (emailVerified?: boolean, image?: string)
+    emailVerified: profile.email_verified === true,
+    image: typeof profile.picture === "string" ? profile.picture : undefined,
+  }),
+});
+
 // Build genericOAuth config array based on available credentials
-const oauthConfigs: Parameters<typeof genericOAuth>[0]["config"] = [];
+const oauthConfigs: OAuthConfig[] = [];
 
 // Omni/Gatekeeper OAuth
 if (AUTH_CLIENT_ID && AUTH_CLIENT_SECRET && AUTH_BASE_URL) {
-  oauthConfigs.push({
-    providerId: "omni",
-    clientId: AUTH_CLIENT_ID,
-    clientSecret: AUTH_CLIENT_SECRET,
-    discoveryUrl: `${AUTH_BASE_URL}/.well-known/openid-configuration`,
-    scopes: ["openid", "profile", "email", "offline_access", "organization"],
-    accessType: "offline",
-    pkce: true,
-    prompt: "login",
-    mapProfileToUser: (profile) => ({
-      name: profile.name,
-      email: profile.email,
-      // better-auth 1.7 types these OIDC claims as unknown; coerce to the
-      // OAuthMappedUser shape (emailVerified?: boolean, image?: string)
-      emailVerified: profile.email_verified === true,
-      image: typeof profile.picture === "string" ? profile.picture : undefined,
+  oauthConfigs.push(
+    omniOAuthConfig({
+      clientId: AUTH_CLIENT_ID,
+      clientSecret: AUTH_CLIENT_SECRET,
+      authBaseUrl: AUTH_BASE_URL,
     }),
-  });
+  );
 }
 
 // Build plugins array
