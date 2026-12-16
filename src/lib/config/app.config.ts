@@ -48,8 +48,7 @@ const app = {
     quotes: { enabled: true, label: "Quotes & Contracts", icon: "📝" },
     inventory: { enabled: true, label: "Inventory", icon: "📦" },
     campaigns: { enabled: true, label: "Campaigns", icon: "✉️" },
-    // off until the Partners screens ship
-    partners: { enabled: false, label: "Partners", icon: "🤝" },
+    partners: { enabled: true, label: "Partners", icon: "🤝" },
   },
 };
 
