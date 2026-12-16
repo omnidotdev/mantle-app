@@ -42,6 +42,7 @@ import {
   StopRowClick,
 } from "@/features/people/components/RowActions";
 import TagChip from "@/features/people/components/TagChip";
+import { contactDeleteFailure } from "@/features/people/contactDeleteError";
 import { filterCompanies } from "@/features/people/filterCompanies";
 import {
   companiesByPersonFrom,
@@ -472,9 +473,13 @@ const PeoplePage = () => {
               { onError: () => toast.error("Failed to delete company") },
             );
           } else {
+            const personId = deleteConfirm.id;
             deletePersonMutation.mutate(
-              { input: { rowId: deleteConfirm.id } },
-              { onError: () => toast.error("Failed to delete contact") },
+              { input: { rowId: personId } },
+              {
+                onError: async (err) =>
+                  toast.error(await contactDeleteFailure(err, personId)),
+              },
             );
           }
         }}

@@ -1,0 +1,201 @@
+import { describe, expect, it } from "bun:test";
+
+import {
+  DEFAULT_LEVEL_ROWS,
+  defaultProgramDraft,
+  draftAgreement,
+  draftRule,
+  programDraftFromRecord,
+  programInput,
+  ruleInput,
+  validateProgramDraft,
+} from "./program";
+
+const fresh = () =>
+  defaultProgramDraft({
+    workspaceName: "Northwind",
+    companyName: "Northwind Goods LLC",
+  });
+
+describe("defaultProgramDraft", () => {
+  it("starts with one flat 15% rate and the usual terms", () => {
+    const draft = fresh();
+
+    expect(draft.name).toBe("Northwind Goods Partners");
+    expect(draft.ruleMode).toBe("flat");
+    expect(draft.ratePercent).toBe("15");
+    expect(draft.buyerDiscountPercent).toBe("10");
+    expect(draft.holdDays).toBe("30");
+    expect(draft.minimumPayout).toBe("25.00");
+    expect(draft.etsyShop).toBe("");
+    expect(draft.terms).toContain("**Northwind Goods LLC**");
+    expect(draft.terms).toContain("15% of the item total");
+  });
+
+  it("names the program after the workspace without a company name", () => {
+    expect(
+      defaultProgramDraft({ workspaceName: "Northwind", companyName: "" }).name,
+    ).toBe("Northwind Partners");
+  });
+
+  it("offers 10% / 15% from $500 / 20% from $2,000 when levels are added", () => {
+    expect(DEFAULT_LEVEL_ROWS).toEqual([
+      { from: "0", percent: "10" },
+      { from: "500", percent: "15" },
+      { from: "2000", percent: "20" },
+    ]);
+  });
+});
+
+describe("draftRule", () => {
+  it("reads a flat rate", () => {
+    expect(draftRule(fresh())).toEqual({ rate: 0.15 });
+  });
+
+  it("reads levels", () => {
+    expect(
+      draftRule({ ...fresh(), ruleMode: "levels", levels: DEFAULT_LEVEL_ROWS }),
+    ).toEqual({
+      levels: [
+        { from: 0, rate: 0.1 },
+        { from: 500, rate: 0.15 },
+        { from: 2000, rate: 0.2 },
+      ],
+    });
+  });
+});
+
+describe("validateProgramDraft", () => {
+  it("accepts the defaults", () => {
+    expect(validateProgramDraft(fresh())).toBeNull();
+  });
+
+  it("needs a name", () => {
+    expect(validateProgramDraft({ ...fresh(), name: " " })).toBe(
+      "Give the program a name",
+    );
+  });
+
+  it("needs a rate above 0% and at most 100%", () => {
+    expect(validateProgramDraft({ ...fresh(), ratePercent: "0" })).toBe(
+      "Enter a commission rate above 0% and at most 100%",
+    );
+    expect(validateProgramDraft({ ...fresh(), ratePercent: "120" })).toBe(
+      "Enter a commission rate above 0% and at most 100%",
+    );
+  });
+
+  it("checks levels in plain words", () => {
+    expect(
+      validateProgramDraft({
+        ...fresh(),
+        ruleMode: "levels",
+        levels: [{ from: "100", percent: "10" }],
+      }),
+    ).toBe("The first level must start at $0");
+  });
+
+  it("checks the discount, hold and minimum", () => {
+    expect(
+      validateProgramDraft({ ...fresh(), buyerDiscountPercent: "150" }),
+    ).toBe("The buyer discount must be a whole percent from 0 to 100");
+    expect(validateProgramDraft({ ...fresh(), holdDays: "-1" })).toBe(
+      "The hold must be a whole number of days, 0 or more",
+    );
+    expect(validateProgramDraft({ ...fresh(), minimumPayout: "x" })).toBe(
+      "The minimum payment must be an amount, 0 or more",
+    );
+  });
+
+  it("keeps the shop to an Etsy shop name", () => {
+    expect(
+      validateProgramDraft({ ...fresh(), etsyShop: "https://etsy.com/shop/x" }),
+    ).toBe(
+      "Enter only the shop name, letters and digits (as in its Etsy address)",
+    );
+    expect(
+      validateProgramDraft({ ...fresh(), etsyShop: "northwindgoods" }),
+    ).toBeNull();
+  });
+});
+
+describe("programInput and ruleInput", () => {
+  it("turns the draft into what the API stores", () => {
+    const draft = { ...fresh(), etsyShop: " NorthwindGoods " };
+
+    expect(programInput(draft)).toEqual({
+      name: "Northwind Goods Partners",
+      etsyShop: "northwindgoods",
+      buyerDiscountPercent: 10,
+      holdDays: 30,
+      minimumPayout: "25.00",
+      terms: draft.terms,
+    });
+    expect(ruleInput(draft)).toEqual({ rate: "0.1500", levels: null });
+    expect(
+      ruleInput({ ...draft, ruleMode: "levels", levels: DEFAULT_LEVEL_ROWS }),
+    ).toEqual({
+      rate: null,
+      levels: [
+        { from: 0, rate: 0.1 },
+        { from: 500, rate: 0.15 },
+        { from: 2000, rate: 0.2 },
+      ],
+    });
+  });
+});
+
+describe("programDraftFromRecord", () => {
+  it("reads a saved program and its levels back into the form", () => {
+    const draft = programDraftFromRecord(
+      {
+        name: "Northwind Partners",
+        etsyShop: "northwindgoods",
+        buyerDiscountPercent: 10,
+        holdDays: 30,
+        minimumPayout: "25.00",
+        terms: "Terms",
+      },
+      {
+        rate: null,
+        levels: [
+          { from: 0, rate: 0.1 },
+          { from: 500, rate: 0.15 },
+        ],
+      },
+    );
+
+    expect(draft.ruleMode).toBe("levels");
+    expect(draft.levels).toEqual([
+      { from: "0", percent: "10" },
+      { from: "500", percent: "15" },
+    ]);
+    expect(draft.terms).toBe("Terms");
+  });
+
+  it("falls back to the default 15% when the rule is missing", () => {
+    const draft = programDraftFromRecord(
+      {
+        name: "Northwind Partners",
+        etsyShop: null,
+        buyerDiscountPercent: 10,
+        holdDays: 30,
+        minimumPayout: "25.00",
+        terms: null,
+      },
+      null,
+    );
+
+    expect(draft.ruleMode).toBe("flat");
+    expect(draft.ratePercent).toBe("15");
+    expect(draft.terms).toBe("");
+  });
+});
+
+describe("draftAgreement", () => {
+  it("follows the draft's rate", () => {
+    expect(
+      draftAgreement({ ...fresh(), ratePercent: "20" }, "Northwind Goods LLC"),
+    ).toContain("20% of the item total");
+  });
+});

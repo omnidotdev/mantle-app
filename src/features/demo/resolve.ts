@@ -32,7 +32,17 @@ const nodes = <T>(list: T[]) => ({ nodes: list });
 const nowIso = () => new Date().toISOString();
 
 /** Calendar date columns; every other date value is a timestamp */
-const DATE_COLUMNS = new Set(["issueDate", "dueDate", "paidAt", "validUntil"]);
+const DATE_COLUMNS = new Set([
+  "issueDate",
+  "dueDate",
+  "paidAt",
+  "validUntil",
+  "startedOn",
+  "endedOn",
+  "occurredOn",
+  "paidOn",
+  "holdUntil",
+]);
 
 /**
  * Normalize mutation input the way the wire would: drop `undefined`, and turn
@@ -261,6 +271,77 @@ const COLUMNS: Record<Table, string[]> = {
     "clickedAt",
     "repliedAt",
   ],
+  partnerPrograms: [
+    "organizationId",
+    "name",
+    "status",
+    "currency",
+    "holdDays",
+    "minimumPayout",
+    "etsyShop",
+    "buyerDiscountPercent",
+    "terms",
+  ],
+  commissionRules: [
+    "organizationId",
+    "programId",
+    "partnerId",
+    "kind",
+    "rate",
+    "levels",
+  ],
+  partners: [
+    "organizationId",
+    "programId",
+    "personId",
+    "companyId",
+    "status",
+    "startedOn",
+    "endedOn",
+    "payoutMethod",
+    "taxFormStatus",
+    "ownBuyerIds",
+    "levelSales",
+    "notes",
+  ],
+  referralCodes: ["organizationId", "partnerId", "code", "channel", "active"],
+  conversions: [
+    "organizationId",
+    "programId",
+    "partnerId",
+    "referralCodeId",
+    "code",
+    "externalOrderId",
+    "occurredOn",
+    "baseAmount",
+    "currency",
+    "state",
+    "reviewReason",
+  ],
+  commissions: [
+    "organizationId",
+    "conversionId",
+    "partnerId",
+    "amount",
+    "rate",
+    "currency",
+    "status",
+    "holdUntil",
+    "payoutId",
+    "reversalReason",
+  ],
+  payouts: [
+    "organizationId",
+    "partnerId",
+    "amount",
+    "currency",
+    "paidOn",
+    "method",
+    "reference",
+    "note",
+    "voidedAt",
+    "voidReason",
+  ],
 };
 
 /** Defaults the database would fill in on insert */
@@ -281,6 +362,21 @@ const DEFAULTS: Partial<Record<Table, Record<string, unknown>>> = {
   documentNumberingConfigs: { nextSequentialNumber: 1 },
   emailCampaigns: { status: "draft", html: "", text: "" },
   emailRecipients: { status: "pending", variables: {}, openCount: 0 },
+  partnerPrograms: {
+    status: "active",
+    currency: "USD",
+    holdDays: 30,
+    minimumPayout: "25.00",
+    buyerDiscountPercent: 10,
+  },
+  commissionRules: { kind: "percent" },
+  partners: {
+    status: "approved",
+    taxFormStatus: "missing",
+    ownBuyerIds: [],
+    levelSales: "0.00",
+  },
+  referralCodes: { channel: "etsy", active: true },
 };
 
 const ID_PREFIX: Record<Table, string> = {
@@ -301,6 +397,13 @@ const ID_PREFIX: Record<Table, string> = {
   savedViews: "5a01",
   emailCampaigns: "e0c1",
   emailRecipients: "e0d1",
+  partnerPrograms: "70e1",
+  commissionRules: "71e1",
+  partners: "72e1",
+  referralCodes: "73e1",
+  conversions: "74e1",
+  commissions: "75e1",
+  payouts: "76e1",
 };
 
 const insert = (table: Table, input: Record<string, unknown>): Row => {
@@ -437,6 +540,82 @@ const demoModule = ([id, label, mode]: (typeof DEMO_MODULES)[number]) => ({
   available: true,
   unavailableReason: null,
 });
+
+const partnerView = (partner: Row) => ({
+  ...partner,
+  person: personRef(partner.personId),
+  company: companyRef(partner.companyId),
+  referralCodes: nodes(
+    getDb().referralCodes.filter((code) => code.partnerId === partner.rowId),
+  ),
+});
+
+const cents = (value: unknown) => Math.round(Number(value ?? 0) * 100);
+
+const dollars = (amountCents: number) => (amountCents / 100).toFixed(2);
+
+/**
+ * Each partner's balance, the way the API works it out: earned is approved
+ * and paid commissions, paid is payments not voided, and the sample program
+ * pays one rate (a partner's own rule overrides it)
+ */
+const partnerStatements = (programId: unknown) => {
+  const { partnerPrograms, commissionRules, partners, conversions } = getDb();
+  const program = partnerPrograms.find((row) => row.rowId === programId);
+  const today = localDateKey();
+  const ruleRate = (partnerId: unknown) =>
+    String(
+      commissionRules.find((rule) => rule.partnerId === partnerId)?.rate ??
+        commissionRules.find(
+          (rule) => rule.programId === programId && !rule.partnerId,
+        )?.rate ??
+        "0",
+    );
+
+  return partners
+    .filter((partner) => partner.programId === programId)
+    .map((partner) => {
+      const mine = <T extends Row>(rows: T[]) =>
+        rows.filter((row) => row.partnerId === partner.rowId);
+      const counted = mine(conversions).filter((c) => c.state === "counted");
+      const commissions = mine(getDb().commissions);
+      const pending = commissions.filter((c) => c.status === "pending");
+      const sum = (rows: Row[], key: string) =>
+        rows.reduce((total, row) => total + cents(row[key]), 0);
+      const earned = sum(
+        commissions.filter(
+          (c) => c.status === "approved" || c.status === "paid",
+        ),
+        "amount",
+      );
+      const paid = sum(
+        mine(getDb().payouts).filter((p) => !p.voidedAt),
+        "amount",
+      );
+      const owed = earned - paid;
+      const person = personRef(partner.personId);
+
+      return {
+        partnerId: partner.rowId,
+        partnerName: person
+          ? `${person.firstName} ${person.lastName ?? ""}`.trim()
+          : "",
+        lifetimeSales: dollars(sum(counted, "baseAmount")),
+        levelSales: String(partner.levelSales ?? "0.00"),
+        currentRate: Number(ruleRate(partner.rowId)).toFixed(4),
+        earned: dollars(earned),
+        paid: dollars(paid),
+        owed: dollars(owed),
+        payNow: owed > 0 && owed >= cents(program?.minimumPayout),
+        pendingCount: pending.length,
+        pendingAmount: dollars(sum(pending, "amount")),
+        dueCount: pending.filter((c) => String(c.holdUntil) <= today).length,
+        reviewCount: mine(conversions).filter((c) => c.state === "review")
+          .length,
+        conversionCount: counted.length,
+      };
+    });
+};
 
 /** Next free number for a document type, after the highest one in use */
 const nextDocumentNumber = (documentType: unknown) => {
@@ -578,6 +757,136 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     return { setWorkspaceModule: { module: demoModule(entry) } };
   },
 
+  // Partners
+  PartnerPrograms: () => ({ partnerPrograms: nodes(getDb().partnerPrograms) }),
+  CreatePartnerProgram: (vars) => ({
+    createPartnerProgram: create("partnerPrograms", "partnerProgram")(vars),
+  }),
+  UpdatePartnerProgram: (vars) => ({
+    updatePartnerProgram: {
+      partnerProgram: update(
+        "partnerPrograms",
+        input(vars).rowId,
+        input(vars).patch,
+      ),
+    },
+  }),
+  CommissionRules: () => ({ commissionRules: nodes(getDb().commissionRules) }),
+  CreateCommissionRule: (vars) => ({
+    createCommissionRule: create("commissionRules", "commissionRule")(vars),
+  }),
+  UpdateCommissionRule: (vars) => ({
+    updateCommissionRule: {
+      commissionRule: update(
+        "commissionRules",
+        input(vars).rowId,
+        input(vars).patch,
+      ),
+    },
+  }),
+  DeleteCommissionRule: (vars) => {
+    const { rowId } = input(vars);
+    remove("commissionRules", rowId);
+
+    return { deleteCommissionRule: { deletedCommissionRuleId: rowId } };
+  },
+  Partners: () => ({ partners: nodes(getDb().partners.map(partnerView)) }),
+  Partner: ({ rowId }) => {
+    const partner = find("partners", rowId);
+
+    return { partner: partner ? partnerView(partner) : null };
+  },
+  ContactPartners: ({ personId, companyId }) => ({
+    partners: nodes(
+      getDb().partners.filter(
+        (row) =>
+          (!personId || row.personId === personId) &&
+          (!companyId || row.companyId === companyId),
+      ),
+    ),
+  }),
+  CreatePartner: (vars) => {
+    const values = (input(vars).partner ?? {}) as Record<string, unknown>;
+
+    return {
+      createPartner: {
+        partner: insert("partners", { startedOn: localDateKey(), ...values }),
+      },
+    };
+  },
+  UpdatePartner: (vars) => ({
+    updatePartner: {
+      partner: update("partners", input(vars).rowId, input(vars).patch),
+    },
+  }),
+  // A partner with sales or payments keeps them (the database restricts)
+  DeletePartner: (vars) => {
+    const { rowId } = input(vars);
+    const { conversions, payouts } = getDb();
+    if (
+      conversions.some((row) => row.partnerId === rowId) ||
+      payouts.some((row) => row.partnerId === rowId)
+    ) {
+      throw new Error("This partner has sales or payments");
+    }
+    remove("partners", rowId);
+    cascade("referralCodes", "partnerId", rowId);
+    cascade("commissionRules", "partnerId", rowId);
+
+    return { deletePartner: { deletedPartnerId: rowId } };
+  },
+  CreateReferralCode: (vars) => {
+    const values = (input(vars).referralCode ?? {}) as Record<string, unknown>;
+    if (getDb().referralCodes.some((row) => row.code === values.code)) {
+      throw new Error("This code is already in use");
+    }
+
+    return {
+      createReferralCode: { referralCode: insert("referralCodes", values) },
+    };
+  },
+  UpdateReferralCode: (vars) => ({
+    updateReferralCode: {
+      referralCode: update(
+        "referralCodes",
+        input(vars).rowId,
+        input(vars).patch,
+      ),
+    },
+  }),
+  DeleteReferralCode: (vars) => {
+    const { rowId } = input(vars);
+    remove("referralCodes", rowId);
+    detach("conversions", "referralCodeId", rowId);
+
+    return { deleteReferralCode: { deletedReferralCodeId: rowId } };
+  },
+  PartnerStatements: ({ programId }) => ({
+    partnerStatements: partnerStatements(programId),
+  }),
+  PartnerConversions: ({ partnerId }) => ({
+    conversions: nodes(
+      getDb()
+        .conversions.filter((row) => row.partnerId === partnerId)
+        .sort((a, b) =>
+          String(b.occurredOn).localeCompare(String(a.occurredOn)),
+        )
+        .map((conversion) => ({
+          ...conversion,
+          commissions: nodes(
+            getDb().commissions.filter(
+              (row) => row.conversionId === conversion.rowId,
+            ),
+          ),
+        })),
+    ),
+  }),
+  PartnerPayouts: ({ partnerId }) => ({
+    payouts: nodes(
+      getDb().payouts.filter((row) => row.partnerId === partnerId),
+    ),
+  }),
+
   // People
   CreatePerson: (vars) => ({
     createPerson: create("people", "person")(vars),
@@ -589,6 +898,10 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   }),
   DeletePerson: (vars) => {
     const { rowId } = input(vars);
+    // A partner's contact cannot be deleted (the database restricts)
+    if (getDb().partners.some((row) => row.personId === rowId)) {
+      throw new Error("This contact is a partner");
+    }
     remove("people", rowId);
     cascade("companyMembers", "personId", rowId);
     detach("invoices", "contactId", rowId);

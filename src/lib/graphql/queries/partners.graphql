@@ -1,0 +1,283 @@
+fragment PartnerProgramFields on PartnerProgram {
+  rowId
+  organizationId
+  name
+  status
+  currency
+  holdDays
+  minimumPayout
+  etsyShop
+  buyerDiscountPercent
+  terms
+  createdAt
+}
+
+fragment CommissionRuleFields on CommissionRule {
+  rowId
+  programId
+  partnerId
+  kind
+  rate
+  levels
+}
+
+fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}
+
+fragment PartnerFields on Partner {
+  rowId
+  organizationId
+  programId
+  personId
+  companyId
+  status
+  startedOn
+  endedOn
+  payoutMethod
+  taxFormStatus
+  ownBuyerIds
+  levelSales
+  notes
+  person {
+    rowId
+    firstName
+    lastName
+  }
+  company {
+    rowId
+    name
+  }
+  referralCodes {
+    nodes {
+      ...ReferralCodeFields
+    }
+  }
+}
+
+query PartnerPrograms($organizationId: String!) {
+  partnerPrograms(condition: { organizationId: $organizationId }) {
+    nodes {
+      ...PartnerProgramFields
+    }
+  }
+}
+
+mutation CreatePartnerProgram($input: CreatePartnerProgramInput!) {
+  createPartnerProgram(input: $input) {
+    partnerProgram {
+      ...PartnerProgramFields
+    }
+  }
+}
+
+mutation UpdatePartnerProgram($input: UpdatePartnerProgramInput!) {
+  updatePartnerProgram(input: $input) {
+    partnerProgram {
+      ...PartnerProgramFields
+    }
+  }
+}
+
+query CommissionRules($organizationId: String!, $first: Int, $after: Cursor) {
+  commissionRules(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...CommissionRuleFields
+    }
+  }
+}
+
+mutation CreateCommissionRule($input: CreateCommissionRuleInput!) {
+  createCommissionRule(input: $input) {
+    commissionRule {
+      ...CommissionRuleFields
+    }
+  }
+}
+
+mutation UpdateCommissionRule($input: UpdateCommissionRuleInput!) {
+  updateCommissionRule(input: $input) {
+    commissionRule {
+      ...CommissionRuleFields
+    }
+  }
+}
+
+mutation DeleteCommissionRule($input: DeleteCommissionRuleInput!) {
+  deleteCommissionRule(input: $input) {
+    deletedCommissionRuleId
+  }
+}
+
+query Partners($organizationId: String!, $first: Int, $after: Cursor) {
+  partners(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...PartnerFields
+    }
+  }
+}
+
+query Partner($rowId: UUID!) {
+  partner(rowId: $rowId) {
+    ...PartnerFields
+  }
+}
+
+# Partners a contact or company belongs to, to explain a refused delete
+query ContactPartners($personId: UUID, $companyId: UUID) {
+  partners(
+    condition: { personId: $personId, companyId: $companyId }
+    first: 1
+  ) {
+    nodes {
+      rowId
+    }
+  }
+}
+
+mutation CreatePartner($input: CreatePartnerInput!) {
+  createPartner(input: $input) {
+    partner {
+      rowId
+    }
+  }
+}
+
+mutation UpdatePartner($input: UpdatePartnerInput!) {
+  updatePartner(input: $input) {
+    partner {
+      rowId
+      status
+      endedOn
+    }
+  }
+}
+
+mutation DeletePartner($input: DeletePartnerInput!) {
+  deletePartner(input: $input) {
+    deletedPartnerId
+  }
+}
+
+mutation CreateReferralCode($input: CreateReferralCodeInput!) {
+  createReferralCode(input: $input) {
+    referralCode {
+      ...ReferralCodeFields
+    }
+  }
+}
+
+mutation UpdateReferralCode($input: UpdateReferralCodeInput!) {
+  updateReferralCode(input: $input) {
+    referralCode {
+      ...ReferralCodeFields
+    }
+  }
+}
+
+mutation DeleteReferralCode($input: DeleteReferralCodeInput!) {
+  deleteReferralCode(input: $input) {
+    deletedReferralCodeId
+  }
+}
+
+query PartnerStatements(
+  $organizationId: String!
+  $programId: UUID!
+  $asOf: Date
+) {
+  partnerStatements(
+    organizationId: $organizationId
+    programId: $programId
+    asOf: $asOf
+  ) {
+    partnerId
+    partnerName
+    lifetimeSales
+    levelSales
+    currentRate
+    earned
+    paid
+    owed
+    payNow
+    pendingCount
+    pendingAmount
+    dueCount
+    reviewCount
+    conversionCount
+  }
+}
+
+query PartnerConversions($partnerId: UUID!, $first: Int, $after: Cursor) {
+  conversions(
+    condition: { partnerId: $partnerId }
+    orderBy: OCCURRED_ON_DESC
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      code
+      externalOrderId
+      occurredOn
+      baseAmount
+      currency
+      state
+      reviewReason
+      commissions {
+        nodes {
+          rowId
+          amount
+          rate
+          status
+          holdUntil
+          reversalReason
+        }
+      }
+    }
+  }
+}
+
+query PartnerPayouts($partnerId: UUID!, $first: Int, $after: Cursor) {
+  payouts(condition: { partnerId: $partnerId }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      amount
+      currency
+      paidOn
+      method
+      reference
+      note
+      voidedAt
+      voidReason
+    }
+  }
+}

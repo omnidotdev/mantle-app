@@ -45,6 +45,7 @@ import PropertyList from "@/features/people/components/PropertyList";
 import RecordHeader from "@/features/people/components/RecordHeader";
 import RecordInvoices from "@/features/people/components/RecordInvoices";
 import TagChip from "@/features/people/components/TagChip";
+import { contactDeleteFailure } from "@/features/people/contactDeleteError";
 import { personName } from "@/features/people/types";
 import useHiddenFields from "@/features/people/useHiddenFields";
 import usePeopleDirectory, {
@@ -154,8 +155,8 @@ const ContactPage = () => {
         params: { workspaceSlug },
         search: { tab: "contacts" },
       });
-    } catch {
-      toast.error("Failed to delete contact");
+    } catch (err) {
+      toast.error(await contactDeleteFailure(err, person.id));
     }
   };
 

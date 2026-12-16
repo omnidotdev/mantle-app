@@ -1,0 +1,225 @@
+import { Input } from "@omnidotdev/thornberry/input";
+import {
+  SwitchControl,
+  SwitchHiddenInput,
+  SwitchLabel,
+  SwitchRoot,
+  SwitchThumb,
+} from "@omnidotdev/thornberry/switch";
+import { CopyIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import EmptyValue from "@/components/core/EmptyValue";
+import SectionCard from "@/components/core/SectionCard";
+import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
+import { etsyCouponLink, normalizeCode } from "@/features/partners/links";
+
+import type { FormEvent } from "react";
+
+interface Code {
+  rowId: string;
+  code: string;
+  active: boolean;
+}
+
+interface PartnerCodesProps {
+  codes: Code[];
+  etsyShop: string | null | undefined;
+  /** Codes already used in the workspace */
+  takenCodes: ReadonlySet<string>;
+  onAdd: (code: string) => Promise<void>;
+  onToggle: (code: Code, active: boolean) => Promise<void>;
+  onDelete: (code: Code) => Promise<void>;
+}
+
+const copy = async (text: string, what: string) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(`${what} copied`);
+  } catch {
+    toast.error(`Could not copy the ${what.toLowerCase()}`);
+  }
+};
+
+/** A partner's codes, each with its Etsy link, to copy, switch off, or delete */
+const PartnerCodes = ({
+  codes,
+  etsyShop,
+  takenCodes,
+  onAdd,
+  onToggle,
+  onDelete,
+}: PartnerCodesProps) => {
+  const [newCode, setNewCode] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Code | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const typed = newCode ? normalizeCode(newCode) : null;
+  const problem =
+    typed?.error ??
+    (typed && takenCodes.has(typed.code)
+      ? `The code ${typed.code} is already in use`
+      : null);
+
+  const handleAdd = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!typed || problem || adding) {
+      if (problem) toast.error(problem);
+      return;
+    }
+    setAdding(true);
+    try {
+      await onAdd(typed.code);
+      setNewCode("");
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <SectionCard title="Their code and link">
+      <div className="space-y-4">
+        {codes.length === 0 ? (
+          <EmptyValue>No code yet. Add one below.</EmptyValue>
+        ) : (
+          <ul className="divide-y divide-border">
+            {codes.map((code) => {
+              const link = etsyCouponLink(etsyShop, code.code);
+
+              return (
+                <li
+                  key={code.rowId}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="font-mono text-sm font-semibold">
+                      {code.code}
+                    </p>
+                    {link ? (
+                      <p className="truncate text-xs text-muted-foreground">
+                        {link}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Add the Etsy shop in the program settings to get a link
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copy(code.code, "Code")}
+                    >
+                      <CopyIcon />
+                      Code
+                    </Button>
+                    {link && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copy(link, "Link")}
+                      >
+                        <CopyIcon />
+                        Link
+                      </Button>
+                    )}
+                    <SwitchRoot
+                      ids={{ hiddenInput: `code-active-${code.rowId}` }}
+                      checked={code.active}
+                      disabled={pendingId === code.rowId}
+                      onCheckedChange={async (details) => {
+                        setPendingId(code.rowId);
+                        try {
+                          await onToggle(code, details.checked);
+                        } finally {
+                          setPendingId(null);
+                        }
+                      }}
+                      className="flex items-center gap-2"
+                    >
+                      <SwitchControl>
+                        <SwitchThumb />
+                      </SwitchControl>
+                      <SwitchLabel className="text-xs text-muted-foreground">
+                        {code.active ? "Earning" : "Off"}
+                      </SwitchLabel>
+                      <SwitchHiddenInput />
+                    </SwitchRoot>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Delete code ${code.code}`}
+                      onClick={() => setDeleting(code)}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <form
+          method="post"
+          onSubmit={handleAdd}
+          className="flex flex-wrap items-start gap-2"
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <Input
+              aria-label="New code"
+              value={newCode}
+              onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+              placeholder="Add a code"
+              autoComplete="off"
+              aria-invalid={!!problem || undefined}
+              className="font-mono uppercase"
+            />
+            {problem && <p className="text-xs text-destructive">{problem}</p>}
+          </div>
+          <Button type="submit" variant="outline" disabled={adding}>
+            <PlusIcon />
+            {adding ? "Adding" : "Add code"}
+          </Button>
+        </form>
+        <p className="text-xs text-muted-foreground">
+          A code cannot be renamed. To change it, switch it off and add a new
+          one.
+        </p>
+      </div>
+
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null);
+        }}
+        title={`Delete code "${deleting?.code ?? ""}"?`}
+        description="This cannot be undone. Orders already credited stay with the partner; new orders with this code will not be."
+        confirmLabel="Delete code"
+        closeOnConfirm={false}
+        loading={deleteBusy}
+        loadingLabel="Deleting"
+        onConfirm={async () => {
+          if (!deleting) return;
+          setDeleteBusy(true);
+          try {
+            await onDelete(deleting);
+          } finally {
+            setDeleteBusy(false);
+            setDeleting(null);
+          }
+        }}
+      />
+    </SectionCard>
+  );
+};
+
+export default PartnerCodes;

@@ -203,4 +203,66 @@ describe("resolveDemoOperation", () => {
     expect(result.setWorkspaceModule.module.enabled).toBe(true);
     expect((await partners())?.enabled).toBe(true);
   });
+
+  it("has a partner program with two partners and their balances", async () => {
+    type Statement = {
+      partnerName: string;
+      owed: string;
+      payNow: boolean;
+      pendingCount: number;
+      reviewCount: number;
+      currentRate: string;
+    };
+    const { partnerPrograms } = await resolveDemoOperation<{
+      partnerPrograms: { nodes: { rowId: string; etsyShop: string }[] };
+    }>("query PartnerPrograms($organizationId: String!) { x }");
+    const program = partnerPrograms.nodes[0];
+    if (!program) throw new Error("missing sample program");
+
+    const { partnerStatements } = await resolveDemoOperation<{
+      partnerStatements: Statement[];
+    }>("query PartnerStatements($organizationId: String!) { x }", {
+      programId: program.rowId,
+    });
+    const byName = new Map(partnerStatements.map((s) => [s.partnerName, s]));
+
+    expect(byName.get("Nora Quill")).toMatchObject({
+      owed: "31.05",
+      payNow: true,
+      currentRate: "0.1500",
+    });
+    expect(byName.get("Felix Marsh")).toMatchObject({
+      owed: "0.00",
+      payNow: false,
+      pendingCount: 2,
+      reviewCount: 1,
+    });
+  });
+
+  it("keeps a partner's contact and refuses a code already in use", async () => {
+    type Partner = {
+      rowId: string;
+      personId: string;
+      referralCodes: { nodes: { code: string }[] };
+    };
+    const { partners } = await resolveDemoOperation<{
+      partners: { nodes: Partner[] };
+    }>("query Partners($organizationId: String!) { x }");
+    const nora = partners.nodes.find((p) =>
+      p.referralCodes.nodes.some((c) => c.code === "NORA"),
+    );
+    if (!nora) throw new Error("missing sample partner");
+
+    await expect(
+      resolveDemoOperation("mutation DeletePerson($input: X!) { x }", {
+        input: { rowId: nora.personId },
+      }),
+    ).rejects.toThrow("partner");
+
+    await expect(
+      resolveDemoOperation("mutation CreateReferralCode($input: X!) { x }", {
+        input: { referralCode: { partnerId: nora.rowId, code: "NORA" } },
+      }),
+    ).rejects.toThrow("already in use");
+  });
 });

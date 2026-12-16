@@ -12,6 +12,29 @@ export type ApplyInvoiceCreditInput = {
   note?: string | null | undefined;
 };
 
+/** An input for mutations affecting `CommissionRule` */
+export type CommissionRuleInput = {
+  createdAt?: Date | null | undefined;
+  kind?: string | null | undefined;
+  levels?: unknown;
+  organizationId: string;
+  partnerId?: string | null | undefined;
+  programId: string;
+  rate?: string | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `CommissionRule`. Fields that are set will be updated. */
+export type CommissionRulePatch = {
+  createdAt?: Date | null | undefined;
+  kind?: string | null | undefined;
+  levels?: unknown;
+  rate?: string | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
 /** An input for mutations affecting `Company` */
 export type CompanyInput = {
   addressLine1?: string | null | undefined;
@@ -80,6 +103,17 @@ export type ConnectHeraldInput = {
 
 export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
+};
+
+/** All input for the create `CommissionRule` mutation. */
+export type CreateCommissionRuleInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `CommissionRule` to be created by this mutation. */
+  commissionRule: CommissionRuleInput;
 };
 
 /** All input for the create `Company` mutation. */
@@ -170,6 +204,28 @@ export type CreateOrganizationSettingInput = {
   organizationSetting: OrganizationSettingInput;
 };
 
+/** All input for the create `Partner` mutation. */
+export type CreatePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `Partner` to be created by this mutation. */
+  partner: PartnerInput;
+};
+
+/** All input for the create `PartnerProgram` mutation. */
+export type CreatePartnerProgramInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `PartnerProgram` to be created by this mutation. */
+  partnerProgram: PartnerProgramInput;
+};
+
 /** All input for the create `Payment` mutation. */
 export type CreatePaymentInput = {
   /**
@@ -225,6 +281,17 @@ export type CreateQuoteLineItemInput = {
   quoteLineItem: QuoteLineItemInput;
 };
 
+/** All input for the create `ReferralCode` mutation. */
+export type CreateReferralCodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `ReferralCode` to be created by this mutation. */
+  referralCode: ReferralCodeInput;
+};
+
 /** All input for the create `SavedView` mutation. */
 export type CreateSavedViewInput = {
   /**
@@ -257,6 +324,16 @@ export type CustomFieldPatch = {
   position?: number | null | undefined;
   rowId?: string | null | undefined;
   updatedAt?: Date | null | undefined;
+};
+
+/** All input for the `deleteCommissionRule` mutation. */
+export type DeleteCommissionRuleInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
 };
 
 /** All input for the `deleteCompany` mutation. */
@@ -329,6 +406,16 @@ export type DeleteInvoiceLineItemInput = {
   rowId: string;
 };
 
+/** All input for the `deletePartner` mutation. */
+export type DeletePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
 /** All input for the `deletePayment` mutation. */
 export type DeletePaymentInput = {
   /**
@@ -371,6 +458,16 @@ export type DeleteQuoteInput = {
 
 /** All input for the `deleteQuoteLineItem` mutation. */
 export type DeleteQuoteLineItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deleteReferralCode` mutation. */
+export type DeleteReferralCodeInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
@@ -552,6 +649,71 @@ export type OrganizationSettingPatch = {
   state?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
+};
+
+/** An input for mutations affecting `Partner` */
+export type PartnerInput = {
+  companyId?: string | null | undefined;
+  createdAt?: Date | null | undefined;
+  endedOn?: Date | null | undefined;
+  notes?: string | null | undefined;
+  organizationId: string;
+  ownBuyerIds?: Array<string | null | undefined> | null | undefined;
+  payoutMethod?: string | null | undefined;
+  personId?: string | null | undefined;
+  programId: string;
+  rowId?: string | null | undefined;
+  startedOn?: Date | null | undefined;
+  status?: string | null | undefined;
+  taxFormStatus?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `Partner`. Fields that are set will be updated. */
+export type PartnerPatch = {
+  companyId?: string | null | undefined;
+  createdAt?: Date | null | undefined;
+  endedOn?: Date | null | undefined;
+  notes?: string | null | undefined;
+  ownBuyerIds?: Array<string | null | undefined> | null | undefined;
+  payoutMethod?: string | null | undefined;
+  personId?: string | null | undefined;
+  rowId?: string | null | undefined;
+  startedOn?: Date | null | undefined;
+  status?: string | null | undefined;
+  taxFormStatus?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** An input for mutations affecting `PartnerProgram` */
+export type PartnerProgramInput = {
+  buyerDiscountPercent?: number | null | undefined;
+  createdAt?: Date | null | undefined;
+  currency?: string | null | undefined;
+  etsyShop?: string | null | undefined;
+  holdDays?: number | null | undefined;
+  minimumPayout?: string | null | undefined;
+  name: string;
+  organizationId: string;
+  rowId?: string | null | undefined;
+  status?: string | null | undefined;
+  terms?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `PartnerProgram`. Fields that are set will be updated. */
+export type PartnerProgramPatch = {
+  buyerDiscountPercent?: number | null | undefined;
+  createdAt?: Date | null | undefined;
+  currency?: string | null | undefined;
+  etsyShop?: string | null | undefined;
+  holdDays?: number | null | undefined;
+  minimumPayout?: string | null | undefined;
+  name?: string | null | undefined;
+  rowId?: string | null | undefined;
+  status?: string | null | undefined;
+  terms?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
 };
 
 /** An input for mutations affecting `Payment` */
@@ -748,6 +910,27 @@ export type QuotePatch = {
   validUntil?: Date | null | undefined;
 };
 
+/** An input for mutations affecting `ReferralCode` */
+export type ReferralCodeInput = {
+  active?: boolean | null | undefined;
+  channel?: string | null | undefined;
+  code: string;
+  createdAt?: Date | null | undefined;
+  organizationId: string;
+  partnerId: string;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `ReferralCode`. Fields that are set will be updated. */
+export type ReferralCodePatch = {
+  active?: boolean | null | undefined;
+  channel?: string | null | undefined;
+  createdAt?: Date | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
 /** An input for mutations affecting `SavedView` */
 export type SavedViewInput = {
   createdAt?: Date | null | undefined;
@@ -775,6 +958,18 @@ export type SetWorkspaceModuleInput = {
   enabled: boolean;
   moduleId: string;
   organizationId: string;
+};
+
+/** All input for the `updateCommissionRule` mutation. */
+export type UpdateCommissionRuleInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `CommissionRule` being updated. */
+  patch: CommissionRulePatch;
+  rowId: string;
 };
 
 /** All input for the `updateCompany` mutation. */
@@ -861,6 +1056,30 @@ export type UpdateOrganizationSettingInput = {
   rowId: string;
 };
 
+/** All input for the `updatePartner` mutation. */
+export type UpdatePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `Partner` being updated. */
+  patch: PartnerPatch;
+  rowId: string;
+};
+
+/** All input for the `updatePartnerProgram` mutation. */
+export type UpdatePartnerProgramInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `PartnerProgram` being updated. */
+  patch: PartnerProgramPatch;
+  rowId: string;
+};
+
 /** All input for the `updatePerson` mutation. */
 export type UpdatePersonInput = {
   /**
@@ -894,6 +1113,18 @@ export type UpdateQuoteInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `Quote` being updated. */
   patch: QuotePatch;
+  rowId: string;
+};
+
+/** All input for the `updateReferralCode` mutation. */
+export type UpdateReferralCodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `ReferralCode` being updated. */
+  patch: ReferralCodePatch;
   rowId: string;
 };
 
@@ -1220,6 +1451,158 @@ export type ContactInvoicesQueryVariables = Exact<{
 
 export type ContactInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
 
+export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null };
+
+export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown };
+
+export type ReferralCodeFieldsFragment = { rowId: string, partnerId: string, code: string, channel: string, active: boolean };
+
+export type PartnerFieldsFragment = { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null> } };
+
+export type PartnerProgramsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null> } | null };
+
+export type CreatePartnerProgramMutationVariables = Exact<{
+  input: CreatePartnerProgramInput;
+}>;
+
+
+export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null } | null };
+
+export type UpdatePartnerProgramMutationVariables = Exact<{
+  input: UpdatePartnerProgramInput;
+}>;
+
+
+export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null } | null };
+
+export type CommissionRulesQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type CommissionRulesQuery = { commissionRules: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null> } | null };
+
+export type CreateCommissionRuleMutationVariables = Exact<{
+  input: CreateCommissionRuleInput;
+}>;
+
+
+export type CreateCommissionRuleMutation = { createCommissionRule: { commissionRule: { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null } | null };
+
+export type UpdateCommissionRuleMutationVariables = Exact<{
+  input: UpdateCommissionRuleInput;
+}>;
+
+
+export type UpdateCommissionRuleMutation = { updateCommissionRule: { commissionRule: { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null } | null };
+
+export type DeleteCommissionRuleMutationVariables = Exact<{
+  input: DeleteCommissionRuleInput;
+}>;
+
+
+export type DeleteCommissionRuleMutation = { deleteCommissionRule: { deletedCommissionRuleId: string | null } | null };
+
+export type PartnersQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PartnersQuery = { partners: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null> } } | null> } | null };
+
+export type PartnerQueryVariables = Exact<{
+  rowId: string;
+}>;
+
+
+export type PartnerQuery = { partner: { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null> } } | null };
+
+export type ContactPartnersQueryVariables = Exact<{
+  personId?: string | null | undefined;
+  companyId?: string | null | undefined;
+}>;
+
+
+export type ContactPartnersQuery = { partners: { nodes: Array<{ rowId: string } | null> } | null };
+
+export type CreatePartnerMutationVariables = Exact<{
+  input: CreatePartnerInput;
+}>;
+
+
+export type CreatePartnerMutation = { createPartner: { partner: { rowId: string } | null } | null };
+
+export type UpdatePartnerMutationVariables = Exact<{
+  input: UpdatePartnerInput;
+}>;
+
+
+export type UpdatePartnerMutation = { updatePartner: { partner: { rowId: string, status: string, endedOn: string | null } | null } | null };
+
+export type DeletePartnerMutationVariables = Exact<{
+  input: DeletePartnerInput;
+}>;
+
+
+export type DeletePartnerMutation = { deletePartner: { deletedPartnerId: string | null } | null };
+
+export type CreateReferralCodeMutationVariables = Exact<{
+  input: CreateReferralCodeInput;
+}>;
+
+
+export type CreateReferralCodeMutation = { createReferralCode: { referralCode: { rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null } | null };
+
+export type UpdateReferralCodeMutationVariables = Exact<{
+  input: UpdateReferralCodeInput;
+}>;
+
+
+export type UpdateReferralCodeMutation = { updateReferralCode: { referralCode: { rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null } | null };
+
+export type DeleteReferralCodeMutationVariables = Exact<{
+  input: DeleteReferralCodeInput;
+}>;
+
+
+export type DeleteReferralCodeMutation = { deleteReferralCode: { deletedReferralCodeId: string | null } | null };
+
+export type PartnerStatementsQueryVariables = Exact<{
+  organizationId: string;
+  programId: string;
+  asOf?: Date | null | undefined;
+}>;
+
+
+export type PartnerStatementsQuery = { partnerStatements: Array<{ partnerId: string, partnerName: string, lifetimeSales: string, levelSales: string, currentRate: string, earned: string, paid: string, owed: string, payNow: boolean, pendingCount: number, pendingAmount: string, dueCount: number, reviewCount: number, conversionCount: number }> };
+
+export type PartnerConversionsQueryVariables = Exact<{
+  partnerId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PartnerConversionsQuery = { conversions: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, code: string, externalOrderId: string, occurredOn: string, baseAmount: string, currency: string, state: string, reviewReason: string | null, commissions: { nodes: Array<{ rowId: string, amount: string, rate: string, status: string, holdUntil: string, reversalReason: string | null } | null> } } | null> } | null };
+
+export type PartnerPayoutsQueryVariables = Exact<{
+  partnerId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PartnerPayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, note: string | null, voidedAt: string | null, voidReason: string | null } | null> } | null };
+
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
   first?: number | null | undefined;
@@ -1444,6 +1827,71 @@ export type SetWorkspaceModuleMutationVariables = Exact<{
 
 export type SetWorkspaceModuleMutation = { setWorkspaceModule: { module: { id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null } } | null };
 
+export const PartnerProgramFieldsFragmentDoc = gql`
+    fragment PartnerProgramFields on PartnerProgram {
+  rowId
+  organizationId
+  name
+  status
+  currency
+  holdDays
+  minimumPayout
+  etsyShop
+  buyerDiscountPercent
+  terms
+  createdAt
+}
+    `;
+export const CommissionRuleFieldsFragmentDoc = gql`
+    fragment CommissionRuleFields on CommissionRule {
+  rowId
+  programId
+  partnerId
+  kind
+  rate
+  levels
+}
+    `;
+export const ReferralCodeFieldsFragmentDoc = gql`
+    fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}
+    `;
+export const PartnerFieldsFragmentDoc = gql`
+    fragment PartnerFields on Partner {
+  rowId
+  organizationId
+  programId
+  personId
+  companyId
+  status
+  startedOn
+  endedOn
+  payoutMethod
+  taxFormStatus
+  ownBuyerIds
+  levelSales
+  notes
+  person {
+    rowId
+    firstName
+    lastName
+  }
+  company {
+    rowId
+    name
+  }
+  referralCodes {
+    nodes {
+      ...ReferralCodeFields
+    }
+  }
+}
+    `;
 export const WorkspaceProfileFieldsFragmentDoc = gql`
     fragment WorkspaceProfileFields on OrganizationSetting {
   rowId
@@ -2124,6 +2572,242 @@ export const ContactInvoicesDocument = gql`
   }
 }
     `;
+export const PartnerProgramsDocument = gql`
+    query PartnerPrograms($organizationId: String!) {
+  partnerPrograms(condition: { organizationId: $organizationId }) {
+    nodes {
+      ...PartnerProgramFields
+    }
+  }
+}
+    ${PartnerProgramFieldsFragmentDoc}`;
+export const CreatePartnerProgramDocument = gql`
+    mutation CreatePartnerProgram($input: CreatePartnerProgramInput!) {
+  createPartnerProgram(input: $input) {
+    partnerProgram {
+      ...PartnerProgramFields
+    }
+  }
+}
+    ${PartnerProgramFieldsFragmentDoc}`;
+export const UpdatePartnerProgramDocument = gql`
+    mutation UpdatePartnerProgram($input: UpdatePartnerProgramInput!) {
+  updatePartnerProgram(input: $input) {
+    partnerProgram {
+      ...PartnerProgramFields
+    }
+  }
+}
+    ${PartnerProgramFieldsFragmentDoc}`;
+export const CommissionRulesDocument = gql`
+    query CommissionRules($organizationId: String!, $first: Int, $after: Cursor) {
+  commissionRules(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...CommissionRuleFields
+    }
+  }
+}
+    ${CommissionRuleFieldsFragmentDoc}`;
+export const CreateCommissionRuleDocument = gql`
+    mutation CreateCommissionRule($input: CreateCommissionRuleInput!) {
+  createCommissionRule(input: $input) {
+    commissionRule {
+      ...CommissionRuleFields
+    }
+  }
+}
+    ${CommissionRuleFieldsFragmentDoc}`;
+export const UpdateCommissionRuleDocument = gql`
+    mutation UpdateCommissionRule($input: UpdateCommissionRuleInput!) {
+  updateCommissionRule(input: $input) {
+    commissionRule {
+      ...CommissionRuleFields
+    }
+  }
+}
+    ${CommissionRuleFieldsFragmentDoc}`;
+export const DeleteCommissionRuleDocument = gql`
+    mutation DeleteCommissionRule($input: DeleteCommissionRuleInput!) {
+  deleteCommissionRule(input: $input) {
+    deletedCommissionRuleId
+  }
+}
+    `;
+export const PartnersDocument = gql`
+    query Partners($organizationId: String!, $first: Int, $after: Cursor) {
+  partners(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...PartnerFields
+    }
+  }
+}
+    ${PartnerFieldsFragmentDoc}
+${ReferralCodeFieldsFragmentDoc}`;
+export const PartnerDocument = gql`
+    query Partner($rowId: UUID!) {
+  partner(rowId: $rowId) {
+    ...PartnerFields
+  }
+}
+    ${PartnerFieldsFragmentDoc}
+${ReferralCodeFieldsFragmentDoc}`;
+export const ContactPartnersDocument = gql`
+    query ContactPartners($personId: UUID, $companyId: UUID) {
+  partners(condition: { personId: $personId, companyId: $companyId }, first: 1) {
+    nodes {
+      rowId
+    }
+  }
+}
+    `;
+export const CreatePartnerDocument = gql`
+    mutation CreatePartner($input: CreatePartnerInput!) {
+  createPartner(input: $input) {
+    partner {
+      rowId
+    }
+  }
+}
+    `;
+export const UpdatePartnerDocument = gql`
+    mutation UpdatePartner($input: UpdatePartnerInput!) {
+  updatePartner(input: $input) {
+    partner {
+      rowId
+      status
+      endedOn
+    }
+  }
+}
+    `;
+export const DeletePartnerDocument = gql`
+    mutation DeletePartner($input: DeletePartnerInput!) {
+  deletePartner(input: $input) {
+    deletedPartnerId
+  }
+}
+    `;
+export const CreateReferralCodeDocument = gql`
+    mutation CreateReferralCode($input: CreateReferralCodeInput!) {
+  createReferralCode(input: $input) {
+    referralCode {
+      ...ReferralCodeFields
+    }
+  }
+}
+    ${ReferralCodeFieldsFragmentDoc}`;
+export const UpdateReferralCodeDocument = gql`
+    mutation UpdateReferralCode($input: UpdateReferralCodeInput!) {
+  updateReferralCode(input: $input) {
+    referralCode {
+      ...ReferralCodeFields
+    }
+  }
+}
+    ${ReferralCodeFieldsFragmentDoc}`;
+export const DeleteReferralCodeDocument = gql`
+    mutation DeleteReferralCode($input: DeleteReferralCodeInput!) {
+  deleteReferralCode(input: $input) {
+    deletedReferralCodeId
+  }
+}
+    `;
+export const PartnerStatementsDocument = gql`
+    query PartnerStatements($organizationId: String!, $programId: UUID!, $asOf: Date) {
+  partnerStatements(
+    organizationId: $organizationId
+    programId: $programId
+    asOf: $asOf
+  ) {
+    partnerId
+    partnerName
+    lifetimeSales
+    levelSales
+    currentRate
+    earned
+    paid
+    owed
+    payNow
+    pendingCount
+    pendingAmount
+    dueCount
+    reviewCount
+    conversionCount
+  }
+}
+    `;
+export const PartnerConversionsDocument = gql`
+    query PartnerConversions($partnerId: UUID!, $first: Int, $after: Cursor) {
+  conversions(
+    condition: { partnerId: $partnerId }
+    orderBy: OCCURRED_ON_DESC
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      code
+      externalOrderId
+      occurredOn
+      baseAmount
+      currency
+      state
+      reviewReason
+      commissions {
+        nodes {
+          rowId
+          amount
+          rate
+          status
+          holdUntil
+          reversalReason
+        }
+      }
+    }
+  }
+}
+    `;
+export const PartnerPayoutsDocument = gql`
+    query PartnerPayouts($partnerId: UUID!, $first: Int, $after: Cursor) {
+  payouts(condition: { partnerId: $partnerId }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      amount
+      currency
+      paidOn
+      method
+      reference
+      note
+      voidedAt
+      voidReason
+    }
+  }
+}
+    `;
 export const AllPeopleDocument = gql`
     query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
   people(
@@ -2644,6 +3328,63 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     ContactInvoices(variables: ContactInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ContactInvoicesQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<ContactInvoicesQuery>({ document: ContactInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ContactInvoices', 'query', variables);
+    },
+    PartnerPrograms(variables: PartnerProgramsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerProgramsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerProgramsQuery>({ document: PartnerProgramsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerPrograms', 'query', variables);
+    },
+    CreatePartnerProgram(variables: CreatePartnerProgramMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreatePartnerProgramMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreatePartnerProgramMutation>({ document: CreatePartnerProgramDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreatePartnerProgram', 'mutation', variables);
+    },
+    UpdatePartnerProgram(variables: UpdatePartnerProgramMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdatePartnerProgramMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdatePartnerProgramMutation>({ document: UpdatePartnerProgramDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdatePartnerProgram', 'mutation', variables);
+    },
+    CommissionRules(variables: CommissionRulesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CommissionRulesQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CommissionRulesQuery>({ document: CommissionRulesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CommissionRules', 'query', variables);
+    },
+    CreateCommissionRule(variables: CreateCommissionRuleMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreateCommissionRuleMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreateCommissionRuleMutation>({ document: CreateCommissionRuleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreateCommissionRule', 'mutation', variables);
+    },
+    UpdateCommissionRule(variables: UpdateCommissionRuleMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateCommissionRuleMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdateCommissionRuleMutation>({ document: UpdateCommissionRuleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateCommissionRule', 'mutation', variables);
+    },
+    DeleteCommissionRule(variables: DeleteCommissionRuleMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeleteCommissionRuleMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DeleteCommissionRuleMutation>({ document: DeleteCommissionRuleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeleteCommissionRule', 'mutation', variables);
+    },
+    Partners(variables: PartnersQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnersQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnersQuery>({ document: PartnersDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'Partners', 'query', variables);
+    },
+    Partner(variables: PartnerQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerQuery>({ document: PartnerDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'Partner', 'query', variables);
+    },
+    ContactPartners(variables?: ContactPartnersQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ContactPartnersQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ContactPartnersQuery>({ document: ContactPartnersDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ContactPartners', 'query', variables);
+    },
+    CreatePartner(variables: CreatePartnerMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreatePartnerMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreatePartnerMutation>({ document: CreatePartnerDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreatePartner', 'mutation', variables);
+    },
+    UpdatePartner(variables: UpdatePartnerMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdatePartnerMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdatePartnerMutation>({ document: UpdatePartnerDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdatePartner', 'mutation', variables);
+    },
+    DeletePartner(variables: DeletePartnerMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeletePartnerMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DeletePartnerMutation>({ document: DeletePartnerDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeletePartner', 'mutation', variables);
+    },
+    CreateReferralCode(variables: CreateReferralCodeMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreateReferralCodeMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreateReferralCodeMutation>({ document: CreateReferralCodeDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreateReferralCode', 'mutation', variables);
+    },
+    UpdateReferralCode(variables: UpdateReferralCodeMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateReferralCodeMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdateReferralCodeMutation>({ document: UpdateReferralCodeDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateReferralCode', 'mutation', variables);
+    },
+    DeleteReferralCode(variables: DeleteReferralCodeMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeleteReferralCodeMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DeleteReferralCodeMutation>({ document: DeleteReferralCodeDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeleteReferralCode', 'mutation', variables);
+    },
+    PartnerStatements(variables: PartnerStatementsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerStatementsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerStatementsQuery>({ document: PartnerStatementsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerStatements', 'query', variables);
+    },
+    PartnerConversions(variables: PartnerConversionsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerConversionsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerConversionsQuery>({ document: PartnerConversionsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerConversions', 'query', variables);
+    },
+    PartnerPayouts(variables: PartnerPayoutsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerPayoutsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerPayoutsQuery>({ document: PartnerPayoutsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerPayouts', 'query', variables);
     },
     AllPeople(variables: AllPeopleQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllPeopleQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllPeopleQuery>({ document: AllPeopleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllPeople', 'query', variables);

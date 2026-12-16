@@ -17,6 +17,7 @@ import { savableValues } from "@/features/customFields/values";
 import ContactCompanies from "@/features/people/components/ContactCompanies";
 import ContactForm from "@/features/people/components/ContactForm";
 import { MobileDeleteMenu } from "@/features/people/components/RowActions";
+import { contactDeleteFailure } from "@/features/people/contactDeleteError";
 import { peopleFrom } from "@/features/people/records";
 import { personName } from "@/features/people/types";
 import useHiddenFields from "@/features/people/useHiddenFields";
@@ -129,8 +130,8 @@ const EditContactPage = () => {
         params: { workspaceSlug },
         search: { tab: "contacts" },
       });
-    } catch {
-      toast.error("Failed to delete contact");
+    } catch (err) {
+      toast.error(await contactDeleteFailure(err, contactId));
     } finally {
       setDeleting(false);
     }

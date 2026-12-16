@@ -1,4 +1,5 @@
 import { DEMO_ORGANIZATION_ID as ORG } from "@/features/demo/config";
+import { defaultAgreement } from "@/features/partners/agreement";
 
 /**
  * Sample data for the public demo: Basalt Studio, a small design studio with
@@ -31,6 +32,13 @@ export interface DemoDb {
   savedViews: Row[];
   emailCampaigns: Row[];
   emailRecipients: Row[];
+  partnerPrograms: Row[];
+  commissionRules: Row[];
+  partners: Row[];
+  referralCodes: Row[];
+  conversions: Row[];
+  commissions: Row[];
+  payouts: Row[];
 }
 
 const ANCHOR = "2026-11-24";
@@ -962,6 +970,8 @@ export const createDemoDb = (): DemoDb => {
     },
   ];
 
+  const partnerData = createPartnerData(people);
+
   return {
     companies,
     people,
@@ -980,5 +990,245 @@ export const createDemoDb = (): DemoDb => {
     savedViews: [],
     emailCampaigns,
     emailRecipients,
+    ...partnerData,
+  };
+};
+
+const DEMO_HOLD_DAYS = 30;
+
+// [first name, last name, email, code, started, tax form, payout method]
+const partnerRows: [string, string, string, string, string, string, string][] =
+  [
+    [
+      "Nora",
+      "Quill",
+      "nora@quillandthread.co",
+      "NORA",
+      "2026-08-01",
+      "received",
+      "PayPal",
+    ],
+    [
+      "Felix",
+      "Marsh",
+      "felix@marshmade.co",
+      "FELIX",
+      "2026-10-15",
+      "missing",
+      "Venmo",
+    ],
+  ];
+
+// [partner index, Etsy order id, sale date, base, state, review reason, commission status]
+const conversionRows: [
+  number,
+  string,
+  string,
+  number,
+  "counted" | "review",
+  string | null,
+  "pending" | "approved" | "paid" | null,
+][] = [
+  [0, "3518240117", "2026-08-14", 120, "counted", null, "paid"],
+  [0, "3521877302", "2026-08-29", 96, "counted", null, "paid"],
+  [0, "3525613588", "2026-09-10", 72, "counted", null, "approved"],
+  [0, "3531094421", "2026-09-30", 54, "counted", null, "approved"],
+  [0, "3536650978", "2026-10-20", 81, "counted", null, "approved"],
+  [0, "3542318806", "2026-11-12", 63, "counted", null, "pending"],
+  [1, "3540127755", "2026-11-02", 45, "counted", null, "pending"],
+  [1, "3541902263", "2026-11-08", 30, "review", "refunded", null],
+  [1, "3544736190", "2026-11-18", 90, "counted", null, "pending"],
+];
+
+/**
+ * A partner program paying one 15% rate, with two partners: Nora, paid once
+ * and owed enough for her next payment, and Felix, newer, with sales still on
+ * hold, one order held for review, and no tax form yet
+ */
+const createPartnerData = (people: Row[]) => {
+  const program: Row = {
+    rowId: nextId("70e1"),
+    organizationId: ORG,
+    name: "Basalt Studio Partners",
+    status: "active",
+    currency: "USD",
+    holdDays: DEMO_HOLD_DAYS,
+    minimumPayout: "25.00",
+    etsyShop: "basaltstudio",
+    buyerDiscountPercent: 10,
+    terms: defaultAgreement({
+      companyName: "Basalt Studio",
+      etsyShop: "basaltstudio",
+      holdDays: DEMO_HOLD_DAYS,
+      minimumPayout: "25.00",
+      rule: { rate: 0.15 },
+    }),
+    createdAt: ts("2026-07-28"),
+    updatedAt: ts("2026-07-28"),
+  };
+
+  const rule: Row = {
+    rowId: nextId("71e1"),
+    organizationId: ORG,
+    programId: program.rowId,
+    partnerId: null,
+    kind: "percent",
+    rate: "0.1500",
+    levels: null,
+    createdAt: program.createdAt,
+    updatedAt: program.createdAt,
+  };
+
+  const partners: Row[] = [];
+  const referralCodes: Row[] = [];
+
+  partnerRows.forEach(
+    ([firstName, lastName, email, code, started, taxForm, method], i) => {
+      const person: Row = {
+        rowId: nextId("b0e1"),
+        organizationId: ORG,
+        firstName,
+        lastName,
+        emails: [email],
+        phone: null,
+        internal: false,
+        emailConsent: false,
+        avatarUrl: null,
+        tags: ["partner"],
+        notes: null,
+        referredById: null,
+        customFields: {},
+        createdAt: ts(started),
+        updatedAt: ts(started),
+      };
+      people.push(person);
+
+      const partner: Row = {
+        rowId: nextId("72e1"),
+        organizationId: ORG,
+        programId: program.rowId,
+        personId: person.rowId,
+        companyId: null,
+        status: "approved",
+        startedOn: d(started),
+        endedOn: null,
+        payoutMethod: method,
+        taxFormStatus: taxForm,
+        ownBuyerIds: [],
+        levelSales: "0.00",
+        notes: i === 0 ? "Posts weekly studio vlogs" : null,
+        createdAt: ts(started),
+        updatedAt: ts(started),
+      };
+      partners.push(partner);
+
+      referralCodes.push({
+        rowId: nextId("73e1"),
+        organizationId: ORG,
+        partnerId: partner.rowId,
+        code,
+        channel: "etsy",
+        active: true,
+        createdAt: ts(started),
+        updatedAt: ts(started),
+      });
+    },
+  );
+
+  const payout: Row = {
+    rowId: nextId("76e1"),
+    organizationId: ORG,
+    partnerId: partners[0]?.rowId,
+    amount: money(32.4),
+    currency: "USD",
+    paidOn: d("2026-10-05"),
+    method: "PayPal",
+    reference: "PP-7X41-20261005",
+    note: null,
+    recordedBy: null,
+    origin: "mantle",
+    disclosureChecked: true,
+    voidedAt: null,
+    voidReason: null,
+    createdAt: ts("2026-10-05"),
+    updatedAt: ts("2026-10-05"),
+  };
+
+  const conversions: Row[] = [];
+  const commissions: Row[] = [];
+
+  for (const [
+    index,
+    orderId,
+    date,
+    base,
+    state,
+    reason,
+    status,
+  ] of conversionRows) {
+    const partner = partners[index];
+    const code = referralCodes[index];
+    const conversion: Row = {
+      rowId: nextId("74e1"),
+      organizationId: ORG,
+      programId: program.rowId,
+      partnerId: partner?.rowId,
+      referralCodeId: code?.rowId,
+      code: code?.code,
+      channel: "etsy",
+      source: "csv",
+      attribution: "code",
+      externalOrderId: orderId,
+      occurredOn: d(date),
+      baseAmount: money(base),
+      currency: "USD",
+      state,
+      reviewReason: reason,
+      decidedBy: null,
+      decidedAt: null,
+      note: null,
+      facts: {},
+      createdAt: ts("2026-11-20"),
+      updatedAt: ts("2026-11-20"),
+    };
+    conversions.push(conversion);
+
+    if (!status) continue;
+
+    const holdUntil = new Date(
+      (dayNumber(date) + DEMO_HOLD_DAYS + shiftDays) * DAY_MS,
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    commissions.push({
+      rowId: nextId("75e1"),
+      organizationId: ORG,
+      conversionId: conversion.rowId,
+      partnerId: partner?.rowId,
+      amount: money(Math.round(base * 15) / 100),
+      rate: "0.1500",
+      currency: "USD",
+      status,
+      holdUntil,
+      approvedAt: status === "pending" ? null : ts("2026-11-20"),
+      paidAt: status === "paid" ? payout.createdAt : null,
+      payoutId: status === "paid" ? payout.rowId : null,
+      reversedAt: null,
+      reversalReason: null,
+      note: null,
+      createdAt: conversion.createdAt,
+      updatedAt: conversion.createdAt,
+    });
+  }
+
+  return {
+    partnerPrograms: [program],
+    commissionRules: [rule],
+    partners,
+    referralCodes,
+    conversions,
+    commissions,
+    payouts: [payout],
   };
 };

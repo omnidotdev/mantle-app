@@ -63,3 +63,66 @@ export const moduleErrorMessage = (
       return `Could not turn ${label} ${enabled ? "on" : "off"}. Try again.`;
   }
 };
+
+/**
+ * Partners refusals whose API message is written for the user (no database
+ * text), so it is shown as is
+ */
+const PARTNER_PLAIN_CODES = new Set([
+  "PLAN_LIMIT_REACHED",
+  "INVALID_COMMISSION_RULE",
+  "INVALID_FILE",
+  "PAYLOAD_TOO_LARGE",
+  "INVALID_AMOUNT",
+  "INVALID_DATE",
+  "INVALID_REASON",
+  "TAX_FORM_MISSING",
+  "DISCLOSURE_UNCHECKED",
+  "NOTHING_OWED",
+  "BELOW_MINIMUM",
+]);
+
+/**
+ * Toast-ready message for a Partners action the API refused. Known codes get
+ * their plain explanation; anything else (including database errors) gets
+ * `fallback`
+ */
+export const partnerErrorMessage = (err: unknown, fallback: string): string => {
+  const code = graphqlErrorCode(err);
+
+  switch (code) {
+    case "MODULE_DISABLED":
+      return "Partners is turned off for this workspace. An owner or admin can turn it on in Settings.";
+    case "FORBIDDEN":
+      return "Only workspace owners and admins can change this.";
+    case "NOT_FOUND":
+      return "This record no longer exists. Reload the page.";
+  }
+
+  if (code && PARTNER_PLAIN_CODES.has(code)) {
+    return firstGraphqlError(err)?.message ?? fallback;
+  }
+
+  return fallback;
+};
+
+export const PARTNER_CONTACT_MESSAGE =
+  "This contact is a partner. Remove them from Partners first";
+
+/** Whether a delete was refused because a partner still refers to the record */
+const isPartnerReference = (err: unknown) => {
+  const message = firstGraphqlError(err)?.message ?? "";
+
+  return /foreign key/i.test(message) && /"partner"/.test(message);
+};
+
+/**
+ * Toast-ready message for a contact or company delete the API refused. A
+ * partner's contact cannot be deleted; `isPartner` comes from checking after
+ * the failure, since the API may hide the database's reason
+ */
+export const contactDeleteErrorMessage = (
+  err: unknown,
+  { isPartner = false, fallback }: { isPartner?: boolean; fallback: string },
+): string =>
+  isPartner || isPartnerReference(err) ? PARTNER_CONTACT_MESSAGE : fallback;
