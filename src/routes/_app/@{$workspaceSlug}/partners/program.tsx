@@ -11,6 +11,7 @@ import MobileActionBar from "@/components/core/MobileActionBar";
 import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { replaceCommission } from "@/features/partners/agreement";
 import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
 import ProgramForm, {
   PROGRAM_FORM_ID,
@@ -18,6 +19,7 @@ import ProgramForm, {
 import {
   defaultProgramDraft,
   draftAgreement,
+  draftRule,
   programDraftFromRecord,
   programInput,
   ruleInput,
@@ -100,10 +102,23 @@ const ProgramPage = () => {
     const termsChanged = next.terms !== draft.terms;
     if (termsChanged) setTermsEdited(true);
 
+    if (!program && !termsEdited && !termsChanged) {
+      setDraft({ ...next, terms: draftAgreement(next, companyName) });
+      return;
+    }
+
+    // Keep the agreement's standard commission line in step with the rule
     setDraft(
-      !program && !termsEdited && !termsChanged
-        ? { ...next, terms: draftAgreement(next, companyName) }
-        : next,
+      termsChanged
+        ? next
+        : {
+            ...next,
+            terms: replaceCommission(
+              next.terms,
+              draftRule(draft),
+              draftRule(next),
+            ).terms,
+          },
     );
   };
 

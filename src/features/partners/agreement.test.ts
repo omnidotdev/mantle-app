@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import { defaultAgreement, fillAgreement, shortCompanyName } from "./agreement";
+import {
+  defaultAgreement,
+  fillAgreement,
+  replaceCommission,
+  shortCompanyName,
+  withCustomRate,
+} from "./agreement";
 
 const program = {
   companyName: "Northwind Goods LLC",
@@ -40,7 +46,7 @@ describe("defaultAgreement", () => {
       "**Your commission:** 15% of the item total (after the discount, not counting shipping or tax) on every order that uses your code.",
     );
     expect(terms).toContain(
-      "Refunded or cancelled orders earn no commission and do not count",
+      "Refunded or cancelled orders earn no commission and do not count.",
     );
     expect(terms).toContain("Commissions already approved never change.");
     expect(terms).not.toContain("level");
@@ -70,6 +76,18 @@ describe("defaultAgreement", () => {
     });
 
     expect(terms).not.toContain("**Your link:**");
+  });
+
+  it("names a company once when it has no legal suffix", () => {
+    const terms = defaultAgreement({
+      ...program,
+      companyName: "Northwind Goods",
+      rule: { rate: 0.15 },
+    });
+
+    expect(terms).toContain(
+      'This agreement is between **Northwind Goods** and **[PARTNER NAME]** ("you")',
+    );
   });
 
   it("uses a placeholder when the workspace has no company name", () => {
@@ -111,5 +129,61 @@ describe("fillAgreement", () => {
         discountPercent: 15,
       }),
     ).toBe("[CODE] by [PAYMENT METHOD]");
+  });
+});
+
+describe("withCustomRate", () => {
+  it("states a custom deal's rate in place of the program's", () => {
+    const terms = defaultAgreement({ ...program, rule: { rate: 0.15 } });
+    const result = withCustomRate(terms, {
+      programRule: { rate: 0.15 },
+      customRate: 0.2,
+    });
+
+    expect(result.replaced).toBe(true);
+    expect(result.terms).toContain(
+      "**Your commission:** 20% of the item total",
+    );
+    expect(result.terms).not.toContain("15% of the item total");
+  });
+
+  it("replaces levels with the custom rate", () => {
+    const levels = [
+      { from: 0, rate: 0.1 },
+      { from: 500, rate: 0.15 },
+    ];
+    const terms = defaultAgreement({ ...program, rule: { levels } });
+    const result = withCustomRate(terms, {
+      programRule: { levels },
+      customRate: 0.2,
+    });
+
+    expect(result.replaced).toBe(true);
+    expect(result.terms).toContain("20% of the item total");
+    expect(result.terms).not.toContain("to start");
+  });
+
+  it("leaves edited terms alone and says so", () => {
+    const result = withCustomRate("Custom wording", {
+      programRule: { rate: 0.15 },
+      customRate: 0.2,
+    });
+
+    expect(result).toEqual({ terms: "Custom wording", replaced: false });
+  });
+});
+
+describe("replaceCommission", () => {
+  it("follows a program switching from one rate to levels", () => {
+    const terms = defaultAgreement({ ...program, rule: { rate: 0.15 } });
+    const levels = [
+      { from: 0, rate: 0.1 },
+      { from: 500, rate: 0.15 },
+    ];
+    const result = replaceCommission(terms, { rate: 0.15 }, { levels });
+
+    expect(result.terms).toBe(
+      defaultAgreement({ ...program, rule: { levels } }),
+    );
   });
 });

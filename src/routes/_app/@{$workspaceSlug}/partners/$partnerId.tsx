@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
-import { fillAgreement } from "@/features/partners/agreement";
+import { fillAgreement, withCustomRate } from "@/features/partners/agreement";
 import AgreementCard from "@/features/partners/components/AgreementCard";
 import EtsyCodeCard from "@/features/partners/components/EtsyCodeCard";
 import {
@@ -218,8 +218,23 @@ const PartnerPage = () => {
   const next = nextLevel(levels, Number(partner.levelSales));
   const rate = statement?.currentRate ?? customRule?.rate ?? defaultRule?.rate;
 
-  const agreement = program?.terms
-    ? fillAgreement(program.terms, {
+  // A custom deal's rate goes into the agreement in place of the program's
+  const programRule = defaultRule?.levels
+    ? { levels: defaultRule.levels }
+    : defaultRule?.rate
+      ? { rate: Number(defaultRule.rate) }
+      : null;
+  const customTerms =
+    program?.terms && customRule?.rate && programRule
+      ? withCustomRate(program.terms, {
+          programRule,
+          customRate: Number(customRule.rate),
+        })
+      : null;
+  const terms = customTerms?.terms ?? program?.terms;
+
+  const agreement = terms
+    ? fillAgreement(terms, {
         partnerName: name,
         code: activeCode?.code,
         startDate: partner.startedOn,
@@ -558,7 +573,15 @@ const PartnerPage = () => {
 
           <ConversionsTable rows={conversions} />
           <PayoutsTable rows={payouts} />
-          <AgreementCard partnerName={name} agreement={agreement} />
+          <AgreementCard
+            partnerName={name}
+            agreement={agreement}
+            note={
+              customRule && !customTerms?.replaced
+                ? `This partner has a custom deal of ${formatRate(customRule.rate ?? 0)}. Check that the commission line says so before sending.`
+                : undefined
+            }
+          />
         </div>
       )}
 

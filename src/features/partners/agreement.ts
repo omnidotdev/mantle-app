@@ -16,8 +16,8 @@ export const shortCompanyName = (name: string): string =>
 /** The commission line, matching how the program's rule pays */
 const commissionLine = (rule: AgreementRule) =>
   "rate" in rule
-    ? `${formatRate(rule.rate)} of the item total (after the discount, not counting shipping or tax) on every order that uses your code.`
-    : `a share of the item total (after the discount, not counting shipping or tax) on every order that uses your code: ${levelsSummary(rule.levels)} in approved sales. A new level applies from your next order. A level once reached is kept.`;
+    ? `${formatRate(rule.rate)} of the item total (after the discount, not counting shipping or tax) on every order that uses your code. Refunded or cancelled orders earn no commission and do not count.`
+    : `a share of the item total (after the discount, not counting shipping or tax) on every order that uses your code: ${levelsSummary(rule.levels)} in approved sales. A new level applies from your next order. A level once reached is kept. Refunded or cancelled orders earn no commission and do not count toward a level.`;
 
 /**
  * A program's starting partner agreement (markdown), with the workspace's
@@ -46,7 +46,7 @@ export const defaultAgreement = ({
   const lines = [
     `# ${short} Partner Agreement`,
     "",
-    `This agreement is between **${full}** ("${short}") and **[PARTNER NAME]** ("you"),`,
+    `This agreement is between **${full}**${short === full ? "" : ` ("${short}")`} and **[PARTNER NAME]** ("you"),`,
     "starting **[START DATE]**.",
     "",
     "## What you get",
@@ -58,7 +58,7 @@ export const defaultAgreement = ({
           "  automatically.",
         ]
       : []),
-    `- **Your commission:** ${commissionLine(rule)} Refunded or cancelled orders earn no commission and do not count${"rate" in rule ? "" : " toward a level"}.`,
+    `- **Your commission:** ${commissionLine(rule)}`,
     `- **Free samples:** ${short} sends you pieces of your choice to show, yours to keep.`,
     "",
     "## When you get paid",
@@ -131,3 +131,29 @@ export const fillAgreement = (
     terms,
   );
 };
+
+/**
+ * Swap the standard commission line for one rule with the line for another,
+ * e.g. when the program's rate changes or for a partner's custom deal.
+ * `replaced` is false when the terms no longer hold the standard line (they
+ * were edited), so the page can ask for a check by hand
+ */
+export const replaceCommission = (
+  terms: string,
+  from: AgreementRule,
+  to: AgreementRule,
+): { terms: string; replaced: boolean } => {
+  const standard = commissionLine(from);
+  if (!terms.includes(standard)) return { terms, replaced: false };
+
+  return { terms: terms.replace(standard, commissionLine(to)), replaced: true };
+};
+
+/** A partner's custom deal stated in place of the program's commission */
+export const withCustomRate = (
+  terms: string,
+  {
+    programRule,
+    customRate,
+  }: { programRule: AgreementRule; customRate: number },
+) => replaceCommission(terms, programRule, { rate: customRate });

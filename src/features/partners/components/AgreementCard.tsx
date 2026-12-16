@@ -12,10 +12,13 @@ import { agreementFileName } from "@/features/partners/partner";
 const AgreementCard = ({
   partnerName,
   agreement,
+  note,
 }: {
   partnerName: string;
   /** Filled-in terms, or null when the program has none */
   agreement: string | null;
+  /** Something to check before sending */
+  note?: string;
 }) => {
   const handleCopy = async () => {
     if (!agreement) return;
@@ -57,6 +60,7 @@ const AgreementCard = ({
         )
       }
     >
+      {note && agreement && <p className="mb-3 text-sm text-warning">{note}</p>}
       {agreement ? (
         <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
           {agreement}

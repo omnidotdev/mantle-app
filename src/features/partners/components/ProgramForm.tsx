@@ -321,8 +321,8 @@ const ProgramForm = ({
             />
             <p className="text-xs text-muted-foreground">
               Each partner's page fills in [PARTNER NAME], [CODE], [START DATE],
-              [PAYMENT METHOD], and [10] (the buyer discount). Keep the
-              commission line in step with the rate above.
+              [PAYMENT METHOD], and [10] (the buyer discount). The commission
+              line follows the rate above unless you rewrite it.
             </p>
           </div>
         </SectionCard>
