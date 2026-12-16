@@ -1,5 +1,6 @@
 import { Link, useLocation, useRouteContext } from "@tanstack/react-router";
 import {
+  ArrowLeftRightIcon,
   LogOutIcon,
   MoonIcon,
   PanelLeftCloseIcon,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import useIsDemo from "@/features/demo/useIsDemo";
 import signOut from "@/lib/auth/signOut";
+import switchAccount from "@/lib/auth/switchAccount";
 import { useWorkspaceSlug } from "@/lib/hooks/util/useWorkspaceSlug";
 import { useTheme } from "@/providers/ThemeProvider";
 
@@ -100,6 +102,13 @@ const AppSidebarFooter = () => {
                   <SettingsIcon className="size-4" />
                   <span>Settings</span>
                 </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => void switchAccount()}>
+                <ArrowLeftRightIcon className="size-4" />
+                <span>Switch account</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
 
