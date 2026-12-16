@@ -2,11 +2,14 @@ import { describe, expect, it } from "bun:test";
 
 import {
   dateInput,
+  emptyPartnerDraft,
   parseBuyerIds,
   partnerDisplayName,
+  partnerFields,
   percentToRate,
   rateToPercent,
   removalEndDate,
+  validatePartnerDraft,
 } from "./partner";
 
 describe("partnerDisplayName", () => {
@@ -64,5 +67,96 @@ describe("dateInput", () => {
     expect(dateInput("2026-12-07").toISOString()).toBe(
       "2026-12-07T00:00:00.000Z",
     );
+  });
+});
+
+describe("validatePartnerDraft", () => {
+  const draft = {
+    ...emptyPartnerDraft("2026-12-16"),
+    personId: "p1",
+    code: "jane",
+  };
+
+  it("accepts a contact, a code and a start date", () => {
+    expect(validatePartnerDraft(draft, { mode: "create" })).toBeNull();
+  });
+
+  it("needs a contact who is not a partner yet", () => {
+    expect(
+      validatePartnerDraft({ ...draft, personId: "" }, { mode: "create" }),
+    ).toBe("Choose a contact");
+    expect(
+      validatePartnerDraft(draft, {
+        mode: "create",
+        partnerPersonIds: new Set(["p1"]),
+      }),
+    ).toBe("This contact is already a partner");
+  });
+
+  it("needs a first name for a new contact", () => {
+    expect(
+      validatePartnerDraft(
+        { ...draft, contactMode: "new", personId: "", firstName: " " },
+        { mode: "create" },
+      ),
+    ).toBe("Enter the contact's first name");
+  });
+
+  it("needs a valid code nobody uses yet", () => {
+    expect(
+      validatePartnerDraft({ ...draft, code: "ja ne" }, { mode: "create" }),
+    ).toBe("Use only letters and digits, no spaces or symbols");
+    expect(
+      validatePartnerDraft(draft, {
+        mode: "create",
+        takenCodes: new Set(["JANE"]),
+      }),
+    ).toBe("The code JANE is already in use");
+  });
+
+  it("checks the dates and a custom rate", () => {
+    expect(
+      validatePartnerDraft({ ...draft, startedOn: "" }, { mode: "edit" }),
+    ).toBe("Choose a start date");
+    expect(
+      validatePartnerDraft(
+        { ...draft, endedOn: "2026-12-16" },
+        { mode: "edit" },
+      ),
+    ).toBe("The end date must be after the start date");
+    expect(
+      validatePartnerDraft(
+        { ...draft, customRatePercent: "150" },
+        { mode: "edit" },
+      ),
+    ).toBe("Enter a custom rate above 0% and at most 100%");
+  });
+
+  it("does not ask for a contact or code when editing", () => {
+    expect(
+      validatePartnerDraft(
+        { ...draft, personId: "", code: "" },
+        { mode: "edit" },
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("partnerFields", () => {
+  it("turns the draft into what the API stores", () => {
+    expect(
+      partnerFields({
+        ...emptyPartnerDraft("2026-12-07"),
+        payoutMethod: " PayPal ",
+        ownBuyerIds: "123, 456",
+        notes: "",
+      }),
+    ).toEqual({
+      startedOn: new Date("2026-12-07T00:00:00.000Z"),
+      payoutMethod: "PayPal",
+      taxFormStatus: "missing",
+      ownBuyerIds: ["123", "456"],
+      notes: null,
+    });
   });
 });

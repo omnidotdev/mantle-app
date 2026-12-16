@@ -1,3 +1,4 @@
+import { normalizeCode } from "@/features/partners/links";
 import { personName } from "@/features/people/types";
 
 export const PARTNER_STATUSES = [
@@ -83,3 +84,101 @@ export const rateToPercent = (
 
 /** A `YYYY-MM-DD` date for a GraphQL `Date` input */
 export const dateInput = (key: string) => new Date(`${key}T00:00:00.000Z`);
+
+/** The add and edit partner form, as typed */
+export interface PartnerDraft {
+  /** Pick a contact, or create one with the partner */
+  contactMode: "existing" | "new";
+  personId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  /** Their first code (adding only; codes are managed on their page after) */
+  code: string;
+  startedOn: string;
+  endedOn: string;
+  status: string;
+  payoutMethod: string;
+  taxFormStatus: string;
+  /** A custom deal's rate in percent, or empty for the program's rate */
+  customRatePercent: string;
+  ownBuyerIds: string;
+  notes: string;
+}
+
+export const emptyPartnerDraft = (today: string): PartnerDraft => ({
+  contactMode: "existing",
+  personId: "",
+  firstName: "",
+  lastName: "",
+  email: "",
+  code: "",
+  startedOn: today,
+  endedOn: "",
+  status: "approved",
+  payoutMethod: "",
+  taxFormStatus: "missing",
+  customRatePercent: "",
+  ownBuyerIds: "",
+  notes: "",
+});
+
+const isDateKey = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/** What to fix before saving a partner, in plain words, or null */
+export const validatePartnerDraft = (
+  draft: PartnerDraft,
+  {
+    mode,
+    takenCodes = new Set(),
+    partnerPersonIds = new Set(),
+  }: {
+    mode: "create" | "edit";
+    /** Codes already used in the workspace */
+    takenCodes?: ReadonlySet<string>;
+    /** Contacts already partners in the program */
+    partnerPersonIds?: ReadonlySet<string>;
+  },
+): string | null => {
+  if (mode === "create") {
+    if (draft.contactMode === "existing") {
+      if (!draft.personId) return "Choose a contact";
+      if (partnerPersonIds.has(draft.personId)) {
+        return "This contact is already a partner";
+      }
+    } else if (!draft.firstName.trim()) {
+      return "Enter the contact's first name";
+    }
+
+    const { code, error } = normalizeCode(draft.code);
+    if (error) return error;
+    if (takenCodes.has(code)) return `The code ${code} is already in use`;
+  }
+
+  if (!isDateKey(draft.startedOn)) return "Choose a start date";
+
+  if (
+    draft.endedOn &&
+    (!isDateKey(draft.endedOn) || draft.endedOn <= draft.startedOn)
+  ) {
+    return "The end date must be after the start date";
+  }
+
+  if (draft.customRatePercent.trim()) {
+    const rate = Number(draft.customRatePercent);
+    if (!(rate > 0 && rate <= 100)) {
+      return "Enter a custom rate above 0% and at most 100%";
+    }
+  }
+
+  return null;
+};
+
+/** The partner's own fields as the API stores them (no contact, no code) */
+export const partnerFields = (draft: PartnerDraft) => ({
+  startedOn: dateInput(draft.startedOn),
+  payoutMethod: draft.payoutMethod.trim() || null,
+  taxFormStatus: draft.taxFormStatus,
+  ownBuyerIds: parseBuyerIds(draft.ownBuyerIds),
+  notes: draft.notes.trim() || null,
+});
