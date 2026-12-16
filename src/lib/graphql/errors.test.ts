@@ -3,9 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { ClientError } from "graphql-request";
 
 import {
+  PARTNER_CONTACT_MESSAGE,
   alreadyConvertedInvoiceId,
+  contactDeleteErrorMessage,
   graphqlErrorCode,
   moduleErrorMessage,
+  partnerErrorMessage,
   planLimitMessage,
   profileSaveErrorMessage,
 } from "./errors";
@@ -101,5 +104,91 @@ describe("API error helpers", () => {
     for (const code of ["MODULE_DISABLED", "PLAN_LIMIT_REACHED", "OTHER"]) {
       expect(message(code)).not.toContain("internal detail");
     }
+  });
+});
+
+describe("Partners errors", () => {
+  const fallback = "Could not save the partner. Try again.";
+
+  test("a module switched off says who can turn it on", () => {
+    expect(
+      partnerErrorMessage(
+        apiError("Partners is off for this workspace", "MODULE_DISABLED"),
+        fallback,
+      ),
+    ).toBe(
+      "Partners is turned off for this workspace. An owner or admin can turn it on in Settings.",
+    );
+  });
+
+  test("a plan limit shows the limit's explanation", () => {
+    const message =
+      "Your plan includes up to 5 partners, not counting removed ones. Upgrade to Pro for unlimited partners";
+    expect(
+      partnerErrorMessage(apiError(message, "PLAN_LIMIT_REACHED"), fallback),
+    ).toBe(message);
+  });
+
+  test("owners-and-admins-only writes say so", () => {
+    expect(
+      partnerErrorMessage(apiError("Forbidden", "FORBIDDEN"), fallback),
+    ).toBe("Only workspace owners and admins can change this.");
+  });
+
+  test("ledger refusals keep their plain explanation", () => {
+    expect(
+      partnerErrorMessage(
+        apiError(
+          "Record their W-9 or W-8BEN before paying",
+          "TAX_FORM_MISSING",
+        ),
+        fallback,
+      ),
+    ).toBe("Record their W-9 or W-8BEN before paying");
+  });
+
+  test("anything else falls back, never showing database text", () => {
+    expect(
+      partnerErrorMessage(
+        apiError(
+          'duplicate key value violates unique constraint "referral_code_org_code_idx"',
+        ),
+        fallback,
+      ),
+    ).toBe(fallback);
+    expect(partnerErrorMessage(new Error("offline"), fallback)).toBe(fallback);
+  });
+});
+
+describe("contactDeleteErrorMessage", () => {
+  test("a contact who is a partner is explained", () => {
+    expect(
+      contactDeleteErrorMessage(apiError("Unexpected error."), {
+        isPartner: true,
+        fallback: "Failed to delete contact",
+      }),
+    ).toBe(PARTNER_CONTACT_MESSAGE);
+    expect(PARTNER_CONTACT_MESSAGE).toBe(
+      "This contact is a partner. Remove them from Partners first",
+    );
+  });
+
+  test("a partner foreign key refusal is explained without its text", () => {
+    expect(
+      contactDeleteErrorMessage(
+        apiError(
+          'update or delete on table "person" violates foreign key constraint "partner_person_id_person_id_fk" on table "partner"',
+        ),
+        { fallback: "Failed to delete contact" },
+      ),
+    ).toBe(PARTNER_CONTACT_MESSAGE);
+  });
+
+  test("other failures fall back", () => {
+    expect(
+      contactDeleteErrorMessage(apiError("Unexpected error."), {
+        fallback: "Failed to delete contact",
+      }),
+    ).toBe("Failed to delete contact");
   });
 });

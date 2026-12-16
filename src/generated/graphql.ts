@@ -12,6 +12,29 @@ export type ApplyInvoiceCreditInput = {
   note?: string | null | undefined;
 };
 
+/** An input for mutations affecting `CommissionRule` */
+export type CommissionRuleInput = {
+  createdAt?: Date | null | undefined;
+  kind?: string | null | undefined;
+  levels?: unknown;
+  organizationId: string;
+  partnerId?: string | null | undefined;
+  programId: string;
+  rate?: string | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `CommissionRule`. Fields that are set will be updated. */
+export type CommissionRulePatch = {
+  createdAt?: Date | null | undefined;
+  kind?: string | null | undefined;
+  levels?: unknown;
+  rate?: string | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
 /** An input for mutations affecting `Company` */
 export type CompanyInput = {
   addressLine1?: string | null | undefined;
@@ -80,6 +103,17 @@ export type ConnectHeraldInput = {
 
 export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
+};
+
+/** All input for the create `CommissionRule` mutation. */
+export type CreateCommissionRuleInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `CommissionRule` to be created by this mutation. */
+  commissionRule: CommissionRuleInput;
 };
 
 /** All input for the create `Company` mutation. */
@@ -170,6 +204,28 @@ export type CreateOrganizationSettingInput = {
   organizationSetting: OrganizationSettingInput;
 };
 
+/** All input for the create `Partner` mutation. */
+export type CreatePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `Partner` to be created by this mutation. */
+  partner: PartnerInput;
+};
+
+/** All input for the create `PartnerProgram` mutation. */
+export type CreatePartnerProgramInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `PartnerProgram` to be created by this mutation. */
+  partnerProgram: PartnerProgramInput;
+};
+
 /** All input for the create `Payment` mutation. */
 export type CreatePaymentInput = {
   /**
@@ -225,6 +281,17 @@ export type CreateQuoteLineItemInput = {
   quoteLineItem: QuoteLineItemInput;
 };
 
+/** All input for the create `ReferralCode` mutation. */
+export type CreateReferralCodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `ReferralCode` to be created by this mutation. */
+  referralCode: ReferralCodeInput;
+};
+
 /** All input for the create `SavedView` mutation. */
 export type CreateSavedViewInput = {
   /**
@@ -257,6 +324,16 @@ export type CustomFieldPatch = {
   position?: number | null | undefined;
   rowId?: string | null | undefined;
   updatedAt?: Date | null | undefined;
+};
+
+/** All input for the `deleteCommissionRule` mutation. */
+export type DeleteCommissionRuleInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
 };
 
 /** All input for the `deleteCompany` mutation. */
@@ -329,6 +406,16 @@ export type DeleteInvoiceLineItemInput = {
   rowId: string;
 };
 
+/** All input for the `deletePartner` mutation. */
+export type DeletePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
 /** All input for the `deletePayment` mutation. */
 export type DeletePaymentInput = {
   /**
@@ -371,6 +458,16 @@ export type DeleteQuoteInput = {
 
 /** All input for the `deleteQuoteLineItem` mutation. */
 export type DeleteQuoteLineItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deleteReferralCode` mutation. */
+export type DeleteReferralCodeInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
@@ -552,6 +649,71 @@ export type OrganizationSettingPatch = {
   state?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
+};
+
+/** An input for mutations affecting `Partner` */
+export type PartnerInput = {
+  companyId?: string | null | undefined;
+  createdAt?: Date | null | undefined;
+  endedOn?: Date | null | undefined;
+  notes?: string | null | undefined;
+  organizationId: string;
+  ownBuyerIds?: Array<string | null | undefined> | null | undefined;
+  payoutMethod?: string | null | undefined;
+  personId?: string | null | undefined;
+  programId: string;
+  rowId?: string | null | undefined;
+  startedOn?: Date | null | undefined;
+  status?: string | null | undefined;
+  taxFormStatus?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `Partner`. Fields that are set will be updated. */
+export type PartnerPatch = {
+  companyId?: string | null | undefined;
+  createdAt?: Date | null | undefined;
+  endedOn?: Date | null | undefined;
+  notes?: string | null | undefined;
+  ownBuyerIds?: Array<string | null | undefined> | null | undefined;
+  payoutMethod?: string | null | undefined;
+  personId?: string | null | undefined;
+  rowId?: string | null | undefined;
+  startedOn?: Date | null | undefined;
+  status?: string | null | undefined;
+  taxFormStatus?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** An input for mutations affecting `PartnerProgram` */
+export type PartnerProgramInput = {
+  buyerDiscountPercent?: number | null | undefined;
+  createdAt?: Date | null | undefined;
+  currency?: string | null | undefined;
+  etsyShop?: string | null | undefined;
+  holdDays?: number | null | undefined;
+  minimumPayout?: string | null | undefined;
+  name: string;
+  organizationId: string;
+  rowId?: string | null | undefined;
+  status?: string | null | undefined;
+  terms?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `PartnerProgram`. Fields that are set will be updated. */
+export type PartnerProgramPatch = {
+  buyerDiscountPercent?: number | null | undefined;
+  createdAt?: Date | null | undefined;
+  currency?: string | null | undefined;
+  etsyShop?: string | null | undefined;
+  holdDays?: number | null | undefined;
+  minimumPayout?: string | null | undefined;
+  name?: string | null | undefined;
+  rowId?: string | null | undefined;
+  status?: string | null | undefined;
+  terms?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
 };
 
 /** An input for mutations affecting `Payment` */
@@ -748,6 +910,27 @@ export type QuotePatch = {
   validUntil?: Date | null | undefined;
 };
 
+/** An input for mutations affecting `ReferralCode` */
+export type ReferralCodeInput = {
+  active?: boolean | null | undefined;
+  channel?: string | null | undefined;
+  code: string;
+  createdAt?: Date | null | undefined;
+  organizationId: string;
+  partnerId: string;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `ReferralCode`. Fields that are set will be updated. */
+export type ReferralCodePatch = {
+  active?: boolean | null | undefined;
+  channel?: string | null | undefined;
+  createdAt?: Date | null | undefined;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
 /** An input for mutations affecting `SavedView` */
 export type SavedViewInput = {
   createdAt?: Date | null | undefined;
@@ -775,6 +958,18 @@ export type SetWorkspaceModuleInput = {
   enabled: boolean;
   moduleId: string;
   organizationId: string;
+};
+
+/** All input for the `updateCommissionRule` mutation. */
+export type UpdateCommissionRuleInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `CommissionRule` being updated. */
+  patch: CommissionRulePatch;
+  rowId: string;
 };
 
 /** All input for the `updateCompany` mutation. */
@@ -861,6 +1056,30 @@ export type UpdateOrganizationSettingInput = {
   rowId: string;
 };
 
+/** All input for the `updatePartner` mutation. */
+export type UpdatePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `Partner` being updated. */
+  patch: PartnerPatch;
+  rowId: string;
+};
+
+/** All input for the `updatePartnerProgram` mutation. */
+export type UpdatePartnerProgramInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `PartnerProgram` being updated. */
+  patch: PartnerProgramPatch;
+  rowId: string;
+};
+
 /** All input for the `updatePerson` mutation. */
 export type UpdatePersonInput = {
   /**
@@ -894,6 +1113,18 @@ export type UpdateQuoteInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `Quote` being updated. */
   patch: QuotePatch;
+  rowId: string;
+};
+
+/** All input for the `updateReferralCode` mutation. */
+export type UpdateReferralCodeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `ReferralCode` being updated. */
+  patch: ReferralCodePatch;
   rowId: string;
 };
 
@@ -1220,6 +1451,158 @@ export type ContactInvoicesQueryVariables = Exact<{
 
 export type ContactInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
 
+export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null };
+
+export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown };
+
+export type ReferralCodeFieldsFragment = { rowId: string, partnerId: string, code: string, channel: string, active: boolean };
+
+export type PartnerFieldsFragment = { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null> } };
+
+export type PartnerProgramsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null> } | null };
+
+export type CreatePartnerProgramMutationVariables = Exact<{
+  input: CreatePartnerProgramInput;
+}>;
+
+
+export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null } | null };
+
+export type UpdatePartnerProgramMutationVariables = Exact<{
+  input: UpdatePartnerProgramInput;
+}>;
+
+
+export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null } | null };
+
+export type CommissionRulesQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type CommissionRulesQuery = { commissionRules: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null> } | null };
+
+export type CreateCommissionRuleMutationVariables = Exact<{
+  input: CreateCommissionRuleInput;
+}>;
+
+
+export type CreateCommissionRuleMutation = { createCommissionRule: { commissionRule: { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null } | null };
+
+export type UpdateCommissionRuleMutationVariables = Exact<{
+  input: UpdateCommissionRuleInput;
+}>;
+
+
+export type UpdateCommissionRuleMutation = { updateCommissionRule: { commissionRule: { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null } | null };
+
+export type DeleteCommissionRuleMutationVariables = Exact<{
+  input: DeleteCommissionRuleInput;
+}>;
+
+
+export type DeleteCommissionRuleMutation = { deleteCommissionRule: { deletedCommissionRuleId: string | null } | null };
+
+export type PartnersQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PartnersQuery = { partners: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null> } } | null> } | null };
+
+export type PartnerQueryVariables = Exact<{
+  rowId: string;
+}>;
+
+
+export type PartnerQuery = { partner: { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null> } } | null };
+
+export type ContactPartnersQueryVariables = Exact<{
+  personId?: string | null | undefined;
+  companyId?: string | null | undefined;
+}>;
+
+
+export type ContactPartnersQuery = { partners: { nodes: Array<{ rowId: string } | null> } | null };
+
+export type CreatePartnerMutationVariables = Exact<{
+  input: CreatePartnerInput;
+}>;
+
+
+export type CreatePartnerMutation = { createPartner: { partner: { rowId: string } | null } | null };
+
+export type UpdatePartnerMutationVariables = Exact<{
+  input: UpdatePartnerInput;
+}>;
+
+
+export type UpdatePartnerMutation = { updatePartner: { partner: { rowId: string, status: string, endedOn: string | null } | null } | null };
+
+export type DeletePartnerMutationVariables = Exact<{
+  input: DeletePartnerInput;
+}>;
+
+
+export type DeletePartnerMutation = { deletePartner: { deletedPartnerId: string | null } | null };
+
+export type CreateReferralCodeMutationVariables = Exact<{
+  input: CreateReferralCodeInput;
+}>;
+
+
+export type CreateReferralCodeMutation = { createReferralCode: { referralCode: { rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null } | null };
+
+export type UpdateReferralCodeMutationVariables = Exact<{
+  input: UpdateReferralCodeInput;
+}>;
+
+
+export type UpdateReferralCodeMutation = { updateReferralCode: { referralCode: { rowId: string, partnerId: string, code: string, channel: string, active: boolean } | null } | null };
+
+export type DeleteReferralCodeMutationVariables = Exact<{
+  input: DeleteReferralCodeInput;
+}>;
+
+
+export type DeleteReferralCodeMutation = { deleteReferralCode: { deletedReferralCodeId: string | null } | null };
+
+export type PartnerStatementsQueryVariables = Exact<{
+  organizationId: string;
+  programId: string;
+  asOf?: Date | null | undefined;
+}>;
+
+
+export type PartnerStatementsQuery = { partnerStatements: Array<{ partnerId: string, partnerName: string, lifetimeSales: string, levelSales: string, currentRate: string, earned: string, paid: string, owed: string, payNow: boolean, pendingCount: number, pendingAmount: string, dueCount: number, reviewCount: number, conversionCount: number }> };
+
+export type PartnerConversionsQueryVariables = Exact<{
+  partnerId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PartnerConversionsQuery = { conversions: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, code: string, externalOrderId: string, occurredOn: string, baseAmount: string, currency: string, state: string, reviewReason: string | null, commissions: { nodes: Array<{ rowId: string, amount: string, rate: string, status: string, holdUntil: string, reversalReason: string | null } | null> } } | null> } | null };
+
+export type PartnerPayoutsQueryVariables = Exact<{
+  partnerId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type PartnerPayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, note: string | null, voidedAt: string | null, voidReason: string | null } | null> } | null };
+
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
   first?: number | null | undefined;
@@ -1463,6 +1846,77 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const PartnerProgramFieldsFragmentDoc = new TypedDocumentString(`
+    fragment PartnerProgramFields on PartnerProgram {
+  rowId
+  organizationId
+  name
+  status
+  currency
+  holdDays
+  minimumPayout
+  etsyShop
+  buyerDiscountPercent
+  terms
+  createdAt
+}
+    `, {"fragmentName":"PartnerProgramFields"});
+export const CommissionRuleFieldsFragmentDoc = new TypedDocumentString(`
+    fragment CommissionRuleFields on CommissionRule {
+  rowId
+  programId
+  partnerId
+  kind
+  rate
+  levels
+}
+    `, {"fragmentName":"CommissionRuleFields"});
+export const ReferralCodeFieldsFragmentDoc = new TypedDocumentString(`
+    fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}
+    `, {"fragmentName":"ReferralCodeFields"});
+export const PartnerFieldsFragmentDoc = new TypedDocumentString(`
+    fragment PartnerFields on Partner {
+  rowId
+  organizationId
+  programId
+  personId
+  companyId
+  status
+  startedOn
+  endedOn
+  payoutMethod
+  taxFormStatus
+  ownBuyerIds
+  levelSales
+  notes
+  person {
+    rowId
+    firstName
+    lastName
+  }
+  company {
+    rowId
+    name
+  }
+  referralCodes {
+    nodes {
+      ...ReferralCodeFields
+    }
+  }
+}
+    fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}`, {"fragmentName":"PartnerFields"});
 export const WorkspaceProfileFieldsFragmentDoc = new TypedDocumentString(`
     fragment WorkspaceProfileFields on OrganizationSetting {
   rowId
@@ -4011,6 +4465,1244 @@ useSuspenseInfiniteContactInvoicesQuery.getKey = (variables: ContactInvoicesQuer
 
 
 useContactInvoicesQuery.fetcher = (variables: ContactInvoicesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<ContactInvoicesQuery, ContactInvoicesQueryVariables>(ContactInvoicesDocument, variables, options);
+
+export const PartnerProgramsDocument = new TypedDocumentString(`
+    query PartnerPrograms($organizationId: String!) {
+  partnerPrograms(condition: { organizationId: $organizationId }) {
+    nodes {
+      ...PartnerProgramFields
+    }
+  }
+}
+    fragment PartnerProgramFields on PartnerProgram {
+  rowId
+  organizationId
+  name
+  status
+  currency
+  holdDays
+  minimumPayout
+  etsyShop
+  buyerDiscountPercent
+  terms
+  createdAt
+}`);
+
+export const usePartnerProgramsQuery = <
+      TData = PartnerProgramsQuery,
+      TError = unknown
+    >(
+      variables: PartnerProgramsQueryVariables,
+      options?: Omit<UseQueryOptions<PartnerProgramsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnerProgramsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnerProgramsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerPrograms', variables],
+    queryFn: graphqlFetch<PartnerProgramsQuery, PartnerProgramsQueryVariables>(PartnerProgramsDocument, variables),
+    ...options
+  }
+    )};
+
+usePartnerProgramsQuery.getKey = (variables: PartnerProgramsQueryVariables) => ['PartnerPrograms', variables];
+
+export const useSuspensePartnerProgramsQuery = <
+      TData = PartnerProgramsQuery,
+      TError = unknown
+    >(
+      variables: PartnerProgramsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PartnerProgramsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PartnerProgramsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PartnerProgramsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerPrograms', variables],
+    queryFn: graphqlFetch<PartnerProgramsQuery, PartnerProgramsQueryVariables>(PartnerProgramsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePartnerProgramsQuery.getKey = (variables: PartnerProgramsQueryVariables) => ['PartnerPrograms', variables];
+
+export const useInfinitePartnerProgramsQuery = <
+      TData = InfiniteData<PartnerProgramsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerProgramsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PartnerProgramsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PartnerProgramsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PartnerProgramsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerPrograms.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerProgramsQuery, PartnerProgramsQueryVariables>(PartnerProgramsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePartnerProgramsQuery.getKey = (variables: PartnerProgramsQueryVariables) => ['PartnerPrograms.infinite', variables];
+
+export const useSuspenseInfinitePartnerProgramsQuery = <
+      TData = InfiniteData<PartnerProgramsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerProgramsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PartnerProgramsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PartnerProgramsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PartnerProgramsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerPrograms.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerProgramsQuery, PartnerProgramsQueryVariables>(PartnerProgramsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePartnerProgramsQuery.getKey = (variables: PartnerProgramsQueryVariables) => ['PartnerPrograms.infinite', variables];
+
+
+usePartnerProgramsQuery.fetcher = (variables: PartnerProgramsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerProgramsQuery, PartnerProgramsQueryVariables>(PartnerProgramsDocument, variables, options);
+
+export const CreatePartnerProgramDocument = new TypedDocumentString(`
+    mutation CreatePartnerProgram($input: CreatePartnerProgramInput!) {
+  createPartnerProgram(input: $input) {
+    partnerProgram {
+      ...PartnerProgramFields
+    }
+  }
+}
+    fragment PartnerProgramFields on PartnerProgram {
+  rowId
+  organizationId
+  name
+  status
+  currency
+  holdDays
+  minimumPayout
+  etsyShop
+  buyerDiscountPercent
+  terms
+  createdAt
+}`);
+
+export const useCreatePartnerProgramMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreatePartnerProgramMutation, TError, CreatePartnerProgramMutationVariables, TContext>) => {
+    
+    return useMutation<CreatePartnerProgramMutation, TError, CreatePartnerProgramMutationVariables, TContext>(
+      {
+    mutationKey: ['CreatePartnerProgram'],
+    mutationFn: (variables?: CreatePartnerProgramMutationVariables) => graphqlFetch<CreatePartnerProgramMutation, CreatePartnerProgramMutationVariables>(CreatePartnerProgramDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreatePartnerProgramMutation.getKey = () => ['CreatePartnerProgram'];
+
+
+useCreatePartnerProgramMutation.fetcher = (variables: CreatePartnerProgramMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreatePartnerProgramMutation, CreatePartnerProgramMutationVariables>(CreatePartnerProgramDocument, variables, options);
+
+export const UpdatePartnerProgramDocument = new TypedDocumentString(`
+    mutation UpdatePartnerProgram($input: UpdatePartnerProgramInput!) {
+  updatePartnerProgram(input: $input) {
+    partnerProgram {
+      ...PartnerProgramFields
+    }
+  }
+}
+    fragment PartnerProgramFields on PartnerProgram {
+  rowId
+  organizationId
+  name
+  status
+  currency
+  holdDays
+  minimumPayout
+  etsyShop
+  buyerDiscountPercent
+  terms
+  createdAt
+}`);
+
+export const useUpdatePartnerProgramMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdatePartnerProgramMutation, TError, UpdatePartnerProgramMutationVariables, TContext>) => {
+    
+    return useMutation<UpdatePartnerProgramMutation, TError, UpdatePartnerProgramMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdatePartnerProgram'],
+    mutationFn: (variables?: UpdatePartnerProgramMutationVariables) => graphqlFetch<UpdatePartnerProgramMutation, UpdatePartnerProgramMutationVariables>(UpdatePartnerProgramDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdatePartnerProgramMutation.getKey = () => ['UpdatePartnerProgram'];
+
+
+useUpdatePartnerProgramMutation.fetcher = (variables: UpdatePartnerProgramMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdatePartnerProgramMutation, UpdatePartnerProgramMutationVariables>(UpdatePartnerProgramDocument, variables, options);
+
+export const CommissionRulesDocument = new TypedDocumentString(`
+    query CommissionRules($organizationId: String!, $first: Int, $after: Cursor) {
+  commissionRules(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...CommissionRuleFields
+    }
+  }
+}
+    fragment CommissionRuleFields on CommissionRule {
+  rowId
+  programId
+  partnerId
+  kind
+  rate
+  levels
+}`);
+
+export const useCommissionRulesQuery = <
+      TData = CommissionRulesQuery,
+      TError = unknown
+    >(
+      variables: CommissionRulesQueryVariables,
+      options?: Omit<UseQueryOptions<CommissionRulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<CommissionRulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<CommissionRulesQuery, TError, TData>(
+      {
+    queryKey: ['CommissionRules', variables],
+    queryFn: graphqlFetch<CommissionRulesQuery, CommissionRulesQueryVariables>(CommissionRulesDocument, variables),
+    ...options
+  }
+    )};
+
+useCommissionRulesQuery.getKey = (variables: CommissionRulesQueryVariables) => ['CommissionRules', variables];
+
+export const useSuspenseCommissionRulesQuery = <
+      TData = CommissionRulesQuery,
+      TError = unknown
+    >(
+      variables: CommissionRulesQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<CommissionRulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<CommissionRulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<CommissionRulesQuery, TError, TData>(
+      {
+    queryKey: ['CommissionRules', variables],
+    queryFn: graphqlFetch<CommissionRulesQuery, CommissionRulesQueryVariables>(CommissionRulesDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseCommissionRulesQuery.getKey = (variables: CommissionRulesQueryVariables) => ['CommissionRules', variables];
+
+export const useInfiniteCommissionRulesQuery = <
+      TData = InfiniteData<CommissionRulesQuery>,
+      TError = unknown
+    >(
+      variables: CommissionRulesQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<CommissionRulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<CommissionRulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<CommissionRulesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['CommissionRules.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<CommissionRulesQuery, CommissionRulesQueryVariables>(CommissionRulesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteCommissionRulesQuery.getKey = (variables: CommissionRulesQueryVariables) => ['CommissionRules.infinite', variables];
+
+export const useSuspenseInfiniteCommissionRulesQuery = <
+      TData = InfiniteData<CommissionRulesQuery>,
+      TError = unknown
+    >(
+      variables: CommissionRulesQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<CommissionRulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<CommissionRulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<CommissionRulesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['CommissionRules.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<CommissionRulesQuery, CommissionRulesQueryVariables>(CommissionRulesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteCommissionRulesQuery.getKey = (variables: CommissionRulesQueryVariables) => ['CommissionRules.infinite', variables];
+
+
+useCommissionRulesQuery.fetcher = (variables: CommissionRulesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<CommissionRulesQuery, CommissionRulesQueryVariables>(CommissionRulesDocument, variables, options);
+
+export const CreateCommissionRuleDocument = new TypedDocumentString(`
+    mutation CreateCommissionRule($input: CreateCommissionRuleInput!) {
+  createCommissionRule(input: $input) {
+    commissionRule {
+      ...CommissionRuleFields
+    }
+  }
+}
+    fragment CommissionRuleFields on CommissionRule {
+  rowId
+  programId
+  partnerId
+  kind
+  rate
+  levels
+}`);
+
+export const useCreateCommissionRuleMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreateCommissionRuleMutation, TError, CreateCommissionRuleMutationVariables, TContext>) => {
+    
+    return useMutation<CreateCommissionRuleMutation, TError, CreateCommissionRuleMutationVariables, TContext>(
+      {
+    mutationKey: ['CreateCommissionRule'],
+    mutationFn: (variables?: CreateCommissionRuleMutationVariables) => graphqlFetch<CreateCommissionRuleMutation, CreateCommissionRuleMutationVariables>(CreateCommissionRuleDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreateCommissionRuleMutation.getKey = () => ['CreateCommissionRule'];
+
+
+useCreateCommissionRuleMutation.fetcher = (variables: CreateCommissionRuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateCommissionRuleMutation, CreateCommissionRuleMutationVariables>(CreateCommissionRuleDocument, variables, options);
+
+export const UpdateCommissionRuleDocument = new TypedDocumentString(`
+    mutation UpdateCommissionRule($input: UpdateCommissionRuleInput!) {
+  updateCommissionRule(input: $input) {
+    commissionRule {
+      ...CommissionRuleFields
+    }
+  }
+}
+    fragment CommissionRuleFields on CommissionRule {
+  rowId
+  programId
+  partnerId
+  kind
+  rate
+  levels
+}`);
+
+export const useUpdateCommissionRuleMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateCommissionRuleMutation, TError, UpdateCommissionRuleMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateCommissionRuleMutation, TError, UpdateCommissionRuleMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateCommissionRule'],
+    mutationFn: (variables?: UpdateCommissionRuleMutationVariables) => graphqlFetch<UpdateCommissionRuleMutation, UpdateCommissionRuleMutationVariables>(UpdateCommissionRuleDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdateCommissionRuleMutation.getKey = () => ['UpdateCommissionRule'];
+
+
+useUpdateCommissionRuleMutation.fetcher = (variables: UpdateCommissionRuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateCommissionRuleMutation, UpdateCommissionRuleMutationVariables>(UpdateCommissionRuleDocument, variables, options);
+
+export const DeleteCommissionRuleDocument = new TypedDocumentString(`
+    mutation DeleteCommissionRule($input: DeleteCommissionRuleInput!) {
+  deleteCommissionRule(input: $input) {
+    deletedCommissionRuleId
+  }
+}
+    `);
+
+export const useDeleteCommissionRuleMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DeleteCommissionRuleMutation, TError, DeleteCommissionRuleMutationVariables, TContext>) => {
+    
+    return useMutation<DeleteCommissionRuleMutation, TError, DeleteCommissionRuleMutationVariables, TContext>(
+      {
+    mutationKey: ['DeleteCommissionRule'],
+    mutationFn: (variables?: DeleteCommissionRuleMutationVariables) => graphqlFetch<DeleteCommissionRuleMutation, DeleteCommissionRuleMutationVariables>(DeleteCommissionRuleDocument, variables)(),
+    ...options
+  }
+    )};
+
+useDeleteCommissionRuleMutation.getKey = () => ['DeleteCommissionRule'];
+
+
+useDeleteCommissionRuleMutation.fetcher = (variables: DeleteCommissionRuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteCommissionRuleMutation, DeleteCommissionRuleMutationVariables>(DeleteCommissionRuleDocument, variables, options);
+
+export const PartnersDocument = new TypedDocumentString(`
+    query Partners($organizationId: String!, $first: Int, $after: Cursor) {
+  partners(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...PartnerFields
+    }
+  }
+}
+    fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}
+fragment PartnerFields on Partner {
+  rowId
+  organizationId
+  programId
+  personId
+  companyId
+  status
+  startedOn
+  endedOn
+  payoutMethod
+  taxFormStatus
+  ownBuyerIds
+  levelSales
+  notes
+  person {
+    rowId
+    firstName
+    lastName
+  }
+  company {
+    rowId
+    name
+  }
+  referralCodes {
+    nodes {
+      ...ReferralCodeFields
+    }
+  }
+}`);
+
+export const usePartnersQuery = <
+      TData = PartnersQuery,
+      TError = unknown
+    >(
+      variables: PartnersQueryVariables,
+      options?: Omit<UseQueryOptions<PartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnersQuery, TError, TData>(
+      {
+    queryKey: ['Partners', variables],
+    queryFn: graphqlFetch<PartnersQuery, PartnersQueryVariables>(PartnersDocument, variables),
+    ...options
+  }
+    )};
+
+usePartnersQuery.getKey = (variables: PartnersQueryVariables) => ['Partners', variables];
+
+export const useSuspensePartnersQuery = <
+      TData = PartnersQuery,
+      TError = unknown
+    >(
+      variables: PartnersQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PartnersQuery, TError, TData>(
+      {
+    queryKey: ['Partners', variables],
+    queryFn: graphqlFetch<PartnersQuery, PartnersQueryVariables>(PartnersDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePartnersQuery.getKey = (variables: PartnersQueryVariables) => ['Partners', variables];
+
+export const useInfinitePartnersQuery = <
+      TData = InfiniteData<PartnersQuery>,
+      TError = unknown
+    >(
+      variables: PartnersQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PartnersQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['Partners.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnersQuery, PartnersQueryVariables>(PartnersDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePartnersQuery.getKey = (variables: PartnersQueryVariables) => ['Partners.infinite', variables];
+
+export const useSuspenseInfinitePartnersQuery = <
+      TData = InfiniteData<PartnersQuery>,
+      TError = unknown
+    >(
+      variables: PartnersQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PartnersQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['Partners.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnersQuery, PartnersQueryVariables>(PartnersDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePartnersQuery.getKey = (variables: PartnersQueryVariables) => ['Partners.infinite', variables];
+
+
+usePartnersQuery.fetcher = (variables: PartnersQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnersQuery, PartnersQueryVariables>(PartnersDocument, variables, options);
+
+export const PartnerDocument = new TypedDocumentString(`
+    query Partner($rowId: UUID!) {
+  partner(rowId: $rowId) {
+    ...PartnerFields
+  }
+}
+    fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}
+fragment PartnerFields on Partner {
+  rowId
+  organizationId
+  programId
+  personId
+  companyId
+  status
+  startedOn
+  endedOn
+  payoutMethod
+  taxFormStatus
+  ownBuyerIds
+  levelSales
+  notes
+  person {
+    rowId
+    firstName
+    lastName
+  }
+  company {
+    rowId
+    name
+  }
+  referralCodes {
+    nodes {
+      ...ReferralCodeFields
+    }
+  }
+}`);
+
+export const usePartnerQuery = <
+      TData = PartnerQuery,
+      TError = unknown
+    >(
+      variables: PartnerQueryVariables,
+      options?: Omit<UseQueryOptions<PartnerQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnerQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnerQuery, TError, TData>(
+      {
+    queryKey: ['Partner', variables],
+    queryFn: graphqlFetch<PartnerQuery, PartnerQueryVariables>(PartnerDocument, variables),
+    ...options
+  }
+    )};
+
+usePartnerQuery.getKey = (variables: PartnerQueryVariables) => ['Partner', variables];
+
+export const useSuspensePartnerQuery = <
+      TData = PartnerQuery,
+      TError = unknown
+    >(
+      variables: PartnerQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PartnerQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PartnerQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PartnerQuery, TError, TData>(
+      {
+    queryKey: ['Partner', variables],
+    queryFn: graphqlFetch<PartnerQuery, PartnerQueryVariables>(PartnerDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePartnerQuery.getKey = (variables: PartnerQueryVariables) => ['Partner', variables];
+
+export const useInfinitePartnerQuery = <
+      TData = InfiniteData<PartnerQuery>,
+      TError = unknown
+    >(
+      variables: PartnerQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PartnerQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PartnerQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PartnerQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['Partner.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerQuery, PartnerQueryVariables>(PartnerDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePartnerQuery.getKey = (variables: PartnerQueryVariables) => ['Partner.infinite', variables];
+
+export const useSuspenseInfinitePartnerQuery = <
+      TData = InfiniteData<PartnerQuery>,
+      TError = unknown
+    >(
+      variables: PartnerQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PartnerQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PartnerQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PartnerQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['Partner.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerQuery, PartnerQueryVariables>(PartnerDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePartnerQuery.getKey = (variables: PartnerQueryVariables) => ['Partner.infinite', variables];
+
+
+usePartnerQuery.fetcher = (variables: PartnerQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerQuery, PartnerQueryVariables>(PartnerDocument, variables, options);
+
+export const ContactPartnersDocument = new TypedDocumentString(`
+    query ContactPartners($personId: UUID, $companyId: UUID) {
+  partners(condition: { personId: $personId, companyId: $companyId }, first: 1) {
+    nodes {
+      rowId
+    }
+  }
+}
+    `);
+
+export const useContactPartnersQuery = <
+      TData = ContactPartnersQuery,
+      TError = unknown
+    >(
+      variables?: ContactPartnersQueryVariables,
+      options?: Omit<UseQueryOptions<ContactPartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<ContactPartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<ContactPartnersQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['ContactPartners'] : ['ContactPartners', variables],
+    queryFn: graphqlFetch<ContactPartnersQuery, ContactPartnersQueryVariables>(ContactPartnersDocument, variables),
+    ...options
+  }
+    )};
+
+useContactPartnersQuery.getKey = (variables?: ContactPartnersQueryVariables) => variables === undefined ? ['ContactPartners'] : ['ContactPartners', variables];
+
+export const useSuspenseContactPartnersQuery = <
+      TData = ContactPartnersQuery,
+      TError = unknown
+    >(
+      variables?: ContactPartnersQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<ContactPartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<ContactPartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<ContactPartnersQuery, TError, TData>(
+      {
+    queryKey: variables === undefined ? ['ContactPartners'] : ['ContactPartners', variables],
+    queryFn: graphqlFetch<ContactPartnersQuery, ContactPartnersQueryVariables>(ContactPartnersDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseContactPartnersQuery.getKey = (variables?: ContactPartnersQueryVariables) => variables === undefined ? ['ContactPartners'] : ['ContactPartners', variables];
+
+export const useInfiniteContactPartnersQuery = <
+      TData = InfiniteData<ContactPartnersQuery>,
+      TError = unknown
+    >(
+      variables: ContactPartnersQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<ContactPartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<ContactPartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<ContactPartnersQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? variables === undefined ? ['ContactPartners.infinite'] : ['ContactPartners.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<ContactPartnersQuery, ContactPartnersQueryVariables>(ContactPartnersDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteContactPartnersQuery.getKey = (variables?: ContactPartnersQueryVariables) => variables === undefined ? ['ContactPartners.infinite'] : ['ContactPartners.infinite', variables];
+
+export const useSuspenseInfiniteContactPartnersQuery = <
+      TData = InfiniteData<ContactPartnersQuery>,
+      TError = unknown
+    >(
+      variables: ContactPartnersQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<ContactPartnersQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<ContactPartnersQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<ContactPartnersQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? variables === undefined ? ['ContactPartners.infinite'] : ['ContactPartners.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<ContactPartnersQuery, ContactPartnersQueryVariables>(ContactPartnersDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteContactPartnersQuery.getKey = (variables?: ContactPartnersQueryVariables) => variables === undefined ? ['ContactPartners.infinite'] : ['ContactPartners.infinite', variables];
+
+
+useContactPartnersQuery.fetcher = (variables?: ContactPartnersQueryVariables, options?: RequestInit['headers']) => graphqlFetch<ContactPartnersQuery, ContactPartnersQueryVariables>(ContactPartnersDocument, variables, options);
+
+export const CreatePartnerDocument = new TypedDocumentString(`
+    mutation CreatePartner($input: CreatePartnerInput!) {
+  createPartner(input: $input) {
+    partner {
+      rowId
+    }
+  }
+}
+    `);
+
+export const useCreatePartnerMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreatePartnerMutation, TError, CreatePartnerMutationVariables, TContext>) => {
+    
+    return useMutation<CreatePartnerMutation, TError, CreatePartnerMutationVariables, TContext>(
+      {
+    mutationKey: ['CreatePartner'],
+    mutationFn: (variables?: CreatePartnerMutationVariables) => graphqlFetch<CreatePartnerMutation, CreatePartnerMutationVariables>(CreatePartnerDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreatePartnerMutation.getKey = () => ['CreatePartner'];
+
+
+useCreatePartnerMutation.fetcher = (variables: CreatePartnerMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreatePartnerMutation, CreatePartnerMutationVariables>(CreatePartnerDocument, variables, options);
+
+export const UpdatePartnerDocument = new TypedDocumentString(`
+    mutation UpdatePartner($input: UpdatePartnerInput!) {
+  updatePartner(input: $input) {
+    partner {
+      rowId
+      status
+      endedOn
+    }
+  }
+}
+    `);
+
+export const useUpdatePartnerMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdatePartnerMutation, TError, UpdatePartnerMutationVariables, TContext>) => {
+    
+    return useMutation<UpdatePartnerMutation, TError, UpdatePartnerMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdatePartner'],
+    mutationFn: (variables?: UpdatePartnerMutationVariables) => graphqlFetch<UpdatePartnerMutation, UpdatePartnerMutationVariables>(UpdatePartnerDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdatePartnerMutation.getKey = () => ['UpdatePartner'];
+
+
+useUpdatePartnerMutation.fetcher = (variables: UpdatePartnerMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdatePartnerMutation, UpdatePartnerMutationVariables>(UpdatePartnerDocument, variables, options);
+
+export const DeletePartnerDocument = new TypedDocumentString(`
+    mutation DeletePartner($input: DeletePartnerInput!) {
+  deletePartner(input: $input) {
+    deletedPartnerId
+  }
+}
+    `);
+
+export const useDeletePartnerMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DeletePartnerMutation, TError, DeletePartnerMutationVariables, TContext>) => {
+    
+    return useMutation<DeletePartnerMutation, TError, DeletePartnerMutationVariables, TContext>(
+      {
+    mutationKey: ['DeletePartner'],
+    mutationFn: (variables?: DeletePartnerMutationVariables) => graphqlFetch<DeletePartnerMutation, DeletePartnerMutationVariables>(DeletePartnerDocument, variables)(),
+    ...options
+  }
+    )};
+
+useDeletePartnerMutation.getKey = () => ['DeletePartner'];
+
+
+useDeletePartnerMutation.fetcher = (variables: DeletePartnerMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeletePartnerMutation, DeletePartnerMutationVariables>(DeletePartnerDocument, variables, options);
+
+export const CreateReferralCodeDocument = new TypedDocumentString(`
+    mutation CreateReferralCode($input: CreateReferralCodeInput!) {
+  createReferralCode(input: $input) {
+    referralCode {
+      ...ReferralCodeFields
+    }
+  }
+}
+    fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}`);
+
+export const useCreateReferralCodeMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreateReferralCodeMutation, TError, CreateReferralCodeMutationVariables, TContext>) => {
+    
+    return useMutation<CreateReferralCodeMutation, TError, CreateReferralCodeMutationVariables, TContext>(
+      {
+    mutationKey: ['CreateReferralCode'],
+    mutationFn: (variables?: CreateReferralCodeMutationVariables) => graphqlFetch<CreateReferralCodeMutation, CreateReferralCodeMutationVariables>(CreateReferralCodeDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreateReferralCodeMutation.getKey = () => ['CreateReferralCode'];
+
+
+useCreateReferralCodeMutation.fetcher = (variables: CreateReferralCodeMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateReferralCodeMutation, CreateReferralCodeMutationVariables>(CreateReferralCodeDocument, variables, options);
+
+export const UpdateReferralCodeDocument = new TypedDocumentString(`
+    mutation UpdateReferralCode($input: UpdateReferralCodeInput!) {
+  updateReferralCode(input: $input) {
+    referralCode {
+      ...ReferralCodeFields
+    }
+  }
+}
+    fragment ReferralCodeFields on ReferralCode {
+  rowId
+  partnerId
+  code
+  channel
+  active
+}`);
+
+export const useUpdateReferralCodeMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateReferralCodeMutation, TError, UpdateReferralCodeMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateReferralCodeMutation, TError, UpdateReferralCodeMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateReferralCode'],
+    mutationFn: (variables?: UpdateReferralCodeMutationVariables) => graphqlFetch<UpdateReferralCodeMutation, UpdateReferralCodeMutationVariables>(UpdateReferralCodeDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdateReferralCodeMutation.getKey = () => ['UpdateReferralCode'];
+
+
+useUpdateReferralCodeMutation.fetcher = (variables: UpdateReferralCodeMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateReferralCodeMutation, UpdateReferralCodeMutationVariables>(UpdateReferralCodeDocument, variables, options);
+
+export const DeleteReferralCodeDocument = new TypedDocumentString(`
+    mutation DeleteReferralCode($input: DeleteReferralCodeInput!) {
+  deleteReferralCode(input: $input) {
+    deletedReferralCodeId
+  }
+}
+    `);
+
+export const useDeleteReferralCodeMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DeleteReferralCodeMutation, TError, DeleteReferralCodeMutationVariables, TContext>) => {
+    
+    return useMutation<DeleteReferralCodeMutation, TError, DeleteReferralCodeMutationVariables, TContext>(
+      {
+    mutationKey: ['DeleteReferralCode'],
+    mutationFn: (variables?: DeleteReferralCodeMutationVariables) => graphqlFetch<DeleteReferralCodeMutation, DeleteReferralCodeMutationVariables>(DeleteReferralCodeDocument, variables)(),
+    ...options
+  }
+    )};
+
+useDeleteReferralCodeMutation.getKey = () => ['DeleteReferralCode'];
+
+
+useDeleteReferralCodeMutation.fetcher = (variables: DeleteReferralCodeMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteReferralCodeMutation, DeleteReferralCodeMutationVariables>(DeleteReferralCodeDocument, variables, options);
+
+export const PartnerStatementsDocument = new TypedDocumentString(`
+    query PartnerStatements($organizationId: String!, $programId: UUID!, $asOf: Date) {
+  partnerStatements(
+    organizationId: $organizationId
+    programId: $programId
+    asOf: $asOf
+  ) {
+    partnerId
+    partnerName
+    lifetimeSales
+    levelSales
+    currentRate
+    earned
+    paid
+    owed
+    payNow
+    pendingCount
+    pendingAmount
+    dueCount
+    reviewCount
+    conversionCount
+  }
+}
+    `);
+
+export const usePartnerStatementsQuery = <
+      TData = PartnerStatementsQuery,
+      TError = unknown
+    >(
+      variables: PartnerStatementsQueryVariables,
+      options?: Omit<UseQueryOptions<PartnerStatementsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnerStatementsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnerStatementsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerStatements', variables],
+    queryFn: graphqlFetch<PartnerStatementsQuery, PartnerStatementsQueryVariables>(PartnerStatementsDocument, variables),
+    ...options
+  }
+    )};
+
+usePartnerStatementsQuery.getKey = (variables: PartnerStatementsQueryVariables) => ['PartnerStatements', variables];
+
+export const useSuspensePartnerStatementsQuery = <
+      TData = PartnerStatementsQuery,
+      TError = unknown
+    >(
+      variables: PartnerStatementsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PartnerStatementsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PartnerStatementsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PartnerStatementsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerStatements', variables],
+    queryFn: graphqlFetch<PartnerStatementsQuery, PartnerStatementsQueryVariables>(PartnerStatementsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePartnerStatementsQuery.getKey = (variables: PartnerStatementsQueryVariables) => ['PartnerStatements', variables];
+
+export const useInfinitePartnerStatementsQuery = <
+      TData = InfiniteData<PartnerStatementsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerStatementsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PartnerStatementsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PartnerStatementsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PartnerStatementsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerStatements.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerStatementsQuery, PartnerStatementsQueryVariables>(PartnerStatementsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePartnerStatementsQuery.getKey = (variables: PartnerStatementsQueryVariables) => ['PartnerStatements.infinite', variables];
+
+export const useSuspenseInfinitePartnerStatementsQuery = <
+      TData = InfiniteData<PartnerStatementsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerStatementsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PartnerStatementsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PartnerStatementsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PartnerStatementsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerStatements.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerStatementsQuery, PartnerStatementsQueryVariables>(PartnerStatementsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePartnerStatementsQuery.getKey = (variables: PartnerStatementsQueryVariables) => ['PartnerStatements.infinite', variables];
+
+
+usePartnerStatementsQuery.fetcher = (variables: PartnerStatementsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerStatementsQuery, PartnerStatementsQueryVariables>(PartnerStatementsDocument, variables, options);
+
+export const PartnerConversionsDocument = new TypedDocumentString(`
+    query PartnerConversions($partnerId: UUID!, $first: Int, $after: Cursor) {
+  conversions(
+    condition: { partnerId: $partnerId }
+    orderBy: OCCURRED_ON_DESC
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      code
+      externalOrderId
+      occurredOn
+      baseAmount
+      currency
+      state
+      reviewReason
+      commissions {
+        nodes {
+          rowId
+          amount
+          rate
+          status
+          holdUntil
+          reversalReason
+        }
+      }
+    }
+  }
+}
+    `);
+
+export const usePartnerConversionsQuery = <
+      TData = PartnerConversionsQuery,
+      TError = unknown
+    >(
+      variables: PartnerConversionsQueryVariables,
+      options?: Omit<UseQueryOptions<PartnerConversionsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnerConversionsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnerConversionsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerConversions', variables],
+    queryFn: graphqlFetch<PartnerConversionsQuery, PartnerConversionsQueryVariables>(PartnerConversionsDocument, variables),
+    ...options
+  }
+    )};
+
+usePartnerConversionsQuery.getKey = (variables: PartnerConversionsQueryVariables) => ['PartnerConversions', variables];
+
+export const useSuspensePartnerConversionsQuery = <
+      TData = PartnerConversionsQuery,
+      TError = unknown
+    >(
+      variables: PartnerConversionsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PartnerConversionsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PartnerConversionsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PartnerConversionsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerConversions', variables],
+    queryFn: graphqlFetch<PartnerConversionsQuery, PartnerConversionsQueryVariables>(PartnerConversionsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePartnerConversionsQuery.getKey = (variables: PartnerConversionsQueryVariables) => ['PartnerConversions', variables];
+
+export const useInfinitePartnerConversionsQuery = <
+      TData = InfiniteData<PartnerConversionsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerConversionsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PartnerConversionsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PartnerConversionsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PartnerConversionsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerConversions.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerConversionsQuery, PartnerConversionsQueryVariables>(PartnerConversionsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePartnerConversionsQuery.getKey = (variables: PartnerConversionsQueryVariables) => ['PartnerConversions.infinite', variables];
+
+export const useSuspenseInfinitePartnerConversionsQuery = <
+      TData = InfiniteData<PartnerConversionsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerConversionsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PartnerConversionsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PartnerConversionsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PartnerConversionsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerConversions.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerConversionsQuery, PartnerConversionsQueryVariables>(PartnerConversionsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePartnerConversionsQuery.getKey = (variables: PartnerConversionsQueryVariables) => ['PartnerConversions.infinite', variables];
+
+
+usePartnerConversionsQuery.fetcher = (variables: PartnerConversionsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerConversionsQuery, PartnerConversionsQueryVariables>(PartnerConversionsDocument, variables, options);
+
+export const PartnerPayoutsDocument = new TypedDocumentString(`
+    query PartnerPayouts($partnerId: UUID!, $first: Int, $after: Cursor) {
+  payouts(condition: { partnerId: $partnerId }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      amount
+      currency
+      paidOn
+      method
+      reference
+      note
+      voidedAt
+      voidReason
+    }
+  }
+}
+    `);
+
+export const usePartnerPayoutsQuery = <
+      TData = PartnerPayoutsQuery,
+      TError = unknown
+    >(
+      variables: PartnerPayoutsQueryVariables,
+      options?: Omit<UseQueryOptions<PartnerPayoutsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnerPayoutsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnerPayoutsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerPayouts', variables],
+    queryFn: graphqlFetch<PartnerPayoutsQuery, PartnerPayoutsQueryVariables>(PartnerPayoutsDocument, variables),
+    ...options
+  }
+    )};
+
+usePartnerPayoutsQuery.getKey = (variables: PartnerPayoutsQueryVariables) => ['PartnerPayouts', variables];
+
+export const useSuspensePartnerPayoutsQuery = <
+      TData = PartnerPayoutsQuery,
+      TError = unknown
+    >(
+      variables: PartnerPayoutsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PartnerPayoutsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PartnerPayoutsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PartnerPayoutsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerPayouts', variables],
+    queryFn: graphqlFetch<PartnerPayoutsQuery, PartnerPayoutsQueryVariables>(PartnerPayoutsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePartnerPayoutsQuery.getKey = (variables: PartnerPayoutsQueryVariables) => ['PartnerPayouts', variables];
+
+export const useInfinitePartnerPayoutsQuery = <
+      TData = InfiniteData<PartnerPayoutsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerPayoutsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PartnerPayoutsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PartnerPayoutsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PartnerPayoutsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerPayouts.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerPayoutsQuery, PartnerPayoutsQueryVariables>(PartnerPayoutsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePartnerPayoutsQuery.getKey = (variables: PartnerPayoutsQueryVariables) => ['PartnerPayouts.infinite', variables];
+
+export const useSuspenseInfinitePartnerPayoutsQuery = <
+      TData = InfiniteData<PartnerPayoutsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerPayoutsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PartnerPayoutsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PartnerPayoutsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PartnerPayoutsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerPayouts.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerPayoutsQuery, PartnerPayoutsQueryVariables>(PartnerPayoutsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePartnerPayoutsQuery.getKey = (variables: PartnerPayoutsQueryVariables) => ['PartnerPayouts.infinite', variables];
+
+
+usePartnerPayoutsQuery.fetcher = (variables: PartnerPayoutsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerPayoutsQuery, PartnerPayoutsQueryVariables>(PartnerPayoutsDocument, variables, options);
 
 export const AllPeopleDocument = new TypedDocumentString(`
     query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
