@@ -12,6 +12,13 @@ export type ApplyInvoiceCreditInput = {
   note?: string | null | undefined;
 };
 
+export type ApprovePartnerCommissionsInput = {
+  /** Approve what is past its hold on this day (UTC); today when omitted */
+  asOf?: Date | null | undefined;
+  organizationId: string;
+  programId: string;
+};
+
 /** An input for mutations affecting `CommissionRule` */
 export type CommissionRuleInput = {
   createdAt?: Date | null | undefined;
@@ -535,6 +542,15 @@ export type GenerateDocumentNumberInput = {
   organizationId: string;
 };
 
+export type ImportEtsyPartnerOrdersInput = {
+  /** Report what the import would do and change nothing */
+  dryRun: boolean;
+  /** Etsy Orders exports as CSV text, at most 10 MB in total */
+  files: Array<string>;
+  organizationId: string;
+  programId: string;
+};
+
 /** An input for mutations affecting `InventoryAdjustment` */
 export type InventoryAdjustmentInput = {
   createdAt?: Date | null | undefined;
@@ -650,6 +666,16 @@ export type OrganizationSettingPatch = {
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
 };
+
+export enum PartnerCommissionReversalReason {
+  Fraud = 'FRAUD',
+  Other = 'OTHER'
+}
+
+export enum PartnerConversionDecision {
+  Count = 'COUNT',
+  Exclude = 'EXCLUDE'
+}
 
 /** An input for mutations affecting `Partner` */
 export type PartnerInput = {
@@ -910,6 +936,24 @@ export type QuotePatch = {
   validUntil?: Date | null | undefined;
 };
 
+export type RecordPartnerPayoutInput = {
+  /**
+   * The amount paid; the whole amount owed when omitted, which must
+   * reach the program's minimum payout
+   */
+  amount?: string | null | undefined;
+  /** Their recent posts say they earn from their code */
+  disclosureChecked: boolean;
+  /** How it was paid; the partner's payout method when omitted */
+  method?: string | null | undefined;
+  note?: string | null | undefined;
+  /** The day it was paid (UTC); today when omitted */
+  paidOn?: Date | null | undefined;
+  partnerId: string;
+  /** The payment's reference, e.g. a transaction id */
+  reference?: string | null | undefined;
+};
+
 /** An input for mutations affecting `ReferralCode` */
 export type ReferralCodeInput = {
   active?: boolean | null | undefined;
@@ -929,6 +973,20 @@ export type ReferralCodePatch = {
   createdAt?: Date | null | undefined;
   rowId?: string | null | undefined;
   updatedAt?: Date | null | undefined;
+};
+
+export type ResolvePartnerConversionInput = {
+  /** Corrected base for COUNT, required for an order in another currency */
+  baseAmount?: string | null | undefined;
+  conversionId: string;
+  decision: PartnerConversionDecision;
+  note?: string | null | undefined;
+};
+
+export type ReversePartnerCommissionInput = {
+  commissionId: string;
+  note?: string | null | undefined;
+  reason: PartnerCommissionReversalReason;
 };
 
 /** An input for mutations affecting `SavedView` */
@@ -1138,6 +1196,11 @@ export type UpdateSavedViewInput = {
   /** An object where the defined keys will be set on the `SavedView` being updated. */
   patch: SavedViewPatch;
   rowId: string;
+};
+
+export type VoidPartnerPayoutInput = {
+  payoutId: string;
+  reason?: string | null | undefined;
 };
 
 export type AllCompaniesQueryVariables = Exact<{
@@ -1602,6 +1665,76 @@ export type PartnerPayoutsQueryVariables = Exact<{
 
 
 export type PartnerPayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, note: string | null, voidedAt: string | null, voidReason: string | null } | null> } | null };
+
+export type ImportEtsyPartnerOrdersMutationVariables = Exact<{
+  input: ImportEtsyPartnerOrdersInput;
+}>;
+
+
+export type ImportEtsyPartnerOrdersMutation = { importEtsyPartnerOrders: { dryRun: boolean, parsedRows: number, codedRows: number, newConversions: number, updatedConversions: number, unchangedConversions: number, beforeStart: number, verifiedAgainstSync: number, missingCommissionRule: boolean, unmatchedCodes: Array<{ code: string, orders: number }>, review: Array<{ externalOrderId: string, partnerId: string, partnerName: string, reason: string }>, perPartner: Array<{ partnerId: string, partnerName: string, newCount: number, newBase: string, newCommission: string }> } | null };
+
+export type ReviewConversionsQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type ReviewConversionsQuery = { conversions: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, partnerId: string, externalOrderId: string, occurredOn: string, baseAmount: string, currency: string, reviewReason: string | null } | null> } | null };
+
+export type ResolvePartnerConversionMutationVariables = Exact<{
+  input: ResolvePartnerConversionInput;
+}>;
+
+
+export type ResolvePartnerConversionMutation = { resolvePartnerConversion: { conversion: { rowId: string, state: string } | null } | null };
+
+export type StatusCommissionsQueryVariables = Exact<{
+  organizationId: string;
+  status: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type StatusCommissionsQuery = { commissions: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, partnerId: string, amount: string, rate: string, currency: string, status: string, holdUntil: string, conversion: { rowId: string, externalOrderId: string, occurredOn: string, baseAmount: string } | null } | null> } | null };
+
+export type ApprovePartnerCommissionsMutationVariables = Exact<{
+  input: ApprovePartnerCommissionsInput;
+}>;
+
+
+export type ApprovePartnerCommissionsMutation = { approvePartnerCommissions: { approvedCount: number, approvedAmount: string } | null };
+
+export type WorkspacePayoutsQueryVariables = Exact<{
+  organizationId: string;
+  first?: number | null | undefined;
+  after?: string | null | undefined;
+}>;
+
+
+export type WorkspacePayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, partnerId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, voidedAt: string | null } | null> } | null };
+
+export type RecordPartnerPayoutMutationVariables = Exact<{
+  input: RecordPartnerPayoutInput;
+}>;
+
+
+export type RecordPartnerPayoutMutation = { recordPartnerPayout: { payout: { rowId: string, amount: string } | null } | null };
+
+export type VoidPartnerPayoutMutationVariables = Exact<{
+  input: VoidPartnerPayoutInput;
+}>;
+
+
+export type VoidPartnerPayoutMutation = { voidPartnerPayout: { payout: { rowId: string, voidedAt: string | null } | null } | null };
+
+export type ReversePartnerCommissionMutationVariables = Exact<{
+  input: ReversePartnerCommissionInput;
+}>;
+
+
+export type ReversePartnerCommissionMutation = { reversePartnerCommission: { commission: { rowId: string, status: string } | null } | null };
 
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
@@ -2808,6 +2941,164 @@ export const PartnerPayoutsDocument = gql`
   }
 }
     `;
+export const ImportEtsyPartnerOrdersDocument = gql`
+    mutation ImportEtsyPartnerOrders($input: ImportEtsyPartnerOrdersInput!) {
+  importEtsyPartnerOrders(input: $input) {
+    dryRun
+    parsedRows
+    codedRows
+    newConversions
+    updatedConversions
+    unchangedConversions
+    beforeStart
+    unmatchedCodes {
+      code
+      orders
+    }
+    review {
+      externalOrderId
+      partnerId
+      partnerName
+      reason
+    }
+    perPartner {
+      partnerId
+      partnerName
+      newCount
+      newBase
+      newCommission
+    }
+    verifiedAgainstSync
+    missingCommissionRule
+  }
+}
+    `;
+export const ReviewConversionsDocument = gql`
+    query ReviewConversions($organizationId: String!, $first: Int, $after: Cursor) {
+  conversions(
+    condition: { organizationId: $organizationId, state: "review" }
+    orderBy: OCCURRED_ON_DESC
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      partnerId
+      externalOrderId
+      occurredOn
+      baseAmount
+      currency
+      reviewReason
+    }
+  }
+}
+    `;
+export const ResolvePartnerConversionDocument = gql`
+    mutation ResolvePartnerConversion($input: ResolvePartnerConversionInput!) {
+  resolvePartnerConversion(input: $input) {
+    conversion {
+      rowId
+      state
+    }
+  }
+}
+    `;
+export const StatusCommissionsDocument = gql`
+    query StatusCommissions($organizationId: String!, $status: String!, $first: Int, $after: Cursor) {
+  commissions(
+    condition: { organizationId: $organizationId, status: $status }
+    orderBy: HOLD_UNTIL_ASC
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      partnerId
+      amount
+      rate
+      currency
+      status
+      holdUntil
+      conversion {
+        rowId
+        externalOrderId
+        occurredOn
+        baseAmount
+      }
+    }
+  }
+}
+    `;
+export const ApprovePartnerCommissionsDocument = gql`
+    mutation ApprovePartnerCommissions($input: ApprovePartnerCommissionsInput!) {
+  approvePartnerCommissions(input: $input) {
+    approvedCount
+    approvedAmount
+  }
+}
+    `;
+export const WorkspacePayoutsDocument = gql`
+    query WorkspacePayouts($organizationId: String!, $first: Int, $after: Cursor) {
+  payouts(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      partnerId
+      amount
+      currency
+      paidOn
+      method
+      reference
+      voidedAt
+    }
+  }
+}
+    `;
+export const RecordPartnerPayoutDocument = gql`
+    mutation RecordPartnerPayout($input: RecordPartnerPayoutInput!) {
+  recordPartnerPayout(input: $input) {
+    payout {
+      rowId
+      amount
+    }
+  }
+}
+    `;
+export const VoidPartnerPayoutDocument = gql`
+    mutation VoidPartnerPayout($input: VoidPartnerPayoutInput!) {
+  voidPartnerPayout(input: $input) {
+    payout {
+      rowId
+      voidedAt
+    }
+  }
+}
+    `;
+export const ReversePartnerCommissionDocument = gql`
+    mutation ReversePartnerCommission($input: ReversePartnerCommissionInput!) {
+  reversePartnerCommission(input: $input) {
+    commission {
+      rowId
+      status
+    }
+  }
+}
+    `;
 export const AllPeopleDocument = gql`
     query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
   people(
@@ -3385,6 +3676,33 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     PartnerPayouts(variables: PartnerPayoutsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerPayoutsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PartnerPayoutsQuery>({ document: PartnerPayoutsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerPayouts', 'query', variables);
+    },
+    ImportEtsyPartnerOrders(variables: ImportEtsyPartnerOrdersMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ImportEtsyPartnerOrdersMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ImportEtsyPartnerOrdersMutation>({ document: ImportEtsyPartnerOrdersDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ImportEtsyPartnerOrders', 'mutation', variables);
+    },
+    ReviewConversions(variables: ReviewConversionsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ReviewConversionsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ReviewConversionsQuery>({ document: ReviewConversionsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ReviewConversions', 'query', variables);
+    },
+    ResolvePartnerConversion(variables: ResolvePartnerConversionMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ResolvePartnerConversionMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ResolvePartnerConversionMutation>({ document: ResolvePartnerConversionDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ResolvePartnerConversion', 'mutation', variables);
+    },
+    StatusCommissions(variables: StatusCommissionsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<StatusCommissionsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<StatusCommissionsQuery>({ document: StatusCommissionsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'StatusCommissions', 'query', variables);
+    },
+    ApprovePartnerCommissions(variables: ApprovePartnerCommissionsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ApprovePartnerCommissionsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ApprovePartnerCommissionsMutation>({ document: ApprovePartnerCommissionsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ApprovePartnerCommissions', 'mutation', variables);
+    },
+    WorkspacePayouts(variables: WorkspacePayoutsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspacePayoutsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<WorkspacePayoutsQuery>({ document: WorkspacePayoutsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspacePayouts', 'query', variables);
+    },
+    RecordPartnerPayout(variables: RecordPartnerPayoutMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<RecordPartnerPayoutMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<RecordPartnerPayoutMutation>({ document: RecordPartnerPayoutDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'RecordPartnerPayout', 'mutation', variables);
+    },
+    VoidPartnerPayout(variables: VoidPartnerPayoutMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<VoidPartnerPayoutMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<VoidPartnerPayoutMutation>({ document: VoidPartnerPayoutDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'VoidPartnerPayout', 'mutation', variables);
+    },
+    ReversePartnerCommission(variables: ReversePartnerCommissionMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ReversePartnerCommissionMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ReversePartnerCommissionMutation>({ document: ReversePartnerCommissionDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ReversePartnerCommission', 'mutation', variables);
     },
     AllPeople(variables: AllPeopleQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllPeopleQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllPeopleQuery>({ document: AllPeopleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllPeople', 'query', variables);

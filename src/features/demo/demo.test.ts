@@ -265,4 +265,106 @@ describe("resolveDemoOperation", () => {
       }),
     ).rejects.toThrow("already in use");
   });
+  it("previews an Etsy import, then imports it once", async () => {
+    type Result = {
+      newConversions: number;
+      unchangedConversions: number;
+      unmatchedCodes: { code: string; orders: number }[];
+      review: { externalOrderId: string; reason: string }[];
+      perPartner: {
+        partnerName: string;
+        newBase: string;
+        newCommission: string;
+      }[];
+    };
+    const { partnerPrograms } = await resolveDemoOperation<{
+      partnerPrograms: { nodes: { rowId: string }[] };
+    }>("query PartnerPrograms($organizationId: String!) { x }");
+    const programId = partnerPrograms.nodes[0]?.rowId;
+    const csv = [
+      "Sale Date,Order ID,Buyer User ID,Coupon Code,Order Value,Discount Amount,Order Total,Adjusted Order Total,Currency",
+      "12/01/26,4000000001,,NORA,50.00,5.00,48.00,,USD",
+      "12/02/26,4000000002,,SUMMER10,30.00,3.00,30.00,,USD",
+      "12/03/26,4000000003,,felix,40.00,4.00,39.00,20.00,USD",
+      "11/12/26,3542318806,,NORA,70.00,7.00,66.00,,USD",
+    ].join("\n");
+    const run = (dryRun: boolean) =>
+      resolveDemoOperation<{ importEtsyPartnerOrders: Result }>(
+        "mutation ImportEtsyPartnerOrders($input: X!) { x }",
+        { input: { organizationId: "demo", programId, files: [csv], dryRun } },
+      );
+    const reviewIds = async () =>
+      (
+        await resolveDemoOperation<{
+          conversions: { nodes: { externalOrderId: string }[] };
+        }>("query ReviewConversions($organizationId: String!) { x }")
+      ).conversions.nodes.map((c) => c.externalOrderId);
+
+    const preview = (await run(true)).importEtsyPartnerOrders;
+    expect(preview).toMatchObject({
+      newConversions: 2,
+      unchangedConversions: 1,
+      unmatchedCodes: [{ code: "SUMMER10", orders: 1 }],
+      review: [{ externalOrderId: "4000000003", reason: "adjusted" }],
+    });
+    expect(preview.perPartner).toContainEqual(
+      expect.objectContaining({
+        partnerName: "Nora Quill",
+        newBase: "45.00",
+        newCommission: "6.75",
+      }),
+    );
+    expect(await reviewIds()).not.toContain("4000000003");
+
+    await run(false);
+    expect(await reviewIds()).toContain("4000000003");
+    expect((await run(true)).importEtsyPartnerOrders.newConversions).toBe(0);
+  });
+
+  it("refuses a file that is not an Etsy Orders export", async () => {
+    await expect(
+      resolveDemoOperation(
+        "mutation ImportEtsyPartnerOrders($input: X!) { x }",
+        {
+          input: {
+            programId: (
+              await resolveDemoOperation<{
+                partnerPrograms: { nodes: { rowId: string }[] };
+              }>("query PartnerPrograms($organizationId: String!) { x }")
+            ).partnerPrograms.nodes[0]?.rowId,
+            files: ["Sale Date,Item Name\n12/01/26,Mug"],
+            dryRun: true,
+          },
+        },
+      ),
+    ).rejects.toThrow("Download Orders, not Order Items");
+  });
+
+  it("counts an order held for review with a corrected base", async () => {
+    type Conversion = { rowId: string; externalOrderId: string };
+    const { conversions } = await resolveDemoOperation<{
+      conversions: { nodes: Conversion[] };
+    }>("query ReviewConversions($organizationId: String!) { x }");
+    const held = conversions.nodes.find(
+      (c) => c.externalOrderId === "4000000003",
+    );
+    if (!held) throw new Error("missing held order");
+
+    const { resolvePartnerConversion } = await resolveDemoOperation<{
+      resolvePartnerConversion: {
+        conversion: { state: string; baseAmount: string };
+      };
+    }>("mutation ResolvePartnerConversion($input: X!) { x }", {
+      input: {
+        conversionId: held.rowId,
+        decision: "COUNT",
+        baseAmount: "20.00",
+      },
+    });
+
+    expect(resolvePartnerConversion.conversion).toMatchObject({
+      state: "counted",
+      baseAmount: "20.00",
+    });
+  });
 });

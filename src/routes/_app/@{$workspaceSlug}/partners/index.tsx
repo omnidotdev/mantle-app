@@ -1,5 +1,10 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { HandshakeIcon, PlusIcon, SettingsIcon } from "lucide-react";
+import {
+  HandshakeIcon,
+  PlusIcon,
+  SettingsIcon,
+  UploadIcon,
+} from "lucide-react";
 import { useMemo } from "react";
 
 import EmptyState from "@/components/core/EmptyState";
@@ -136,6 +141,14 @@ const PartnersListPage = () => {
         actions={
           <>
             {programLink}
+            <Link
+              to="/@{$workspaceSlug}/partners/import"
+              params={{ workspaceSlug }}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <UploadIcon />
+              Import orders
+            </Link>
             <Link
               to="/@{$workspaceSlug}/partners/new"
               params={{ workspaceSlug }}

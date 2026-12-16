@@ -10,6 +10,8 @@ import {
 
 import { Button } from "@/components/ui/button";
 
+import type { ReactNode } from "react";
+
 interface ConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,6 +32,10 @@ interface ConfirmDialogProps {
   loading?: boolean;
   /** Label shown on the confirm button while `loading` is true */
   loadingLabel?: string;
+  /** Keep the confirm button off until the caller's conditions are met */
+  confirmDisabled?: boolean;
+  /** Fields or notes shown between the description and the buttons */
+  children?: ReactNode;
 }
 
 /**
@@ -48,6 +54,8 @@ const ConfirmDialog = ({
   closeOnConfirm = true,
   loading = false,
   loadingLabel,
+  confirmDisabled = false,
+  children,
 }: ConfirmDialogProps) => (
   <DialogRoot
     open={open}
@@ -68,6 +76,7 @@ const ConfirmDialog = ({
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </div>
+          {children}
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
               variant="outline"
@@ -82,7 +91,7 @@ const ConfirmDialog = ({
                 onConfirm();
                 if (closeOnConfirm) onOpenChange(false);
               }}
-              disabled={loading}
+              disabled={loading || confirmDisabled}
             >
               {loading ? (loadingLabel ?? confirmLabel) : confirmLabel}
             </Button>

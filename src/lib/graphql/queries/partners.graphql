@@ -281,3 +281,162 @@ query PartnerPayouts($partnerId: UUID!, $first: Int, $after: Cursor) {
     }
   }
 }
+
+# Import and payouts
+
+mutation ImportEtsyPartnerOrders($input: ImportEtsyPartnerOrdersInput!) {
+  importEtsyPartnerOrders(input: $input) {
+    dryRun
+    parsedRows
+    codedRows
+    newConversions
+    updatedConversions
+    unchangedConversions
+    beforeStart
+    unmatchedCodes {
+      code
+      orders
+    }
+    review {
+      externalOrderId
+      partnerId
+      partnerName
+      reason
+    }
+    perPartner {
+      partnerId
+      partnerName
+      newCount
+      newBase
+      newCommission
+    }
+    verifiedAgainstSync
+    missingCommissionRule
+  }
+}
+
+# Orders held for review across the workspace
+query ReviewConversions($organizationId: String!, $first: Int, $after: Cursor) {
+  conversions(
+    condition: { organizationId: $organizationId, state: "review" }
+    orderBy: OCCURRED_ON_DESC
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      partnerId
+      externalOrderId
+      occurredOn
+      baseAmount
+      currency
+      reviewReason
+    }
+  }
+}
+
+mutation ResolvePartnerConversion($input: ResolvePartnerConversionInput!) {
+  resolvePartnerConversion(input: $input) {
+    conversion {
+      rowId
+      state
+    }
+  }
+}
+
+# A workspace's commissions in one status, with the order each came from
+query StatusCommissions(
+  $organizationId: String!
+  $status: String!
+  $first: Int
+  $after: Cursor
+) {
+  commissions(
+    condition: { organizationId: $organizationId, status: $status }
+    orderBy: HOLD_UNTIL_ASC
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      partnerId
+      amount
+      rate
+      currency
+      status
+      holdUntil
+      conversion {
+        rowId
+        externalOrderId
+        occurredOn
+        baseAmount
+      }
+    }
+  }
+}
+
+mutation ApprovePartnerCommissions($input: ApprovePartnerCommissionsInput!) {
+  approvePartnerCommissions(input: $input) {
+    approvedCount
+    approvedAmount
+  }
+}
+
+# Every payment recorded in a workspace
+query WorkspacePayouts($organizationId: String!, $first: Int, $after: Cursor) {
+  payouts(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      rowId
+      partnerId
+      amount
+      currency
+      paidOn
+      method
+      reference
+      voidedAt
+    }
+  }
+}
+
+mutation RecordPartnerPayout($input: RecordPartnerPayoutInput!) {
+  recordPartnerPayout(input: $input) {
+    payout {
+      rowId
+      amount
+    }
+  }
+}
+
+mutation VoidPartnerPayout($input: VoidPartnerPayoutInput!) {
+  voidPartnerPayout(input: $input) {
+    payout {
+      rowId
+      voidedAt
+    }
+  }
+}
+
+mutation ReversePartnerCommission($input: ReversePartnerCommissionInput!) {
+  reversePartnerCommission(input: $input) {
+    commission {
+      rowId
+      status
+    }
+  }
+}
