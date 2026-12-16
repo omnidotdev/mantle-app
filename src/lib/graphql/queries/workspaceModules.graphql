@@ -1,0 +1,22 @@
+fragment WorkspaceModuleFields on WorkspaceModule {
+  id
+  label
+  mode
+  enabled
+  available
+  unavailableReason
+}
+
+query WorkspaceModules($organizationId: String!) {
+  workspaceModules(organizationId: $organizationId) {
+    ...WorkspaceModuleFields
+  }
+}
+
+mutation SetWorkspaceModule($input: SetWorkspaceModuleInput!) {
+  setWorkspaceModule(input: $input) {
+    module {
+      ...WorkspaceModuleFields
+    }
+  }
+}

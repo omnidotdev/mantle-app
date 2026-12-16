@@ -416,6 +416,28 @@ const DEMO_EMAIL_SENDING = {
   contactsLinked: true,
 };
 
+/** The workspace's modules as the API lists them: core always on, Partners off */
+const DEMO_MODULES = [
+  ["people", "People", "core"],
+  ["invoices", "Invoices", "core"],
+  ["quotes", "Quotes & Contracts", "core"],
+  ["inventory", "Inventory", "core"],
+  ["campaigns", "Campaigns", "core"],
+  ["partners", "Partners", "optional"],
+] as const;
+
+// Optional modules the visitor switched on, kept until a reload like the data
+const demoEnabledModules = new Set<string>();
+
+const demoModule = ([id, label, mode]: (typeof DEMO_MODULES)[number]) => ({
+  id,
+  label,
+  mode,
+  enabled: mode === "core" || demoEnabledModules.has(id),
+  available: true,
+  unavailableReason: null,
+});
+
 /** Next free number for a document type, after the highest one in use */
 const nextDocumentNumber = (documentType: unknown) => {
   const isQuote = documentType === "quote";
@@ -543,6 +565,18 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   WorkspacePlan: () => ({
     workspacePlan: { tier: "free", source: "free", limits: [] },
   }),
+  WorkspaceModules: () => ({ workspaceModules: DEMO_MODULES.map(demoModule) }),
+  SetWorkspaceModule: (vars) => {
+    const { moduleId, enabled } = input(vars);
+    const entry = DEMO_MODULES.find(([id]) => id === moduleId);
+    if (!entry || entry[2] === "core") {
+      throw new Error("This action is not available in the demo");
+    }
+    if (enabled) demoEnabledModules.add(entry[0]);
+    else demoEnabledModules.delete(entry[0]);
+
+    return { setWorkspaceModule: { module: demoModule(entry) } };
+  },
 
   // People
   CreatePerson: (vars) => ({

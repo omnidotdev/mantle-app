@@ -179,4 +179,28 @@ describe("resolveDemoOperation", () => {
       resolveDemoOperation("mutation ApplyInvoiceCredit { x }"),
     ).rejects.toThrow("not available in the demo");
   });
+  it("starts with Partners off and lets the visitor switch it on", async () => {
+    type Module = { id: string; enabled: boolean; mode: string };
+    const modules = async () =>
+      (
+        await resolveDemoOperation<{ workspaceModules: Module[] }>(
+          "query WorkspaceModules($organizationId: String!) { x }",
+          { organizationId: "demo" },
+        )
+      ).workspaceModules;
+    const partners = async () =>
+      (await modules()).find((m) => m.id === "partners");
+
+    expect((await modules()).filter((m) => m.mode === "core")).toHaveLength(5);
+    expect((await partners())?.enabled).toBe(false);
+
+    const result = await resolveDemoOperation<{
+      setWorkspaceModule: { module: Module };
+    }>("mutation SetWorkspaceModule($input: SetWorkspaceModuleInput!) { x }", {
+      input: { organizationId: "demo", moduleId: "partners", enabled: true },
+    });
+
+    expect(result.setWorkspaceModule.module.enabled).toBe(true);
+    expect((await partners())?.enabled).toBe(true);
+  });
 });

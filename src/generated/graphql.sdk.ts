@@ -771,6 +771,12 @@ export type SavedViewPatch = {
   updatedAt?: Date | null | undefined;
 };
 
+export type SetWorkspaceModuleInput = {
+  enabled: boolean;
+  moduleId: string;
+  organizationId: string;
+};
+
 /** All input for the `updateCompany` mutation. */
 export type UpdateCompanyInput = {
   /**
@@ -1422,6 +1428,22 @@ export type UpdateWorkspaceHiddenFieldsMutationVariables = Exact<{
 
 export type UpdateWorkspaceHiddenFieldsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, hiddenFields: unknown } | null } | null };
 
+export type WorkspaceModuleFieldsFragment = { id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null };
+
+export type WorkspaceModulesQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type WorkspaceModulesQuery = { workspaceModules: Array<{ id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null }> };
+
+export type SetWorkspaceModuleMutationVariables = Exact<{
+  input: SetWorkspaceModuleInput;
+}>;
+
+
+export type SetWorkspaceModuleMutation = { setWorkspaceModule: { module: { id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null } } | null };
+
 export const WorkspaceProfileFieldsFragmentDoc = gql`
     fragment WorkspaceProfileFields on OrganizationSetting {
   rowId
@@ -1443,6 +1465,16 @@ export const WorkspaceProfileFieldsFragmentDoc = gql`
   registrationState
   createdAt
   updatedAt
+}
+    `;
+export const WorkspaceModuleFieldsFragmentDoc = gql`
+    fragment WorkspaceModuleFields on WorkspaceModule {
+  id
+  label
+  mode
+  enabled
+  available
+  unavailableReason
 }
     `;
 export const AllCompaniesDocument = gql`
@@ -2463,6 +2495,22 @@ export const UpdateWorkspaceHiddenFieldsDocument = gql`
   }
 }
     `;
+export const WorkspaceModulesDocument = gql`
+    query WorkspaceModules($organizationId: String!) {
+  workspaceModules(organizationId: $organizationId) {
+    ...WorkspaceModuleFields
+  }
+}
+    ${WorkspaceModuleFieldsFragmentDoc}`;
+export const SetWorkspaceModuleDocument = gql`
+    mutation SetWorkspaceModule($input: SetWorkspaceModuleInput!) {
+  setWorkspaceModule(input: $input) {
+    module {
+      ...WorkspaceModuleFields
+    }
+  }
+}
+    ${WorkspaceModuleFieldsFragmentDoc}`;
 
 export type SdkFunctionWrapper = <T>(action: (requestHeaders?:Record<string, string>) => Promise<T>, operationName: string, operationType?: string, variables?: any) => Promise<T>;
 
@@ -2683,6 +2731,12 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     UpdateWorkspaceHiddenFields(variables: UpdateWorkspaceHiddenFieldsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateWorkspaceHiddenFieldsMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<UpdateWorkspaceHiddenFieldsMutation>({ document: UpdateWorkspaceHiddenFieldsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateWorkspaceHiddenFields', 'mutation', variables);
+    },
+    WorkspaceModules(variables: WorkspaceModulesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<WorkspaceModulesQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<WorkspaceModulesQuery>({ document: WorkspaceModulesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'WorkspaceModules', 'query', variables);
+    },
+    SetWorkspaceModule(variables: SetWorkspaceModuleMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<SetWorkspaceModuleMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<SetWorkspaceModuleMutation>({ document: SetWorkspaceModuleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'SetWorkspaceModule', 'mutation', variables);
     }
   };
 }

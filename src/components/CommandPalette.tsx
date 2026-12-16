@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { useModuleNav } from "@/components/core/moduleNav";
 import useIsDemo from "@/features/demo/useIsDemo";
 import { useTheme } from "@/providers/ThemeProvider";
 
@@ -41,6 +42,8 @@ const CommandPalette = () => {
   const { workspaceSlug } = useParams({ strict: false });
   // The demo workspace has no settings page
   const isDemo = useIsDemo();
+  // Optional modules the workspace turned on (core ones are listed below)
+  const optionalModules = useModuleNav().filter((item) => item.optional);
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
@@ -114,6 +117,14 @@ const CommandPalette = () => {
                 params: { workspaceSlug },
               }),
           },
+          ...optionalModules.map((item) => ({
+            id: item.key,
+            label: item.label,
+            group: "Navigation",
+            icon: item.icon,
+            onSelect: () =>
+              navigate({ to: item.to, params: { workspaceSlug } }),
+          })),
           ...(isDemo
             ? []
             : [

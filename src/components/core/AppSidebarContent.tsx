@@ -3,7 +3,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import {
   dashboardNav,
   isNavActive,
-  moduleNav,
+  useModuleNav,
 } from "@/components/core/moduleNav";
 import {
   SidebarContent,
@@ -38,25 +38,29 @@ const NavItem = ({ item }: { item: ModuleNavItem }) => {
   );
 };
 
-const AppSidebarContent = () => (
-  <SidebarContent>
-    <SidebarGroup className="pt-1">
-      <SidebarMenu>
-        <NavItem item={dashboardNav} />
-      </SidebarMenu>
-    </SidebarGroup>
+const AppSidebarContent = () => {
+  const moduleNav = useModuleNav();
 
-    <SidebarGroup>
-      <SidebarGroupLabel className="px-2.5">Modules</SidebarGroupLabel>
-      <SidebarGroupContent>
+  return (
+    <SidebarContent>
+      <SidebarGroup className="pt-1">
         <SidebarMenu>
-          {moduleNav.map((item) => (
-            <NavItem key={item.key} item={item} />
-          ))}
+          <NavItem item={dashboardNav} />
         </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  </SidebarContent>
-);
+      </SidebarGroup>
+
+      <SidebarGroup>
+        <SidebarGroupLabel className="px-2.5">Modules</SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {moduleNav.map((item) => (
+              <NavItem key={item.key} item={item} />
+            ))}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </SidebarContent>
+  );
+};
 
 export default AppSidebarContent;
