@@ -86,6 +86,13 @@ const RecordPaymentDialog = ({
   const belowMinimum =
     !draft.amount.trim() && Number(owed) < Number(minimumPayout);
   const taxReady = row?.taxFormStatus === "received";
+  const agreementReady = !!row?.agreementSigned;
+  // What to record on the partner's page before paying, if anything
+  const blocker = !agreementReady
+    ? "Record when they signed the partner agreement first"
+    : !taxReady
+      ? "Record their W-9 or W-8BEN first"
+      : null;
   const { title, description } = payoutDialogCopy({
     partnerName: row?.name ?? "this partner",
     amount,
@@ -109,7 +116,7 @@ const RecordPaymentDialog = ({
       loading={busy}
       loadingLabel="Recording"
       confirmDisabled={
-        !taxReady ||
+        !!blocker ||
         !disclosed ||
         !!amountProblem ||
         belowMinimum ||
@@ -125,11 +132,11 @@ const RecordPaymentDialog = ({
         }
       }}
     >
-      {row && !taxReady ? (
+      {row && blocker ? (
         <div className="flex gap-3 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm">
           <FileWarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
           <div className="space-y-1">
-            <p className="font-medium">Record their W-9 or W-8BEN first</p>
+            <p className="font-medium">{blocker}</p>
             <Link
               to="/@{$workspaceSlug}/partners/$partnerId"
               params={{ workspaceSlug, partnerId: row.partnerId }}

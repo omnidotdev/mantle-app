@@ -5,6 +5,7 @@ import Papa from "papaparse";
 import {
   INVOICE_NOTES,
   createDemoDb,
+  demoImportStatus,
   localDateKey,
   nextId,
 } from "@/features/demo/fixtures";
@@ -31,6 +32,15 @@ const getDb = () => {
   return db;
 };
 
+let importStatus: ReturnType<typeof demoImportStatus> | null = null;
+
+/** The sample shop's import status, moved on by imports until a reload */
+const getImportStatus = () => {
+  importStatus ??= demoImportStatus();
+
+  return importStatus;
+};
+
 const nodes = <T>(list: T[]) => ({ nodes: list });
 
 const nowIso = () => new Date().toISOString();
@@ -46,6 +56,8 @@ const DATE_COLUMNS = new Set([
   "occurredOn",
   "paidOn",
   "holdUntil",
+  "pausedOn",
+  "agreementSignedOn",
 ]);
 
 /**
@@ -307,8 +319,18 @@ const COLUMNS: Record<Table, string[]> = {
     "ownBuyerIds",
     "levelSales",
     "notes",
+    "pausedOn",
+    "agreementSignedOn",
   ],
-  referralCodes: ["organizationId", "partnerId", "code", "channel", "active"],
+  referralCodes: [
+    "organizationId",
+    "partnerId",
+    "code",
+    "channel",
+    "active",
+    "etsyCouponOffAt",
+    "lateUses",
+  ],
   conversions: [
     "organizationId",
     "programId",
@@ -380,7 +402,7 @@ const DEFAULTS: Partial<Record<Table, Record<string, unknown>>> = {
     ownBuyerIds: [],
     levelSales: "0.00",
   },
-  referralCodes: { channel: "etsy", active: true },
+  referralCodes: { channel: "etsy", active: true, lateUses: {} },
 };
 
 const ID_PREFIX: Record<Table, string> = {
@@ -600,7 +622,16 @@ const partnerStatements = (programId: unknown) => {
         mine(getDb().payouts).filter((p) => !p.voidedAt),
         "amount",
       );
-      const owed = earned - paid;
+      // Paid commissions reversed later net against the next payment; a
+      // removed partner's negative balance is written off
+      const clawedBack = sum(
+        commissions.filter((c) => c.status === "reversed" && c.payoutId),
+        "amount",
+      );
+      const balance = earned - paid;
+      const removed = partner.status === "removed";
+      const writtenOff = removed && balance < 0 ? -balance : 0;
+      const owed = balance + writtenOff;
       const person = personRef(partner.personId);
 
       return {
@@ -614,6 +645,8 @@ const partnerStatements = (programId: unknown) => {
         earned: dollars(earned),
         paid: dollars(paid),
         owed: dollars(owed),
+        clawedBack: dollars(clawedBack),
+        writtenOff: dollars(writtenOff),
         payNow: owed > 0 && owed >= cents(program?.minimumPayout),
         pendingCount: pending.length,
         pendingAmount: dollars(sum(pending, "amount")),
@@ -623,6 +656,65 @@ const partnerStatements = (programId: unknown) => {
         conversionCount: counted.length,
       };
     });
+};
+
+/**
+ * Etsy coupons to turn off and codes used after they stopped earning, the
+ * way the API lists them
+ */
+const partnerCodeAlerts = () => {
+  const { referralCodes } = getDb();
+  const today = localDateKey();
+  const partnerOf = (code: Row) => find("partners", code.partnerId);
+
+  const couponsToTurnOff = referralCodes.flatMap((code) => {
+    const partner = partnerOf(code);
+    if (!partner || code.channel !== "etsy" || code.etsyCouponOffAt) return [];
+
+    const reason = !code.active
+      ? "code_off"
+      : partner.status === "removed"
+        ? "partner_removed"
+        : partner.status === "paused"
+          ? "partner_paused"
+          : partner.endedOn && String(partner.endedOn) <= today
+            ? "partner_ended"
+            : null;
+
+    return reason
+      ? [
+          {
+            referralCodeId: code.rowId,
+            code: code.code,
+            partnerId: partner.rowId,
+            partnerName: demoPartnerName(partner.rowId),
+            reason,
+          },
+        ]
+      : [];
+  });
+
+  const codesUsedAfterEnd = referralCodes.flatMap((code) => {
+    const days = Object.values((code.lateUses ?? {}) as Record<string, string>);
+    const latestOn = days.sort().at(-1);
+    const offOn = code.etsyCouponOffAt
+      ? String(code.etsyCouponOffAt).slice(0, 10)
+      : null;
+    if (!latestOn || (offOn && latestOn < offOn)) return [];
+
+    return [
+      {
+        referralCodeId: code.rowId,
+        code: code.code,
+        partnerId: code.partnerId,
+        partnerName: demoPartnerName(code.partnerId),
+        orders: days.length,
+        latestOn,
+      },
+    ];
+  });
+
+  return { couponsToTurnOff, codesUsedAfterEnd };
 };
 
 /**
@@ -774,6 +866,9 @@ const importEtsyOrders = (vars: Vars) => {
   let newConversions = 0;
   let unchangedConversions = 0;
   let beforeStart = 0;
+  // Codes used after they stopped earning: switched off, or on or after the
+  // partner's end date
+  const late = new Map<Row, { orders: number; latestOn: string }>();
 
   for (const order of orders.values()) {
     const code = codes.get(order.code);
@@ -787,20 +882,34 @@ const importEtsyOrders = (vars: Vars) => {
     }
 
     const partner = find("partners", code.partnerId);
-    if (
-      !partner ||
-      order.date < String(partner.startedOn) ||
-      (partner.endedOn && order.date >= String(partner.endedOn))
-    ) {
+    if (!partner || order.date < String(partner.startedOn)) {
       beforeStart++;
       continue;
     }
+    if (
+      !code.active ||
+      (partner.endedOn && order.date >= String(partner.endedOn))
+    ) {
+      const uses = late.get(code) ?? { orders: 0, latestOn: order.date };
+      uses.orders++;
+      if (order.date > uses.latestOn) uses.latestOn = order.date;
+      late.set(code, uses);
+      if (!dryRun)
+        code.lateUses = {
+          ...((code.lateUses ?? {}) as Record<string, string>),
+          [order.id]: order.date,
+        };
+      continue;
+    }
 
-    const reason = order.adjusted
-      ? "adjusted"
-      : order.currency !== program.currency
-        ? "currency"
-        : null;
+    const reason =
+      partner.pausedOn && order.date >= String(partner.pausedOn)
+        ? "partner_paused"
+        : order.adjusted
+          ? "adjusted"
+          : order.currency !== program.currency
+            ? "currency"
+            : null;
     const rate = partnerRate(programId, partner.rowId);
     const commission = reason ? 0 : Math.round(order.base * rate);
     const totals = perPartner.get(String(partner.rowId)) ?? {
@@ -856,6 +965,22 @@ const importEtsyOrders = (vars: Vars) => {
     (r) => r.programId === programId && !r.partnerId,
   );
 
+  if (!dryRun) {
+    const status = getImportStatus();
+    const latest = [...orders.values()]
+      .map((o) => o.date)
+      .sort()
+      .at(-1);
+    Object.assign(status, {
+      lastImportAt: nowIso(),
+      lastImportedOrderOn:
+        latest && latest > String(status.lastImportedOrderOn ?? "")
+          ? latest
+          : status.lastImportedOrderOn,
+      unimportedCouponOrders: 0,
+    });
+  }
+
   return {
     importEtsyPartnerOrders: {
       dryRun: !!dryRun,
@@ -865,6 +990,16 @@ const importEtsyOrders = (vars: Vars) => {
       updatedConversions: 0,
       unchangedConversions,
       beforeStart,
+      usedAfterEnd: [...late].map(([code, uses]) => ({
+        code: code.code,
+        partnerId: code.partnerId,
+        partnerName: partnerName(code.partnerId),
+        orders: uses.orders,
+        latestOn: uses.latestOn,
+      })),
+      otherProgramOrders: 0,
+      refundedConversions: 0,
+      reducedConversions: 0,
       unmatchedCodes: [...unmatched].map(([code, count]) => ({
         code,
         orders: count,
@@ -1030,6 +1165,11 @@ const recordDemoPayout = (vars: Vars) => {
   const explicit = values.amount != null && values.amount !== "";
   const amount = explicit ? cents(values.amount) : owed;
 
+  if (!partner.agreementSignedOn)
+    throw demoError(
+      "Record when they signed the partner agreement before paying",
+      "AGREEMENT_UNSIGNED",
+    );
   if (partner.taxFormStatus !== "received")
     throw demoError(
       "Record their W-9 or W-8BEN before paying",
@@ -1329,11 +1469,17 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
       },
     };
   },
-  UpdatePartner: (vars) => ({
-    updatePartner: {
-      partner: update("partners", input(vars).rowId, input(vars).patch),
-    },
-  }),
+  // Pausing records the day it starts, as the API does; resuming clears it
+  UpdatePartner: (vars) => {
+    const { rowId } = input(vars);
+    const patch = { ...(input(vars).patch as Record<string, unknown>) };
+    const before = find("partners", rowId);
+    if (patch.status === "paused" && before?.status !== "paused")
+      patch.pausedOn = localDateKey();
+    else if (patch.status && patch.status !== "paused") patch.pausedOn = null;
+
+    return { updatePartner: { partner: update("partners", rowId, patch) } };
+  },
   // A partner with sales or payments keeps them (the database restricts)
   DeletePartner: (vars) => {
     const { rowId } = input(vars);
@@ -1352,8 +1498,14 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   },
   CreateReferralCode: (vars) => {
     const values = (input(vars).referralCode ?? {}) as Record<string, unknown>;
-    if (getDb().referralCodes.some((row) => row.code === values.code)) {
-      throw new Error("This code is already in use");
+    const held = getDb().referralCodes.find((row) => row.code === values.code);
+    if (held) {
+      throw demoError(
+        held.partnerId === values.partnerId
+          ? `This partner already has ${values.code}`
+          : `${values.code} is already another partner's code. Choose another code`,
+        "CODE_TAKEN",
+      );
     }
 
     return {
@@ -1371,6 +1523,20 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   }),
   DeleteReferralCode: (vars) => {
     const { rowId } = input(vars);
+    const code = find("referralCodes", rowId);
+    const orders = getDb().conversions.filter(
+      (row) =>
+        row.referralCodeId === rowId ||
+        (code &&
+          row.partnerId === code.partnerId &&
+          String(row.code).toUpperCase() === code.code),
+    ).length;
+    if (code && orders) {
+      throw demoError(
+        `${code.code} was used by ${orders} ${orders === 1 ? "order" : "orders"}, so it is kept to credit them. Switch it off instead`,
+        "CODE_IN_USE",
+      );
+    }
     remove("referralCodes", rowId);
     detach("conversions", "referralCodeId", rowId);
 
@@ -1379,6 +1545,8 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   PartnerStatements: ({ programId }) => ({
     partnerStatements: partnerStatements(programId),
   }),
+  PartnerCodeAlerts: () => ({ partnerCodeAlerts: partnerCodeAlerts() }),
+  PartnerImportStatus: () => ({ partnerImportStatus: getImportStatus() }),
   PartnerConversions: ({ partnerId }) => ({
     conversions: nodes(
       getDb()

@@ -14,6 +14,10 @@ const result = (patch: Partial<ImportResult> = {}): ImportResult => ({
   updatedConversions: 0,
   unchangedConversions: 4,
   beforeStart: 1,
+  usedAfterEnd: [],
+  otherProgramOrders: 0,
+  refundedConversions: 0,
+  reducedConversions: 0,
   unmatchedCodes: [{ code: "SUMMER10", orders: 2 }],
   review: [
     {
@@ -73,13 +77,13 @@ describe("ImportPreview", () => {
     expect(html).toContain("Refunded");
   });
 
-  test("explains ignored codes, earlier imports and orders outside a partner's dates", () => {
+  test("explains ignored codes, earlier imports and orders before a partner's start", () => {
     const html = render(result());
 
     expect(html).toContain("SUMMER10 (2 orders): not a partner code, ignored");
     expect(html).toContain("4 orders already imported, unchanged");
     expect(html).toContain(
-      "1 order with a partner&#x27;s code from outside their dates, not counted",
+      "1 order with a partner&#x27;s code from before their start date, not counted",
     );
   });
 

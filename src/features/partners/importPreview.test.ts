@@ -14,6 +14,17 @@ const result = {
   updatedConversions: 1,
   unchangedConversions: 5,
   beforeStart: 2,
+  otherProgramOrders: 1,
+  refundedConversions: 1,
+  reducedConversions: 3,
+  usedAfterEnd: [
+    {
+      code: "FELIX",
+      partnerName: "Felix Marsh",
+      orders: 2,
+      latestOn: "2026-12-04",
+    },
+  ],
   verifiedAgainstSync: 0,
   unmatchedCodes: [
     { code: "SUMMER10", orders: 4 },
@@ -73,7 +84,11 @@ describe("previewNotes", () => {
     expect(previewNotes(result)).toEqual([
       "1 order already imported changed since (a refund or an edit) and will be updated",
       "5 orders already imported, unchanged",
-      "2 orders with a partner's code from outside their dates, not counted",
+      "1 order Etsy shows fully refunded or cancelled: recorded, never counted",
+      "3 partly refunded orders counted on their reduced item total",
+      "2 orders with a partner's code from before their start date, not counted",
+      "1 order already credited in another program, left alone",
+      "FELIX (Felix Marsh): 2 orders after the code stopped earning, latest December 4, 2026. Not credited, so turn the Etsy coupon off",
       "SUMMER10 (4 orders): not a partner code, ignored",
       "WELCOME (1 order): not a partner code, ignored",
     ]);
@@ -86,6 +101,10 @@ describe("previewNotes", () => {
         updatedConversions: 0,
         unchangedConversions: 0,
         beforeStart: 0,
+        otherProgramOrders: 0,
+        refundedConversions: 0,
+        reducedConversions: 0,
+        usedAfterEnd: [],
         unmatchedCodes: [],
         verifiedAgainstSync: 2,
       }),

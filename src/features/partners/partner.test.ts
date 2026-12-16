@@ -1,16 +1,20 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  REVIEW_REASON_LABELS,
+  agreementFields,
   agreementFileName,
   dateInput,
   emptyPartnerDraft,
   parseBuyerIds,
+  partnerBlocks,
   partnerDisplayName,
   partnerDraftFromRecord,
   partnerFields,
   percentToRate,
   rateToPercent,
   removalEndDate,
+  usedCodeIds,
   validatePartnerDraft,
 } from "./partner";
 
@@ -197,5 +201,84 @@ describe("agreementFileName", () => {
       "partner-agreement-jane-o-doe.md",
     );
     expect(agreementFileName("")).toBe("partner-agreement-partner.md");
+  });
+});
+
+describe("agreement", () => {
+  it("reads the signed date into the form and back", () => {
+    const draft = partnerDraftFromRecord(
+      {
+        status: "approved",
+        startedOn: "2026-08-01",
+        endedOn: null,
+        payoutMethod: null,
+        taxFormStatus: "received",
+        ownBuyerIds: [],
+        notes: null,
+        agreementSignedOn: "2026-08-03",
+      },
+      null,
+    );
+
+    expect(draft.agreementSignedOn).toBe("2026-08-03");
+    expect(agreementFields(draft, true)).toEqual({
+      agreementSignedOn: new Date("2026-08-03T00:00:00.000Z"),
+    });
+  });
+
+  it("clears the date when emptied, and only owners and admins send it", () => {
+    const draft = { ...emptyPartnerDraft("2026-08-01"), agreementSignedOn: "" };
+
+    expect(agreementFields(draft, true)).toEqual({ agreementSignedOn: null });
+    expect(
+      agreementFields({ ...draft, agreementSignedOn: "2026-08-03" }, false),
+    ).toEqual({});
+  });
+
+  it("refuses a malformed signed date", () => {
+    expect(
+      validatePartnerDraft(
+        { ...emptyPartnerDraft("2026-08-01"), agreementSignedOn: "08/03" },
+        { mode: "edit" },
+      ),
+    ).toBe("Choose the date the agreement was signed");
+  });
+});
+
+describe("partnerBlocks", () => {
+  it("lists what keeps a partner from emails and payments", () => {
+    expect(
+      partnerBlocks({ agreementSignedOn: null, taxFormStatus: "missing" }),
+    ).toEqual(["agreement", "tax_form"]);
+    expect(
+      partnerBlocks({
+        agreementSignedOn: "2026-08-03",
+        taxFormStatus: "received",
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("usedCodeIds", () => {
+  it("marks codes orders used, by id or by the code they carried", () => {
+    const used = usedCodeIds(
+      [
+        { rowId: "c1", code: "NORA" },
+        { rowId: "c2", code: "NORA10" },
+        { rowId: "c3", code: "SPARE" },
+      ],
+      [
+        { referralCodeId: "c1", code: "NORA" },
+        { referralCodeId: null, code: "nora10" },
+      ],
+    );
+
+    expect([...used].sort()).toEqual(["c1", "c2"]);
+  });
+});
+
+describe("review reasons", () => {
+  it("labels orders held while a partner is paused", () => {
+    expect(REVIEW_REASON_LABELS.partner_paused).toBe("Partner paused");
   });
 });

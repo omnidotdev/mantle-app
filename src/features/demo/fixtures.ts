@@ -996,28 +996,55 @@ export const createDemoDb = (): DemoDb => {
 
 const DEMO_HOLD_DAYS = 30;
 
-// [first name, last name, email, code, started, tax form, payout method]
-const partnerRows: [string, string, string, string, string, string, string][] =
-  [
-    [
-      "Nora",
-      "Quill",
-      "nora@quillandthread.co",
-      "NORA",
-      "2026-08-01",
-      "received",
-      "PayPal",
-    ],
-    [
-      "Felix",
-      "Marsh",
-      "felix@marshmade.co",
-      "FELIX",
-      "2026-10-15",
-      "missing",
-      "Venmo",
-    ],
-  ];
+interface PartnerRow {
+  firstName: string;
+  lastName: string;
+  email: string;
+  code: string;
+  started: string;
+  taxForm: string;
+  method: string;
+  agreementSigned: string | null;
+  /** A removed partner's end date */
+  removedOn?: string;
+  /** Orders that used their code after it stopped earning (order id to sale date) */
+  lateUses?: Record<string, string>;
+}
+
+const partnerRows: PartnerRow[] = [
+  {
+    firstName: "Nora",
+    lastName: "Quill",
+    email: "nora@quillandthread.co",
+    code: "NORA",
+    started: "2026-08-01",
+    taxForm: "received",
+    method: "PayPal",
+    agreementSigned: "2026-08-02",
+  },
+  {
+    firstName: "Felix",
+    lastName: "Marsh",
+    email: "felix@marshmade.co",
+    code: "FELIX",
+    started: "2026-10-15",
+    taxForm: "missing",
+    method: "Venmo",
+    agreementSigned: null,
+  },
+  {
+    firstName: "Iris",
+    lastName: "Vale",
+    email: "iris@valeceramics.co",
+    code: "IRIS",
+    started: "2026-08-20",
+    taxForm: "received",
+    method: "PayPal",
+    agreementSigned: "2026-08-21",
+    removedOn: "2026-10-28",
+    lateUses: { "3546208834": "2026-11-09", "3547719025": "2026-11-16" },
+  },
+];
 
 // [partner index, Etsy order id, sale date, base, state, review reason, commission status]
 const conversionRows: [
@@ -1025,9 +1052,9 @@ const conversionRows: [
   string,
   string,
   number,
-  "counted" | "review",
+  "counted" | "review" | "excluded",
   string | null,
-  "pending" | "approved" | "paid" | null,
+  "pending" | "approved" | "paid" | "reversed" | null,
 ][] = [
   [0, "3518240117", "2026-08-14", 120, "counted", null, "paid"],
   [0, "3521877302", "2026-08-29", 96, "counted", null, "paid"],
@@ -1038,13 +1065,24 @@ const conversionRows: [
   [1, "3540127755", "2026-10-21", 45, "counted", null, "pending"],
   [1, "3541902263", "2026-11-08", 30, "review", "refunded", null],
   [1, "3544736190", "2026-11-18", 90, "counted", null, "pending"],
+  [2, "3523351170", "2026-09-04", 80, "counted", null, "paid"],
+  [2, "3528846613", "2026-09-19", 60, "excluded", null, "reversed"],
 ];
 
+/** When the sample shop last imported Etsy's Orders CSV, and coupon orders synced since */
+export const demoImportStatus = () => ({
+  lastImportAt: ts("2026-11-20"),
+  lastImportedOrderOn: d("2026-11-18"),
+  unimportedCouponOrders: 3,
+});
+
 /**
- * A partner program paying one 15% rate, with two partners: Nora, paid once
- * and owed enough for her next payment, and Felix, newer, with sales still on
+ * A partner program paying one 15% rate, with three partners: Nora, paid once
+ * and owed enough for her next payment; Felix, newer, with sales still on
  * hold, one sale past its hold waiting for approval, one order held for
- * review, and no tax form yet
+ * review, and no signed agreement or tax form yet; and Iris, removed, whose
+ * paid sale was refunded after she left (written off), and whose Etsy coupon
+ * is still on and still used
  */
 const createPartnerData = (people: Row[]) => {
   const program: Row = {
@@ -1084,7 +1122,21 @@ const createPartnerData = (people: Row[]) => {
   const referralCodes: Row[] = [];
 
   partnerRows.forEach(
-    ([firstName, lastName, email, code, started, taxForm, method], i) => {
+    (
+      {
+        firstName,
+        lastName,
+        email,
+        code,
+        started,
+        taxForm,
+        method,
+        agreementSigned,
+        removedOn,
+        lateUses,
+      },
+      i,
+    ) => {
       const person: Row = {
         rowId: nextId("b0e1"),
         organizationId: ORG,
@@ -1110,9 +1162,11 @@ const createPartnerData = (people: Row[]) => {
         programId: program.rowId,
         personId: person.rowId,
         companyId: null,
-        status: "approved",
+        status: removedOn ? "removed" : "approved",
         startedOn: d(started),
-        endedOn: null,
+        endedOn: removedOn ? d(removedOn) : null,
+        pausedOn: null,
+        agreementSignedOn: agreementSigned ? d(agreementSigned) : null,
         payoutMethod: method,
         taxFormStatus: taxForm,
         ownBuyerIds: [],
@@ -1130,6 +1184,10 @@ const createPartnerData = (people: Row[]) => {
         code,
         channel: "etsy",
         active: true,
+        etsyCouponOffAt: null,
+        lateUses: Object.fromEntries(
+          Object.entries(lateUses ?? {}).map(([order, day]) => [order, d(day)]),
+        ),
         createdAt: ts(started),
         updatedAt: ts(started),
       });
@@ -1153,6 +1211,18 @@ const createPartnerData = (people: Row[]) => {
     voidReason: null,
     createdAt: ts("2026-10-05"),
     updatedAt: ts("2026-10-05"),
+  };
+
+  // Iris was paid for both her sales; one was refunded after she left
+  const irisPayout: Row = {
+    ...payout,
+    rowId: nextId("76e1"),
+    partnerId: partners[2]?.rowId,
+    amount: money(21),
+    paidOn: d("2026-10-20"),
+    reference: "PP-3K92-20261020",
+    createdAt: ts("2026-10-20"),
+    updatedAt: ts("2026-10-20"),
   };
 
   const conversions: Row[] = [];
@@ -1202,6 +1272,9 @@ const createPartnerData = (people: Row[]) => {
       .toISOString()
       .slice(0, 10);
 
+    const paidBy = index === 2 ? irisPayout : payout;
+    const wasPaid = status === "paid" || status === "reversed";
+
     commissions.push({
       rowId: nextId("75e1"),
       organizationId: ORG,
@@ -1213,10 +1286,10 @@ const createPartnerData = (people: Row[]) => {
       status,
       holdUntil,
       approvedAt: status === "pending" ? null : ts("2026-11-20"),
-      paidAt: status === "paid" ? payout.createdAt : null,
-      payoutId: status === "paid" ? payout.rowId : null,
-      reversedAt: null,
-      reversalReason: null,
+      paidAt: wasPaid ? paidBy.createdAt : null,
+      payoutId: wasPaid ? paidBy.rowId : null,
+      reversedAt: status === "reversed" ? ts("2026-11-03") : null,
+      reversalReason: status === "reversed" ? "refund" : null,
       note: null,
       createdAt: conversion.createdAt,
       updatedAt: conversion.createdAt,
@@ -1230,6 +1303,6 @@ const createPartnerData = (people: Row[]) => {
     referralCodes,
     conversions,
     commissions,
-    payouts: [payout],
+    payouts: [payout, irisPayout],
   };
 };

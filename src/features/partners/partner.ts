@@ -104,6 +104,8 @@ export interface PartnerDraft {
   customRatePercent: string;
   ownBuyerIds: string;
   notes: string;
+  /** When they signed the partner agreement, or empty when not yet */
+  agreementSignedOn: string;
 }
 
 export const emptyPartnerDraft = (today: string): PartnerDraft => ({
@@ -121,6 +123,7 @@ export const emptyPartnerDraft = (today: string): PartnerDraft => ({
   customRatePercent: "",
   ownBuyerIds: "",
   notes: "",
+  agreementSignedOn: "",
 });
 
 const isDateKey = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -164,6 +167,10 @@ export const validatePartnerDraft = (
     return "The end date must be after the start date";
   }
 
+  if (draft.agreementSignedOn && !isDateKey(draft.agreementSignedOn)) {
+    return "Choose the date the agreement was signed";
+  }
+
   if (draft.customRatePercent.trim()) {
     const rate = Number(draft.customRatePercent);
     if (!(rate > 0 && rate <= 100)) {
@@ -183,6 +190,60 @@ export const partnerFields = (draft: PartnerDraft) => ({
   notes: draft.notes.trim() || null,
 });
 
+/**
+ * When the partner signed their agreement, as the API stores it. Only owners
+ * and admins may write it (it unlocks emailing and paying the partner), so
+ * nothing is sent for anyone else
+ */
+export const agreementFields = (
+  draft: Pick<PartnerDraft, "agreementSignedOn">,
+  canManage: boolean,
+): { agreementSignedOn?: Date | null } =>
+  canManage
+    ? {
+        agreementSignedOn: draft.agreementSignedOn
+          ? dateInput(draft.agreementSignedOn)
+          : null,
+      }
+    : {};
+
+/** What keeps a partner from emails and payments */
+export type PartnerBlock = "agreement" | "tax_form";
+
+/**
+ * What keeps a partner from being paid: no signed agreement (which also
+ * stops every email to them) or no tax form
+ */
+export const partnerBlocks = ({
+  agreementSignedOn,
+  taxFormStatus,
+}: {
+  agreementSignedOn: string | null;
+  taxFormStatus: string;
+}): PartnerBlock[] => [
+  ...(agreementSignedOn ? [] : (["agreement"] as const)),
+  ...(taxFormStatus === "received" ? [] : (["tax_form"] as const)),
+];
+
+/**
+ * The partner's codes that orders used: kept to credit those orders, so they
+ * can be switched off but never deleted. An order points at its code, or
+ * carries the code's text when the code row was replaced
+ */
+export const usedCodeIds = (
+  codes: { rowId: string; code: string }[],
+  conversions: { referralCodeId: string | null; code: string }[],
+): Set<string> => {
+  const ids = new Set(conversions.map((c) => c.referralCodeId));
+  const texts = new Set(conversions.map((c) => c.code.toUpperCase()));
+
+  return new Set(
+    codes
+      .filter((c) => ids.has(c.rowId) || texts.has(c.code))
+      .map((c) => c.rowId),
+  );
+};
+
 /** A saved partner (and their custom deal, if any) back in the form */
 export const partnerDraftFromRecord = (
   partner: {
@@ -193,6 +254,7 @@ export const partnerDraftFromRecord = (
     taxFormStatus: string;
     ownBuyerIds: (string | null)[];
     notes: string | null;
+    agreementSignedOn?: string | null;
   },
   customRate: string | null | undefined,
 ): PartnerDraft => ({
@@ -204,6 +266,7 @@ export const partnerDraftFromRecord = (
   customRatePercent: rateToPercent(customRate),
   ownBuyerIds: partner.ownBuyerIds.filter(Boolean).join(", "),
   notes: partner.notes ?? "",
+  agreementSignedOn: partner.agreementSignedOn ?? "",
 });
 
 export const REVIEW_REASON_LABELS: Record<string, string> = {
@@ -212,6 +275,7 @@ export const REVIEW_REASON_LABELS: Record<string, string> = {
   refunded: "Refunded",
   self_referral: "Their own order",
   currency: "Different currency",
+  partner_paused: "Partner paused",
 };
 
 export const REVERSAL_REASON_LABELS: Record<string, string> = {

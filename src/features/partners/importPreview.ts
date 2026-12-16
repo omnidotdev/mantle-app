@@ -1,4 +1,5 @@
 import { pluralize } from "@/features/dashboard/lib/metrics";
+import { lateUseSummary } from "@/features/partners/alerts";
 
 /** The API's limit on the exports in one import */
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
@@ -8,6 +9,15 @@ interface ImportCounts {
   updatedConversions: number;
   unchangedConversions: number;
   beforeStart: number;
+  otherProgramOrders: number;
+  refundedConversions: number;
+  reducedConversions: number;
+  usedAfterEnd: {
+    code: string;
+    partnerName: string;
+    orders: number;
+    latestOn: string;
+  }[];
   verifiedAgainstSync: number;
   unmatchedCodes: { code: string; orders: number }[];
 }
@@ -58,11 +68,30 @@ export const previewNotes = (result: ImportCounts): string[] => [
         `${pluralize(result.unchangedConversions, "order")} already imported, unchanged`,
       ]
     : []),
-  ...(result.beforeStart
+  ...(result.refundedConversions
     ? [
-        `${pluralize(result.beforeStart, "order")} with a partner's code from outside their dates, not counted`,
+        `${pluralize(result.refundedConversions, "order")} Etsy shows fully refunded or cancelled: recorded, never counted`,
       ]
     : []),
+  ...(result.reducedConversions
+    ? [
+        `${pluralize(result.reducedConversions, "partly refunded order")} counted on ${result.reducedConversions === 1 ? "its" : "their"} reduced item total`,
+      ]
+    : []),
+  ...(result.beforeStart
+    ? [
+        `${pluralize(result.beforeStart, "order")} with a partner's code from before their start date, not counted`,
+      ]
+    : []),
+  ...(result.otherProgramOrders
+    ? [
+        `${pluralize(result.otherProgramOrders, "order")} already credited in another program, left alone`,
+      ]
+    : []),
+  ...result.usedAfterEnd.map(
+    (u) =>
+      `${u.code} (${u.partnerName || "Partner"}): ${lateUseSummary(u, "the code")}. Not credited, so turn the Etsy coupon off`,
+  ),
   ...(result.verifiedAgainstSync
     ? [
         `${pluralize(result.verifiedAgainstSync, "order")} match orders synced from Etsy`,

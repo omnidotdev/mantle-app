@@ -30,6 +30,7 @@ import {
 import {
   approvedCsv,
   approvedExportRows,
+  balanceAdjustments,
   dueSummary,
   oldestFirst,
   owedRows,
@@ -203,6 +204,19 @@ const PayoutsPage = () => {
 
   const currency = program.currency;
   const money = (value: string) => formatCurrency(value, currency);
+  const adjusted = statements.flatMap((s) => {
+    const lines = balanceAdjustments(s, currency);
+
+    return lines.length
+      ? [
+          {
+            partnerId: s.partnerId,
+            name: names.get(s.partnerId) ?? s.partnerName,
+            lines,
+          },
+        ]
+      : [];
+  });
 
   const partnerApproved = (partnerId: string) =>
     approved.filter((c) => c.partnerId === partnerId).map((c) => c.amount);
@@ -296,7 +310,7 @@ const PayoutsPage = () => {
         back={back}
         title="Payouts"
         badge={<BetaBadge />}
-        description="Approve commissions once their hold ends, then record what you pay."
+        description="Commissions approve themselves once their hold ends. Record what you pay."
         actions={
           <Button
             variant="outline"
@@ -310,33 +324,39 @@ const PayoutsPage = () => {
       />
 
       <div className="space-y-6">
-        <SectionCard
-          title="Approve commissions"
-          action={!canManage ? <AdminOnly /> : undefined}
-        >
+        <SectionCard title="Approvals">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm">
-              {dueCount ? (
-                <>
-                  <span className="tabular font-medium">
-                    {pluralize(dueCount, "commission")}
-                  </span>{" "}
-                  (<span className="tabular">{money(due.amount)}</span>){" "}
-                  {dueCount === 1 ? "is" : "are"} past the{" "}
-                  {pluralize(program.holdDays, "day")} hold and ready to
-                  approve.
-                </>
-              ) : pendingCount ? (
-                `Nothing is past its hold yet. ${pluralize(pendingCount, "commission")} still on hold.`
-              ) : (
-                "Nothing is waiting to be approved."
-              )}
-            </p>
-            {canManage && (
-              <Button onClick={() => setApproveOpen(true)} disabled={!dueCount}>
-                <BadgeCheckIcon />
-                Approve due commissions
-              </Button>
+            <div className="space-y-1 text-sm">
+              <p>
+                Commissions approve themselves once a day after the{" "}
+                {pluralize(program.holdDays, "day")} hold.
+              </p>
+              <p className="text-muted-foreground">
+                {dueCount ? (
+                  <>
+                    <span className="tabular">
+                      {pluralize(dueCount, "commission")}
+                    </span>{" "}
+                    (<span className="tabular">{money(due.amount)}</span>){" "}
+                    {dueCount === 1 ? "is" : "are"} past the hold and{" "}
+                    {dueCount === 1 ? "approves" : "approve"} with the next
+                    daily run.
+                  </>
+                ) : pendingCount ? (
+                  `${pluralize(pendingCount, "commission")} still on hold.`
+                ) : (
+                  "Nothing is on hold."
+                )}
+              </p>
+            </div>
+            {canManage && dueCount > 0 && (
+              <div className="flex items-center gap-2">
+                <AdminOnly />
+                <Button variant="outline" onClick={() => setApproveOpen(true)}>
+                  <BadgeCheckIcon />
+                  Approve now
+                </Button>
+              </div>
             )}
           </div>
         </SectionCard>
@@ -372,6 +392,11 @@ const PayoutsPage = () => {
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground">
+                      {!row.agreementSigned && (
+                        <span className="text-warning">
+                          Agreement not signed ·{" "}
+                        </span>
+                      )}
                       Tax form:{" "}
                       {TAX_FORM_LABELS[row.taxFormStatus] ?? "Not received"}
                       {row.payoutMethod && <> · {row.payoutMethod}</>}
@@ -402,6 +427,37 @@ const PayoutsPage = () => {
             </p>
           )}
         </SectionCard>
+
+        {adjusted.length > 0 && (
+          <SectionCard title="Clawbacks and write-offs">
+            <ul className="divide-y divide-border">
+              {adjusted.map((row) => (
+                <li
+                  key={row.partnerId}
+                  className="space-y-0.5 py-3 first:pt-0 last:pb-0"
+                >
+                  <Link
+                    to="/@{$workspaceSlug}/partners/$partnerId"
+                    params={{ workspaceSlug, partnerId: row.partnerId }}
+                    className="font-medium underline-offset-2 hover:underline"
+                  >
+                    {row.name}
+                  </Link>
+                  {row.lines.map((line) => (
+                    <p key={line} className="text-xs text-muted-foreground">
+                      {line}
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted-foreground">
+              A paid sale refunded later comes off the partner's next payment.
+              Nobody is asked to pay it back; a partner who leaves has it
+              written off.
+            </p>
+          </SectionCard>
+        )}
 
         <SectionCard title="Payment history">
           {payouts.length === 0 ? (
@@ -461,12 +517,12 @@ const PayoutsPage = () => {
       <ConfirmDialog
         open={approveOpen}
         onOpenChange={setApproveOpen}
-        title={`Approve ${pluralize(dueCount, "commission")}?`}
+        title={`Approve ${pluralize(dueCount, "commission")} now?`}
         description={`${money(due.amount)} in commissions past the ${pluralize(program.holdDays, "day")} hold.${
           defaultRule?.levels
             ? " Amounts can rise as partners reach a new level."
             : ""
-        } Approved commissions never change.`}
+        } Approved commissions never change. Without this, they approve with the next daily run.`}
         confirmLabel="Approve"
         variant="default"
         closeOnConfirm={false}

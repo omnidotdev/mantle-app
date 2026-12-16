@@ -27,6 +27,7 @@ fragment ReferralCodeFields on ReferralCode {
   code
   channel
   active
+  etsyCouponOffAt
 }
 
 fragment PartnerFields on Partner {
@@ -43,6 +44,8 @@ fragment PartnerFields on Partner {
   ownBuyerIds
   levelSales
   notes
+  pausedOn
+  agreementSignedOn
   person {
     rowId
     firstName
@@ -169,6 +172,8 @@ mutation UpdatePartner($input: UpdatePartnerInput!) {
       rowId
       status
       endedOn
+      pausedOn
+      agreementSignedOn
     }
   }
 }
@@ -219,6 +224,8 @@ query PartnerStatements(
     earned
     paid
     owed
+    clawedBack
+    writtenOff
     payNow
     pendingCount
     pendingAmount
@@ -241,6 +248,7 @@ query PartnerConversions($partnerId: UUID!, $first: Int, $after: Cursor) {
     }
     nodes {
       rowId
+      referralCodeId
       code
       externalOrderId
       occurredOn
@@ -293,6 +301,16 @@ mutation ImportEtsyPartnerOrders($input: ImportEtsyPartnerOrdersInput!) {
     updatedConversions
     unchangedConversions
     beforeStart
+    usedAfterEnd {
+      code
+      partnerId
+      partnerName
+      orders
+      latestOn
+    }
+    otherProgramOrders
+    refundedConversions
+    reducedConversions
     unmatchedCodes {
       code
       orders
@@ -438,5 +456,35 @@ mutation ReversePartnerCommission($input: ReversePartnerCommissionInput!) {
       rowId
       status
     }
+  }
+}
+
+# Etsy coupons to turn off, and codes used after they stopped earning
+query PartnerCodeAlerts($organizationId: String!) {
+  partnerCodeAlerts(organizationId: $organizationId) {
+    couponsToTurnOff {
+      referralCodeId
+      code
+      partnerId
+      partnerName
+      reason
+    }
+    codesUsedAfterEnd {
+      referralCodeId
+      code
+      partnerId
+      partnerName
+      orders
+      latestOn
+    }
+  }
+}
+
+# When Etsy orders were last imported, and coupon orders synced since
+query PartnerImportStatus($organizationId: String!) {
+  partnerImportStatus(organizationId: $organizationId) {
+    lastImportAt
+    lastImportedOrderOn
+    unimportedCouponOrders
   }
 }

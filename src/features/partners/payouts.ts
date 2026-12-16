@@ -139,6 +139,7 @@ interface PartnerLike {
   rowId: string;
   taxFormStatus: string;
   payoutMethod: string | null;
+  agreementSignedOn: string | null;
 }
 
 export interface OwedRow {
@@ -148,6 +149,8 @@ export interface OwedRow {
   payNow: boolean;
   taxFormStatus: string;
   payoutMethod: string | null;
+  /** A payment needs the signed agreement on record */
+  agreementSigned: boolean;
 }
 
 /** Partners owed something, those at or above the minimum first */
@@ -166,6 +169,7 @@ export const owedRows = (
       payNow: s.payNow,
       taxFormStatus: byId.get(s.partnerId)?.taxFormStatus ?? "missing",
       payoutMethod: byId.get(s.partnerId)?.payoutMethod ?? null,
+      agreementSigned: !!byId.get(s.partnerId)?.agreementSignedOn,
     }))
     .sort(
       (a, b) =>
@@ -173,6 +177,34 @@ export const owedRows = (
         cents(b.owed) - cents(a.owed) ||
         a.name.localeCompare(b.name),
     );
+};
+
+/**
+ * What changed a partner's balance besides sales and payments, in plain
+ * words: paid sales refunded later (clawed back, netted against the next
+ * payment) and a removed partner's balance written off rather than asked back
+ */
+export const balanceAdjustments = (
+  statement: { owed: string; clawedBack: string; writtenOff: string },
+  currency: string,
+): string[] => {
+  const money = (amountCents: number) =>
+    formatCurrency(dollars(amountCents), currency);
+  const clawedBack = cents(statement.clawedBack);
+  const owed = cents(statement.owed);
+  const writtenOff = cents(statement.writtenOff);
+
+  return [
+    ...(clawedBack > 0
+      ? [
+          `${money(clawedBack)} clawed back: paid sales refunded later, taken out of earned`,
+        ]
+      : []),
+    ...(owed < 0 ? [`${money(-owed)} comes off their next payment`] : []),
+    ...(writtenOff > 0
+      ? [`${money(writtenOff)} written off when they left, never asked back`]
+      : []),
+  ];
 };
 
 export interface ApprovedExportRow {
