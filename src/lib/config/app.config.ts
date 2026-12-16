@@ -37,13 +37,19 @@ const app = {
     github: "https://github.com/omnidotdev/mantle-stack",
     feedback: "https://backfeed.omni.dev/workspaces/omni/projects/mantle",
   },
-  /** Module configuration - toggle modules on/off */
+  /**
+   * Module configuration: the build switch for each module. Core modules show
+   * whenever they are enabled here; optional ones (Partners) also need the
+   * workspace to turn them on in Settings
+   */
   modules: {
     people: { enabled: true, label: "People", icon: "👥" },
     invoices: { enabled: true, label: "Invoices", icon: "🧾" },
     quotes: { enabled: true, label: "Quotes & Contracts", icon: "📝" },
     inventory: { enabled: true, label: "Inventory", icon: "📦" },
     campaigns: { enabled: true, label: "Campaigns", icon: "✉️" },
+    // off until the Partners screens ship
+    partners: { enabled: false, label: "Partners", icon: "🤝" },
   },
 };
 

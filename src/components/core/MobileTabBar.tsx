@@ -18,7 +18,7 @@ import {
 import {
   dashboardNav,
   isNavActive,
-  moduleNav,
+  useModuleNav,
 } from "@/components/core/moduleNav";
 import { useWorkspaceSlug } from "@/lib/hooks/util/useWorkspaceSlug";
 import cn from "@/lib/utils";
@@ -123,6 +123,7 @@ const CreateFab = () => {
 const MobileTabBar = () => {
   const { pathname } = useLocation();
   const workspaceSlug = useWorkspaceSlug();
+  const moduleNav = useModuleNav();
 
   return (
     <>

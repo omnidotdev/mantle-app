@@ -771,6 +771,12 @@ export type SavedViewPatch = {
   updatedAt?: Date | null | undefined;
 };
 
+export type SetWorkspaceModuleInput = {
+  enabled: boolean;
+  moduleId: string;
+  organizationId: string;
+};
+
 /** All input for the `updateCompany` mutation. */
 export type UpdateCompanyInput = {
   /**
@@ -1422,6 +1428,22 @@ export type UpdateWorkspaceHiddenFieldsMutationVariables = Exact<{
 
 export type UpdateWorkspaceHiddenFieldsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, hiddenFields: unknown } | null } | null };
 
+export type WorkspaceModuleFieldsFragment = { id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null };
+
+export type WorkspaceModulesQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type WorkspaceModulesQuery = { workspaceModules: Array<{ id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null }> };
+
+export type SetWorkspaceModuleMutationVariables = Exact<{
+  input: SetWorkspaceModuleInput;
+}>;
+
+
+export type SetWorkspaceModuleMutation = { setWorkspaceModule: { module: { id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null } } | null };
+
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -1464,6 +1486,16 @@ export const WorkspaceProfileFieldsFragmentDoc = new TypedDocumentString(`
   updatedAt
 }
     `, {"fragmentName":"WorkspaceProfileFields"});
+export const WorkspaceModuleFieldsFragmentDoc = new TypedDocumentString(`
+    fragment WorkspaceModuleFields on WorkspaceModule {
+  id
+  label
+  mode
+  enabled
+  available
+  unavailableReason
+}
+    `, {"fragmentName":"WorkspaceModuleFields"});
 export const AllCompaniesDocument = new TypedDocumentString(`
     query AllCompanies($organizationId: String!, $first: Int, $after: Cursor) {
   companies(
@@ -5465,3 +5497,134 @@ useUpdateWorkspaceHiddenFieldsMutation.getKey = () => ['UpdateWorkspaceHiddenFie
 
 
 useUpdateWorkspaceHiddenFieldsMutation.fetcher = (variables: UpdateWorkspaceHiddenFieldsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateWorkspaceHiddenFieldsMutation, UpdateWorkspaceHiddenFieldsMutationVariables>(UpdateWorkspaceHiddenFieldsDocument, variables, options);
+
+export const WorkspaceModulesDocument = new TypedDocumentString(`
+    query WorkspaceModules($organizationId: String!) {
+  workspaceModules(organizationId: $organizationId) {
+    ...WorkspaceModuleFields
+  }
+}
+    fragment WorkspaceModuleFields on WorkspaceModule {
+  id
+  label
+  mode
+  enabled
+  available
+  unavailableReason
+}`);
+
+export const useWorkspaceModulesQuery = <
+      TData = WorkspaceModulesQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceModulesQueryVariables,
+      options?: Omit<UseQueryOptions<WorkspaceModulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<WorkspaceModulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<WorkspaceModulesQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceModules', variables],
+    queryFn: graphqlFetch<WorkspaceModulesQuery, WorkspaceModulesQueryVariables>(WorkspaceModulesDocument, variables),
+    ...options
+  }
+    )};
+
+useWorkspaceModulesQuery.getKey = (variables: WorkspaceModulesQueryVariables) => ['WorkspaceModules', variables];
+
+export const useSuspenseWorkspaceModulesQuery = <
+      TData = WorkspaceModulesQuery,
+      TError = unknown
+    >(
+      variables: WorkspaceModulesQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<WorkspaceModulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<WorkspaceModulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<WorkspaceModulesQuery, TError, TData>(
+      {
+    queryKey: ['WorkspaceModules', variables],
+    queryFn: graphqlFetch<WorkspaceModulesQuery, WorkspaceModulesQueryVariables>(WorkspaceModulesDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseWorkspaceModulesQuery.getKey = (variables: WorkspaceModulesQueryVariables) => ['WorkspaceModules', variables];
+
+export const useInfiniteWorkspaceModulesQuery = <
+      TData = InfiniteData<WorkspaceModulesQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceModulesQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<WorkspaceModulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<WorkspaceModulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<WorkspaceModulesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceModules.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceModulesQuery, WorkspaceModulesQueryVariables>(WorkspaceModulesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteWorkspaceModulesQuery.getKey = (variables: WorkspaceModulesQueryVariables) => ['WorkspaceModules.infinite', variables];
+
+export const useSuspenseInfiniteWorkspaceModulesQuery = <
+      TData = InfiniteData<WorkspaceModulesQuery>,
+      TError = unknown
+    >(
+      variables: WorkspaceModulesQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<WorkspaceModulesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<WorkspaceModulesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<WorkspaceModulesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['WorkspaceModules.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<WorkspaceModulesQuery, WorkspaceModulesQueryVariables>(WorkspaceModulesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteWorkspaceModulesQuery.getKey = (variables: WorkspaceModulesQueryVariables) => ['WorkspaceModules.infinite', variables];
+
+
+useWorkspaceModulesQuery.fetcher = (variables: WorkspaceModulesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<WorkspaceModulesQuery, WorkspaceModulesQueryVariables>(WorkspaceModulesDocument, variables, options);
+
+export const SetWorkspaceModuleDocument = new TypedDocumentString(`
+    mutation SetWorkspaceModule($input: SetWorkspaceModuleInput!) {
+  setWorkspaceModule(input: $input) {
+    module {
+      ...WorkspaceModuleFields
+    }
+  }
+}
+    fragment WorkspaceModuleFields on WorkspaceModule {
+  id
+  label
+  mode
+  enabled
+  available
+  unavailableReason
+}`);
+
+export const useSetWorkspaceModuleMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<SetWorkspaceModuleMutation, TError, SetWorkspaceModuleMutationVariables, TContext>) => {
+    
+    return useMutation<SetWorkspaceModuleMutation, TError, SetWorkspaceModuleMutationVariables, TContext>(
+      {
+    mutationKey: ['SetWorkspaceModule'],
+    mutationFn: (variables?: SetWorkspaceModuleMutationVariables) => graphqlFetch<SetWorkspaceModuleMutation, SetWorkspaceModuleMutationVariables>(SetWorkspaceModuleDocument, variables)(),
+    ...options
+  }
+    )};
+
+useSetWorkspaceModuleMutation.getKey = () => ['SetWorkspaceModule'];
+
+
+useSetWorkspaceModuleMutation.fetcher = (variables: SetWorkspaceModuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<SetWorkspaceModuleMutation, SetWorkspaceModuleMutationVariables>(SetWorkspaceModuleDocument, variables, options);
