@@ -199,7 +199,17 @@ const NewPartnerPage = () => {
       toast.success("Partner added");
     }
 
-    navigate({ to: "/@{$workspaceSlug}/partners", params: { workspaceSlug } });
+    if (partnerId) {
+      navigate({
+        to: "/@{$workspaceSlug}/partners/$partnerId",
+        params: { workspaceSlug, partnerId },
+      });
+    } else {
+      navigate({
+        to: "/@{$workspaceSlug}/partners",
+        params: { workspaceSlug },
+      });
+    }
   };
 
   if (programLoading || partnersLoading) {

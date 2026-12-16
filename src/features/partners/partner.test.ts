@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  agreementFileName,
   dateInput,
   emptyPartnerDraft,
   parseBuyerIds,
   partnerDisplayName,
+  partnerDraftFromRecord,
   partnerFields,
   percentToRate,
   rateToPercent,
@@ -158,5 +160,42 @@ describe("partnerFields", () => {
       ownBuyerIds: ["123", "456"],
       notes: null,
     });
+  });
+});
+
+describe("partnerDraftFromRecord", () => {
+  it("reads a saved partner and their custom deal into the form", () => {
+    const draft = partnerDraftFromRecord(
+      {
+        status: "paused",
+        startedOn: "2026-12-07",
+        endedOn: null,
+        payoutMethod: "PayPal",
+        taxFormStatus: "received",
+        ownBuyerIds: ["123", null, "456"],
+        notes: null,
+      },
+      "0.2000",
+    );
+
+    expect(draft).toMatchObject({
+      status: "paused",
+      startedOn: "2026-12-07",
+      endedOn: "",
+      payoutMethod: "PayPal",
+      taxFormStatus: "received",
+      customRatePercent: "20",
+      ownBuyerIds: "123, 456",
+      notes: "",
+    });
+  });
+});
+
+describe("agreementFileName", () => {
+  it("is a lowercase slug of the partner's name", () => {
+    expect(agreementFileName("Jane O'Doe")).toBe(
+      "partner-agreement-jane-o-doe.md",
+    );
+    expect(agreementFileName("")).toBe("partner-agreement-partner.md");
   });
 });

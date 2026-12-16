@@ -182,3 +182,51 @@ export const partnerFields = (draft: PartnerDraft) => ({
   ownBuyerIds: parseBuyerIds(draft.ownBuyerIds),
   notes: draft.notes.trim() || null,
 });
+
+/** A saved partner (and their custom deal, if any) back in the form */
+export const partnerDraftFromRecord = (
+  partner: {
+    status: string;
+    startedOn: string;
+    endedOn: string | null;
+    payoutMethod: string | null;
+    taxFormStatus: string;
+    ownBuyerIds: (string | null)[];
+    notes: string | null;
+  },
+  customRate: string | null | undefined,
+): PartnerDraft => ({
+  ...emptyPartnerDraft(partner.startedOn),
+  status: partner.status,
+  endedOn: partner.endedOn ?? "",
+  payoutMethod: partner.payoutMethod ?? "",
+  taxFormStatus: partner.taxFormStatus,
+  customRatePercent: rateToPercent(customRate),
+  ownBuyerIds: partner.ownBuyerIds.filter(Boolean).join(", "),
+  notes: partner.notes ?? "",
+});
+
+export const REVIEW_REASON_LABELS: Record<string, string> = {
+  adjusted: "Order total adjusted",
+  cancelled: "Order cancelled",
+  refunded: "Refunded",
+  self_referral: "Their own order",
+  currency: "Different currency",
+};
+
+export const REVERSAL_REASON_LABELS: Record<string, string> = {
+  refund: "refunded",
+  adjusted: "order adjusted",
+  fraud: "fraud",
+  self_referral: "their own order",
+  other: "other",
+};
+
+/** A file name for a partner's agreement, e.g. `partner-agreement-jane-doe.md` */
+export const agreementFileName = (partnerName: string) =>
+  `partner-agreement-${
+    partnerName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "partner"
+  }.md`;

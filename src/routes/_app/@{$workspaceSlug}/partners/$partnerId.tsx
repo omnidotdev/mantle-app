@@ -1,0 +1,599 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  FileWarningIcon,
+  PencilIcon,
+  RotateCcwIcon,
+  SearchXIcon,
+  Trash2Icon,
+  UserMinusIcon,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import BackLink from "@/components/core/BackLink";
+import EmptyState from "@/components/core/EmptyState";
+import LoadingState from "@/components/core/LoadingState";
+import MobileActionBar from "@/components/core/MobileActionBar";
+import PageContainer from "@/components/core/PageContainer";
+import PageHeader from "@/components/core/PageHeader";
+import StatCard from "@/components/core/StatCard";
+import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
+import { pluralize } from "@/features/dashboard/lib/metrics";
+import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
+import { fillAgreement } from "@/features/partners/agreement";
+import AgreementCard from "@/features/partners/components/AgreementCard";
+import EtsyCodeCard from "@/features/partners/components/EtsyCodeCard";
+import {
+  BetaBadge,
+  PartnerStatusBadge,
+} from "@/features/partners/components/Labels";
+import {
+  ConversionsTable,
+  PayoutsTable,
+} from "@/features/partners/components/PartnerActivity";
+import PartnerCodes from "@/features/partners/components/PartnerCodes";
+import PartnerForm from "@/features/partners/components/PartnerForm";
+import { formatRate, nextLevel } from "@/features/partners/levels";
+import {
+  TAX_FORM_LABELS,
+  dateInput,
+  partnerDisplayName,
+  partnerDraftFromRecord,
+  partnerFields,
+  percentToRate,
+  removalEndDate,
+  todayKey,
+  validatePartnerDraft,
+} from "@/features/partners/partner";
+import {
+  partnerNodes,
+  useAllPartnerConversions,
+  useAllPartnerPayouts,
+  useAllPartners,
+  useCanManagePartners,
+  usePartnerProgram,
+} from "@/features/partners/queries";
+import {
+  useCommissionRulesQuery,
+  useCreateCommissionRuleMutation,
+  useCreateReferralCodeMutation,
+  useDeleteCommissionRuleMutation,
+  useDeletePartnerMutation,
+  useDeleteReferralCodeMutation,
+  usePartnerQuery,
+  usePartnerStatementsQuery,
+  usePartnersQuery,
+  useUpdateCommissionRuleMutation,
+  useUpdatePartnerMutation,
+  useUpdateReferralCodeMutation,
+} from "@/generated/graphql";
+import { partnerErrorMessage } from "@/lib/graphql/errors";
+
+import type { ConversionRow } from "@/features/partners/components/PartnerActivity";
+import type { PartnerDraft } from "@/features/partners/partner";
+
+const EDIT_FORM_ID = "edit-partner-form";
+
+const PartnerPage = () => {
+  const { organizationId } = Route.useRouteContext();
+  const { workspaceSlug, partnerId } = Route.useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const canManage = useCanManagePartners();
+
+  const { data, isLoading } = usePartnerQuery({ rowId: partnerId });
+  const partner = data?.partner ?? null;
+
+  const {
+    program,
+    defaultRule,
+    partnerRules,
+    isLoading: programLoading,
+  } = usePartnerProgram(organizationId ?? undefined);
+  const customRule = partnerRules.get(partnerId) ?? null;
+
+  const { data: partnersData } = useAllPartners(
+    { organizationId: organizationId ?? "" },
+    { enabled: !!organizationId },
+  );
+  const { data: statementsData } = usePartnerStatementsQuery(
+    { organizationId: organizationId ?? "", programId: program?.rowId ?? "" },
+    { enabled: !!organizationId && !!program },
+  );
+  const { data: conversionsData } = useAllPartnerConversions({ partnerId });
+  const { data: payoutsData } = useAllPartnerPayouts({ partnerId });
+
+  const [editing, setEditing] = useState<PartnerDraft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const updatePartner = useUpdatePartnerMutation();
+  const deletePartner = useDeletePartnerMutation();
+  const createCode = useCreateReferralCodeMutation();
+  const updateCode = useUpdateReferralCodeMutation();
+  const deleteCode = useDeleteReferralCodeMutation();
+  const createRule = useCreateCommissionRuleMutation();
+  const updateRule = useUpdateCommissionRuleMutation();
+  const deleteRule = useDeleteCommissionRuleMutation();
+
+  const statement = statementsData?.partnerStatements.find(
+    (s) => s.partnerId === partnerId,
+  );
+
+  const takenCodes = useMemo(
+    () =>
+      new Set(
+        partnerNodes(partnersData).flatMap((p) =>
+          p.referralCodes.nodes.flatMap((c) => (c ? [c.code] : [])),
+        ),
+      ),
+    [partnersData],
+  );
+
+  const conversions = useMemo<ConversionRow[]>(
+    () =>
+      (conversionsData?.conversions?.nodes ?? []).flatMap((node) => {
+        if (!node) return [];
+        const commission = node.commissions.nodes.find(Boolean) ?? null;
+        return [
+          {
+            rowId: node.rowId,
+            externalOrderId: node.externalOrderId,
+            occurredOn: node.occurredOn,
+            baseAmount: node.baseAmount,
+            currency: node.currency,
+            state: node.state,
+            reviewReason: node.reviewReason ?? null,
+            commission,
+          },
+        ];
+      }),
+    [conversionsData],
+  );
+
+  const payouts = useMemo(
+    () =>
+      (payoutsData?.payouts?.nodes ?? []).flatMap((node) =>
+        node ? [node] : [],
+      ),
+    [payoutsData],
+  );
+
+  const refresh = () => {
+    const variables = { organizationId: organizationId ?? "" };
+    return Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: usePartnerQuery.getKey({ rowId: partnerId }),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: usePartnersQuery.getKey(variables),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: useCommissionRulesQuery.getKey(variables),
+      }),
+      queryClient.invalidateQueries({ queryKey: ["PartnerStatements"] }),
+    ]);
+  };
+
+  if (isLoading || programLoading) {
+    return (
+      <PageContainer>
+        <LoadingState label="Loading partner" />
+      </PageContainer>
+    );
+  }
+
+  const back = (
+    <BackLink to="/@{$workspaceSlug}/partners" params={{ workspaceSlug }}>
+      Partners
+    </BackLink>
+  );
+
+  if (!partner || !organizationId) {
+    return (
+      <PageContainer>
+        <PageHeader back={back} title="Partner not found" />
+        <EmptyState
+          icon={SearchXIcon}
+          title="This partner does not exist"
+          description="They may have been deleted."
+        />
+      </PageContainer>
+    );
+  }
+
+  const name = partnerDisplayName(partner);
+  const removed = partner.status === "removed";
+  const codes = partner.referralCodes.nodes.flatMap((c) => (c ? [c] : []));
+  const activeCode = codes.find((c) => c.active) ?? codes[0] ?? null;
+  const currency = program?.currency ?? "USD";
+  const money = (value: string | number | undefined) =>
+    formatCurrency(String(value ?? 0), currency);
+
+  const levels = customRule ? null : (defaultRule?.levels ?? null);
+  const next = nextLevel(levels, Number(partner.levelSales));
+  const rate = statement?.currentRate ?? customRule?.rate ?? defaultRule?.rate;
+
+  const agreement = program?.terms
+    ? fillAgreement(program.terms, {
+        partnerName: name,
+        code: activeCode?.code,
+        startDate: partner.startedOn,
+        paymentMethod: partner.payoutMethod,
+        discountPercent: program.buyerDiscountPercent,
+      })
+    : null;
+
+  const canDelete = conversions.length === 0 && payouts.length === 0;
+
+  const handleSaveEdit = async () => {
+    if (!editing || saving) return;
+
+    const problem = validatePartnerDraft(editing, { mode: "edit" });
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updatePartner.mutateAsync({
+        input: {
+          rowId: partner.rowId,
+          patch: {
+            ...partnerFields(editing),
+            endedOn: editing.endedOn ? dateInput(editing.endedOn) : null,
+            ...(removed ? {} : { status: editing.status }),
+          },
+        },
+      });
+
+      if (canManage && program) {
+        const customRate = percentToRate(editing.customRatePercent);
+        if (customRate && customRule) {
+          if (Number(customRate) !== Number(customRule.rate)) {
+            await updateRule.mutateAsync({
+              input: {
+                rowId: customRule.rowId,
+                patch: { rate: customRate, levels: null },
+              },
+            });
+          }
+        } else if (customRate) {
+          await createRule.mutateAsync({
+            input: {
+              commissionRule: {
+                organizationId,
+                programId: program.rowId,
+                partnerId: partner.rowId,
+                kind: "percent",
+                rate: customRate,
+              },
+            },
+          });
+        } else if (customRule) {
+          await deleteRule.mutateAsync({ input: { rowId: customRule.rowId } });
+        }
+      }
+
+      toast.success("Partner saved");
+      setEditing(null);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not save the partner. Try again."),
+      );
+    } finally {
+      await refresh();
+      setSaving(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    setBusy(true);
+    try {
+      await updatePartner.mutateAsync({
+        input: {
+          rowId: partner.rowId,
+          patch: {
+            status: "removed",
+            endedOn: dateInput(removalEndDate(partner.startedOn, todayKey())),
+          },
+        },
+      });
+      toast.success(`${name} removed`);
+      setRemoveOpen(false);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not remove the partner. Try again."),
+      );
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  };
+
+  const handleBringBack = async () => {
+    setBusy(true);
+    try {
+      await updatePartner.mutateAsync({
+        input: {
+          rowId: partner.rowId,
+          patch: { status: "approved", endedOn: null },
+        },
+      });
+      toast.success(`${name} is a partner again`);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(
+          err,
+          "Could not bring the partner back. Try again.",
+        ),
+      );
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setBusy(true);
+    try {
+      await deletePartner.mutateAsync({ input: { rowId: partner.rowId } });
+      await queryClient.invalidateQueries({
+        queryKey: usePartnersQuery.getKey({ organizationId }),
+      });
+      toast.success("Partner deleted");
+      setDeleteOpen(false);
+      navigate({
+        to: "/@{$workspaceSlug}/partners",
+        params: { workspaceSlug },
+      });
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not delete the partner. Try again."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const codeError = (err: unknown, fallback: string) =>
+    toast.error(partnerErrorMessage(err, fallback));
+
+  const headerActions = editing ? (
+    <>
+      <Button variant="outline" onClick={() => setEditing(null)}>
+        Cancel
+      </Button>
+      <Button type="submit" form={EDIT_FORM_ID} disabled={saving}>
+        {saving ? "Saving" : "Save"}
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button
+        variant="outline"
+        onClick={() =>
+          setEditing(partnerDraftFromRecord(partner, customRule?.rate))
+        }
+      >
+        <PencilIcon />
+        Edit
+      </Button>
+      {removed ? (
+        <Button variant="outline" onClick={handleBringBack} disabled={busy}>
+          <RotateCcwIcon />
+          Bring back
+        </Button>
+      ) : (
+        <Button variant="outline" onClick={() => setRemoveOpen(true)}>
+          <UserMinusIcon />
+          Remove
+        </Button>
+      )}
+    </>
+  );
+
+  return (
+    <PageContainer>
+      <PageHeader
+        back={back}
+        title={name}
+        badge={
+          <>
+            <PartnerStatusBadge status={partner.status} />
+            <BetaBadge />
+          </>
+        }
+        description={
+          <>
+            Partner since {formatDate(partner.startedOn)}
+            {partner.endedOn && <> · Ended {formatDate(partner.endedOn)}</>}
+            {rate != null && (
+              <>
+                {" · "}
+                {formatRate(rate)}
+                {customRule ? " (custom deal)" : ""}
+              </>
+            )}
+          </>
+        }
+        actions={<div className="hidden gap-2 md:flex">{headerActions}</div>}
+      />
+
+      {editing ? (
+        <div className="space-y-6">
+          <PartnerForm
+            formId={EDIT_FORM_ID}
+            mode="edit"
+            draft={editing}
+            onDraftChange={setEditing}
+            onSubmit={handleSaveEdit}
+            organizationId={organizationId}
+            etsyShop={program?.etsyShop}
+            canManage={canManage}
+            removed={removed}
+          />
+          {canDelete && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 p-4">
+              <p className="text-sm text-muted-foreground">
+                Added by mistake? A partner with no orders or payments can be
+                deleted.
+              </p>
+              <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+                <Trash2Icon />
+                Delete partner
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {partner.taxFormStatus !== "received" && (
+            <div className="flex gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm">
+              <FileWarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
+              <div>
+                <p className="font-medium">
+                  Tax form needed before the first payment
+                </p>
+                <p className="text-muted-foreground">
+                  Tax form: {TAX_FORM_LABELS[partner.taxFormStatus]}. US
+                  partners send a W-9, others a W-8BEN.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              label="Sales so far"
+              value={money(statement?.lifetimeSales)}
+              sub={pluralize(statement?.conversionCount ?? 0, "counted order")}
+            />
+            <StatCard
+              label="Current rate"
+              value={rate != null ? formatRate(rate) : "Not set"}
+              sub={
+                next
+                  ? `${formatRate(next.rate)} after ${money(next.remaining)} more in approved sales`
+                  : customRule
+                    ? "Custom deal"
+                    : undefined
+              }
+            />
+            <StatCard
+              label="Earned"
+              value={money(statement?.earned)}
+              sub={`${money(statement?.paid)} paid`}
+            />
+            <StatCard
+              label="Owed"
+              value={money(statement?.owed)}
+              sub={
+                statement?.payNow
+                  ? "Pay now"
+                  : `${money(statement?.pendingAmount)} on hold`
+              }
+            />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <PartnerCodes
+              codes={codes}
+              etsyShop={program?.etsyShop}
+              takenCodes={takenCodes}
+              onAdd={async (code) => {
+                try {
+                  await createCode.mutateAsync({
+                    input: {
+                      referralCode: {
+                        organizationId,
+                        partnerId: partner.rowId,
+                        code,
+                        channel: "etsy",
+                      },
+                    },
+                  });
+                  toast.success(`Code ${code} added`);
+                } catch (err) {
+                  codeError(err, "Could not add the code. Try again.");
+                } finally {
+                  await refresh();
+                }
+              }}
+              onToggle={async (code, active) => {
+                try {
+                  await updateCode.mutateAsync({
+                    input: { rowId: code.rowId, patch: { active } },
+                  });
+                } catch (err) {
+                  codeError(err, "Could not change the code. Try again.");
+                } finally {
+                  await refresh();
+                }
+              }}
+              onDelete={async (code) => {
+                try {
+                  await deleteCode.mutateAsync({
+                    input: { rowId: code.rowId },
+                  });
+                  toast.success(`Code ${code.code} deleted`);
+                } catch (err) {
+                  codeError(err, "Could not delete the code. Try again.");
+                } finally {
+                  await refresh();
+                }
+              }}
+            />
+
+            <EtsyCodeCard
+              code={activeCode?.code ?? "CODE"}
+              discountPercent={program?.buyerDiscountPercent ?? 10}
+            />
+          </div>
+
+          <ConversionsTable rows={conversions} />
+          <PayoutsTable rows={payouts} />
+          <AgreementCard partnerName={name} agreement={agreement} />
+        </div>
+      )}
+
+      <MobileActionBar>{headerActions}</MobileActionBar>
+
+      <ConfirmDialog
+        open={removeOpen}
+        onOpenChange={setRemoveOpen}
+        title={`Remove partner "${name}"?`}
+        description="Their code stops earning from today. Orders before today still pay out."
+        confirmLabel="Remove"
+        closeOnConfirm={false}
+        loading={busy}
+        loadingLabel="Removing"
+        onConfirm={handleRemove}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`Delete partner "${name}"?`}
+        description="This deletes the partner and their codes. This cannot be undone."
+        confirmLabel="Delete partner"
+        closeOnConfirm={false}
+        loading={busy}
+        loadingLabel="Deleting"
+        onConfirm={handleDelete}
+      />
+    </PageContainer>
+  );
+};
+
+export const Route = createFileRoute(
+  "/_app/@{$workspaceSlug}/partners/$partnerId",
+)({
+  staticData: { title: "Partner" },
+  component: PartnerPage,
+});
