@@ -1,4 +1,5 @@
 import { useSessionRefresh } from "@omnidotdev/providers/react";
+import { jsonLdScript, webSiteJsonLd } from "@omnidotdev/providers/seo";
 import { AppUpdateNotice } from "@omnidotdev/thornberry/app-update";
 import {
   HeadContent,
@@ -103,6 +104,7 @@ export const Route = createRootRouteWithContext<{
       },
     ],
     scripts: [
+      jsonLdScript(webSiteJsonLd({ name: app.name, url: app.url })),
       // Inline classic script in <head>, so `window.__ENV__` is set before the
       // deferred client bundle evaluates env.config
       { children: publicEnvScript(loaderData ?? {}) },
