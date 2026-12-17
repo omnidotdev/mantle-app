@@ -129,7 +129,7 @@ const useModuleNav = (): ModuleNavItem[] => {
   const { session } = useRouteContext({ from: "__root__" });
   const { workspaceSlug } = useParams({ strict: false });
   const organizationId = session?.organizations?.find(
-    (org) => org.slug === workspaceSlug,
+    (org) => org.slug.toLowerCase() === workspaceSlug?.toLowerCase(),
   )?.id;
 
   const { data } = useWorkspaceModulesQuery(
