@@ -635,6 +635,8 @@ export type OrganizationSettingInput = {
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   organizationId: string;
+  peopleFromKeystoneForms?: boolean | null | undefined;
+  peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
   registrationState?: string | null | undefined;
@@ -658,6 +660,8 @@ export type OrganizationSettingPatch = {
   email?: string | null | undefined;
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
+  peopleFromKeystoneForms?: boolean | null | undefined;
+  peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
   registrationState?: string | null | undefined;
@@ -1519,6 +1523,34 @@ export type ContactInvoicesQueryVariables = Exact<{
 
 
 export type ContactInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
+
+export type KeystonePeopleSettingsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type KeystonePeopleSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null> } | null };
+
+export type CreateKeystonePeopleSettingsMutationVariables = Exact<{
+  input: CreateOrganizationSettingInput;
+}>;
+
+
+export type CreateKeystonePeopleSettingsMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null } | null };
+
+export type UpdateKeystonePeopleSettingsMutationVariables = Exact<{
+  input: UpdateOrganizationSettingInput;
+}>;
+
+
+export type UpdateKeystonePeopleSettingsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null } | null };
+
+export type PersonActivitiesQueryVariables = Exact<{
+  personId: string;
+}>;
+
+
+export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, kind: string, sourceName: string | null, formName: string | null, message: string | null, occurredAt: string } | null> } | null };
 
 export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null };
 
@@ -4622,6 +4654,259 @@ useSuspenseInfiniteContactInvoicesQuery.getKey = (variables: ContactInvoicesQuer
 
 
 useContactInvoicesQuery.fetcher = (variables: ContactInvoicesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<ContactInvoicesQuery, ContactInvoicesQueryVariables>(ContactInvoicesDocument, variables, options);
+
+export const KeystonePeopleSettingsDocument = new TypedDocumentString(`
+    query KeystonePeopleSettings($organizationId: String!) {
+  organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
+    nodes {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+    `);
+
+export const useKeystonePeopleSettingsQuery = <
+      TData = KeystonePeopleSettingsQuery,
+      TError = unknown
+    >(
+      variables: KeystonePeopleSettingsQueryVariables,
+      options?: Omit<UseQueryOptions<KeystonePeopleSettingsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<KeystonePeopleSettingsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<KeystonePeopleSettingsQuery, TError, TData>(
+      {
+    queryKey: ['KeystonePeopleSettings', variables],
+    queryFn: graphqlFetch<KeystonePeopleSettingsQuery, KeystonePeopleSettingsQueryVariables>(KeystonePeopleSettingsDocument, variables),
+    ...options
+  }
+    )};
+
+useKeystonePeopleSettingsQuery.getKey = (variables: KeystonePeopleSettingsQueryVariables) => ['KeystonePeopleSettings', variables];
+
+export const useSuspenseKeystonePeopleSettingsQuery = <
+      TData = KeystonePeopleSettingsQuery,
+      TError = unknown
+    >(
+      variables: KeystonePeopleSettingsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<KeystonePeopleSettingsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<KeystonePeopleSettingsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<KeystonePeopleSettingsQuery, TError, TData>(
+      {
+    queryKey: ['KeystonePeopleSettings', variables],
+    queryFn: graphqlFetch<KeystonePeopleSettingsQuery, KeystonePeopleSettingsQueryVariables>(KeystonePeopleSettingsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseKeystonePeopleSettingsQuery.getKey = (variables: KeystonePeopleSettingsQueryVariables) => ['KeystonePeopleSettings', variables];
+
+export const useInfiniteKeystonePeopleSettingsQuery = <
+      TData = InfiniteData<KeystonePeopleSettingsQuery>,
+      TError = unknown
+    >(
+      variables: KeystonePeopleSettingsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<KeystonePeopleSettingsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<KeystonePeopleSettingsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<KeystonePeopleSettingsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['KeystonePeopleSettings.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<KeystonePeopleSettingsQuery, KeystonePeopleSettingsQueryVariables>(KeystonePeopleSettingsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteKeystonePeopleSettingsQuery.getKey = (variables: KeystonePeopleSettingsQueryVariables) => ['KeystonePeopleSettings.infinite', variables];
+
+export const useSuspenseInfiniteKeystonePeopleSettingsQuery = <
+      TData = InfiniteData<KeystonePeopleSettingsQuery>,
+      TError = unknown
+    >(
+      variables: KeystonePeopleSettingsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<KeystonePeopleSettingsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<KeystonePeopleSettingsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<KeystonePeopleSettingsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['KeystonePeopleSettings.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<KeystonePeopleSettingsQuery, KeystonePeopleSettingsQueryVariables>(KeystonePeopleSettingsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteKeystonePeopleSettingsQuery.getKey = (variables: KeystonePeopleSettingsQueryVariables) => ['KeystonePeopleSettings.infinite', variables];
+
+
+useKeystonePeopleSettingsQuery.fetcher = (variables: KeystonePeopleSettingsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<KeystonePeopleSettingsQuery, KeystonePeopleSettingsQueryVariables>(KeystonePeopleSettingsDocument, variables, options);
+
+export const CreateKeystonePeopleSettingsDocument = new TypedDocumentString(`
+    mutation CreateKeystonePeopleSettings($input: CreateOrganizationSettingInput!) {
+  createOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+    `);
+
+export const useCreateKeystonePeopleSettingsMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreateKeystonePeopleSettingsMutation, TError, CreateKeystonePeopleSettingsMutationVariables, TContext>) => {
+    
+    return useMutation<CreateKeystonePeopleSettingsMutation, TError, CreateKeystonePeopleSettingsMutationVariables, TContext>(
+      {
+    mutationKey: ['CreateKeystonePeopleSettings'],
+    mutationFn: (variables?: CreateKeystonePeopleSettingsMutationVariables) => graphqlFetch<CreateKeystonePeopleSettingsMutation, CreateKeystonePeopleSettingsMutationVariables>(CreateKeystonePeopleSettingsDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreateKeystonePeopleSettingsMutation.getKey = () => ['CreateKeystonePeopleSettings'];
+
+
+useCreateKeystonePeopleSettingsMutation.fetcher = (variables: CreateKeystonePeopleSettingsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateKeystonePeopleSettingsMutation, CreateKeystonePeopleSettingsMutationVariables>(CreateKeystonePeopleSettingsDocument, variables, options);
+
+export const UpdateKeystonePeopleSettingsDocument = new TypedDocumentString(`
+    mutation UpdateKeystonePeopleSettings($input: UpdateOrganizationSettingInput!) {
+  updateOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+    `);
+
+export const useUpdateKeystonePeopleSettingsMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdateKeystonePeopleSettingsMutation, TError, UpdateKeystonePeopleSettingsMutationVariables, TContext>) => {
+    
+    return useMutation<UpdateKeystonePeopleSettingsMutation, TError, UpdateKeystonePeopleSettingsMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdateKeystonePeopleSettings'],
+    mutationFn: (variables?: UpdateKeystonePeopleSettingsMutationVariables) => graphqlFetch<UpdateKeystonePeopleSettingsMutation, UpdateKeystonePeopleSettingsMutationVariables>(UpdateKeystonePeopleSettingsDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdateKeystonePeopleSettingsMutation.getKey = () => ['UpdateKeystonePeopleSettings'];
+
+
+useUpdateKeystonePeopleSettingsMutation.fetcher = (variables: UpdateKeystonePeopleSettingsMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateKeystonePeopleSettingsMutation, UpdateKeystonePeopleSettingsMutationVariables>(UpdateKeystonePeopleSettingsDocument, variables, options);
+
+export const PersonActivitiesDocument = new TypedDocumentString(`
+    query PersonActivities($personId: UUID!) {
+  personActivities(
+    condition: { personId: $personId }
+    orderBy: [OCCURRED_AT_DESC]
+    first: 50
+  ) {
+    nodes {
+      rowId
+      kind
+      sourceName
+      formName
+      message
+      occurredAt
+    }
+  }
+}
+    `);
+
+export const usePersonActivitiesQuery = <
+      TData = PersonActivitiesQuery,
+      TError = unknown
+    >(
+      variables: PersonActivitiesQueryVariables,
+      options?: Omit<UseQueryOptions<PersonActivitiesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PersonActivitiesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PersonActivitiesQuery, TError, TData>(
+      {
+    queryKey: ['PersonActivities', variables],
+    queryFn: graphqlFetch<PersonActivitiesQuery, PersonActivitiesQueryVariables>(PersonActivitiesDocument, variables),
+    ...options
+  }
+    )};
+
+usePersonActivitiesQuery.getKey = (variables: PersonActivitiesQueryVariables) => ['PersonActivities', variables];
+
+export const useSuspensePersonActivitiesQuery = <
+      TData = PersonActivitiesQuery,
+      TError = unknown
+    >(
+      variables: PersonActivitiesQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PersonActivitiesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PersonActivitiesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PersonActivitiesQuery, TError, TData>(
+      {
+    queryKey: ['PersonActivities', variables],
+    queryFn: graphqlFetch<PersonActivitiesQuery, PersonActivitiesQueryVariables>(PersonActivitiesDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePersonActivitiesQuery.getKey = (variables: PersonActivitiesQueryVariables) => ['PersonActivities', variables];
+
+export const useInfinitePersonActivitiesQuery = <
+      TData = InfiniteData<PersonActivitiesQuery>,
+      TError = unknown
+    >(
+      variables: PersonActivitiesQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PersonActivitiesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PersonActivitiesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PersonActivitiesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PersonActivities.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PersonActivitiesQuery, PersonActivitiesQueryVariables>(PersonActivitiesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePersonActivitiesQuery.getKey = (variables: PersonActivitiesQueryVariables) => ['PersonActivities.infinite', variables];
+
+export const useSuspenseInfinitePersonActivitiesQuery = <
+      TData = InfiniteData<PersonActivitiesQuery>,
+      TError = unknown
+    >(
+      variables: PersonActivitiesQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PersonActivitiesQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PersonActivitiesQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PersonActivitiesQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PersonActivities.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PersonActivitiesQuery, PersonActivitiesQueryVariables>(PersonActivitiesDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePersonActivitiesQuery.getKey = (variables: PersonActivitiesQueryVariables) => ['PersonActivities.infinite', variables];
+
+
+usePersonActivitiesQuery.fetcher = (variables: PersonActivitiesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PersonActivitiesQuery, PersonActivitiesQueryVariables>(PersonActivitiesDocument, variables, options);
 
 export const PartnerProgramsDocument = new TypedDocumentString(`
     query PartnerPrograms($organizationId: String!) {

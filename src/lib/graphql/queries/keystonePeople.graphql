@@ -1,0 +1,49 @@
+query KeystonePeopleSettings($organizationId: String!) {
+  organizationSettings(
+    condition: { organizationId: $organizationId }
+    first: 1
+  ) {
+    nodes {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+
+mutation CreateKeystonePeopleSettings($input: CreateOrganizationSettingInput!) {
+  createOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+
+mutation UpdateKeystonePeopleSettings($input: UpdateOrganizationSettingInput!) {
+  updateOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+
+query PersonActivities($personId: UUID!) {
+  personActivities(
+    condition: { personId: $personId }
+    orderBy: [OCCURRED_AT_DESC]
+    first: 50
+  ) {
+    nodes {
+      rowId
+      kind
+      sourceName
+      formName
+      message
+      occurredAt
+    }
+  }
+}

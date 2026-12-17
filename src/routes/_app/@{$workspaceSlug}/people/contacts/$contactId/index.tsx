@@ -39,6 +39,7 @@ import ContactEmailActivity from "@/features/campaigns/components/ContactEmailAc
 import useCustomFields from "@/features/customFields/useCustomFields";
 import { formatShortDate } from "@/features/invoices/types/invoice";
 import Avatar from "@/features/people/components/Avatar";
+import ContactSources from "@/features/people/components/ContactSources";
 import fieldProperties from "@/features/people/components/fieldProperties";
 import PersonList from "@/features/people/components/PersonList";
 import PropertyList from "@/features/people/components/PropertyList";
@@ -408,6 +409,8 @@ const ContactPage = () => {
               </ul>
             )}
           </SectionCard>
+
+          <ContactSources personId={person.id} />
 
           {referred.length > 0 && (
             <SectionCard

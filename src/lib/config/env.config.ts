@@ -34,6 +34,10 @@ export const ACCOUNT_URL = env.VITE_ACCOUNT_URL;
 /** Herald's dashboard, where email to contacts is written and sent */
 export const HERALD_APP_URL =
   env.VITE_HERALD_APP_URL || "https://herald.omni.dev";
+
+/** Keystone, where the workspace's sites are built and published */
+export const KEYSTONE_APP_URL =
+  env.VITE_KEYSTONE_APP_URL || "https://keystone.omni.dev";
 export const AUTH_CLIENT_SECRET = env.AUTH_CLIENT_SECRET;
 
 // Internal auth URL for server-to-server communication (Docker service name)

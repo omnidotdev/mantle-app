@@ -16,6 +16,7 @@ import EmailSendingCard from "@/features/campaigns/components/EmailSendingCard";
 import CustomFieldSettings from "@/features/customFields/components/CustomFieldSettings";
 import { isDemoHref } from "@/features/demo/config";
 import BuiltInFieldSettings from "@/features/people/components/BuiltInFieldSettings";
+import KeystonePeopleSettings from "@/features/people/components/KeystonePeopleSettings";
 import DocumentNumberingSettings from "@/features/settings/components/DocumentNumberingSettings";
 import WorkspaceModulesCard from "@/features/settings/components/WorkspaceModulesCard";
 import WorkspacePlanCard from "@/features/settings/components/WorkspacePlanCard";
@@ -442,6 +443,11 @@ const SettingsPage = () => {
         />
 
         <CustomFieldSettings
+          organizationId={organizationId}
+          canManage={canEdit}
+        />
+
+        <KeystonePeopleSettings
           organizationId={organizationId}
           canManage={canEdit}
         />
