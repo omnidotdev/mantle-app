@@ -635,6 +635,8 @@ export type OrganizationSettingInput = {
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   organizationId: string;
+  peopleFromKeystoneForms?: boolean | null | undefined;
+  peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
   registrationState?: string | null | undefined;
@@ -658,6 +660,8 @@ export type OrganizationSettingPatch = {
   email?: string | null | undefined;
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
+  peopleFromKeystoneForms?: boolean | null | undefined;
+  peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
   registrationState?: string | null | undefined;
@@ -1529,6 +1533,42 @@ export type ContactInvoicesQueryVariables = Exact<{
 
 
 export type ContactInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
+
+export type KeystonePeopleSettingsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type KeystonePeopleSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean, peopleFromKeystoneSkipped: number, peopleFromKeystoneSkippedAt: string | null } | null> } | null };
+
+export type CreateKeystonePeopleSettingsMutationVariables = Exact<{
+  input: CreateOrganizationSettingInput;
+}>;
+
+
+export type CreateKeystonePeopleSettingsMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null } | null };
+
+export type UpdateKeystonePeopleSettingsMutationVariables = Exact<{
+  input: UpdateOrganizationSettingInput;
+}>;
+
+
+export type UpdateKeystonePeopleSettingsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null } | null };
+
+export type PersonActivitiesQueryVariables = Exact<{
+  personId: string;
+}>;
+
+
+export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, source: string, formName: string | null, occurredAt: string } | null> } | null };
+
+export type KeystoneFormMessageQueryVariables = Exact<{
+  organizationId: string;
+  activityId: string;
+}>;
+
+
+export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
 
 export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null };
 
@@ -2745,6 +2785,68 @@ export const ContactInvoicesDocument = gql`
   }
 }
     `;
+export const KeystonePeopleSettingsDocument = gql`
+    query KeystonePeopleSettings($organizationId: String!) {
+  organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
+    nodes {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+      peopleFromKeystoneSkipped
+      peopleFromKeystoneSkippedAt
+    }
+  }
+}
+    `;
+export const CreateKeystonePeopleSettingsDocument = gql`
+    mutation CreateKeystonePeopleSettings($input: CreateOrganizationSettingInput!) {
+  createOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+    `;
+export const UpdateKeystonePeopleSettingsDocument = gql`
+    mutation UpdateKeystonePeopleSettings($input: UpdateOrganizationSettingInput!) {
+  updateOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+    }
+  }
+}
+    `;
+export const PersonActivitiesDocument = gql`
+    query PersonActivities($personId: UUID!) {
+  personActivities(
+    condition: { personId: $personId }
+    orderBy: [OCCURRED_AT_DESC]
+    first: 50
+  ) {
+    nodes {
+      rowId
+      source
+      formName
+      occurredAt
+    }
+  }
+}
+    `;
+export const KeystoneFormMessageDocument = gql`
+    query KeystoneFormMessage($organizationId: String!, $activityId: UUID!) {
+  keystoneFormMessage(organizationId: $organizationId, activityId: $activityId) {
+    status
+    siteName
+    formName
+    submittedAt
+    message
+  }
+}
+    `;
 export const PartnerProgramsDocument = gql`
     query PartnerPrograms($organizationId: String!) {
   partnerPrograms(condition: { organizationId: $organizationId }) {
@@ -3728,6 +3830,21 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     ContactInvoices(variables: ContactInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ContactInvoicesQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<ContactInvoicesQuery>({ document: ContactInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ContactInvoices', 'query', variables);
+    },
+    KeystonePeopleSettings(variables: KeystonePeopleSettingsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<KeystonePeopleSettingsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<KeystonePeopleSettingsQuery>({ document: KeystonePeopleSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'KeystonePeopleSettings', 'query', variables);
+    },
+    CreateKeystonePeopleSettings(variables: CreateKeystonePeopleSettingsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreateKeystonePeopleSettingsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreateKeystonePeopleSettingsMutation>({ document: CreateKeystonePeopleSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreateKeystonePeopleSettings', 'mutation', variables);
+    },
+    UpdateKeystonePeopleSettings(variables: UpdateKeystonePeopleSettingsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateKeystonePeopleSettingsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdateKeystonePeopleSettingsMutation>({ document: UpdateKeystonePeopleSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateKeystonePeopleSettings', 'mutation', variables);
+    },
+    PersonActivities(variables: PersonActivitiesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PersonActivitiesQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PersonActivitiesQuery>({ document: PersonActivitiesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PersonActivities', 'query', variables);
+    },
+    KeystoneFormMessage(variables: KeystoneFormMessageQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<KeystoneFormMessageQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<KeystoneFormMessageQuery>({ document: KeystoneFormMessageDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'KeystoneFormMessage', 'query', variables);
     },
     PartnerPrograms(variables: PartnerProgramsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerProgramsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PartnerProgramsQuery>({ document: PartnerProgramsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerPrograms', 'query', variables);
