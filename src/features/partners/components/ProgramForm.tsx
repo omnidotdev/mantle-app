@@ -2,9 +2,12 @@ import { Input } from "@omnidotdev/thornberry/input";
 import { Label } from "@omnidotdev/thornberry/label";
 import { Textarea } from "@omnidotdev/thornberry/textarea";
 import { PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { useState } from "react";
 
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import AgreementText from "@/features/partners/components/AgreementText";
 import { etsyCouponLink } from "@/features/partners/links";
 import {
   DEFAULT_LEVEL_ROWS,
@@ -13,6 +16,9 @@ import {
 
 import type { FormEvent, ReactNode } from "react";
 import type { LevelRow, ProgramDraft } from "@/features/partners/program";
+
+/** Whether the agreement shows as markdown to edit or as the partner reads it */
+type TermsView = "edit" | "preview";
 
 /** Form id, so Save buttons outside the form (page header, phone bar) submit it */
 export const PROGRAM_FORM_ID = "partner-program-form";
@@ -66,6 +72,8 @@ const ProgramForm = ({
   onSubmit,
   readOnly = false,
 }: ProgramFormProps) => {
+  const [termsView, setTermsView] = useState<TermsView>("edit");
+
   const set = <K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) =>
     onDraftChange({ ...draft, [key]: value });
 
@@ -319,27 +327,49 @@ const ProgramForm = ({
           title="Agreement"
           action={
             !readOnly && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onResetTerms}
-              >
-                <RotateCcwIcon />
-                Use the standard agreement
-              </Button>
+              <>
+                <SegmentedControl<TermsView>
+                  label="Agreement view"
+                  size="sm"
+                  value={termsView}
+                  onValueChange={setTermsView}
+                  options={[
+                    { value: "edit", label: "Edit" },
+                    { value: "preview", label: "Preview" },
+                  ]}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onResetTerms}
+                >
+                  <RotateCcwIcon />
+                  Use the standard agreement
+                </Button>
+              </>
             )
           }
         >
           <div className="space-y-2">
-            <Textarea
-              id="program-terms"
-              aria-label="Partner agreement"
-              value={draft.terms}
-              onChange={(e) => set("terms", e.target.value)}
-              rows={18}
-              className="font-mono text-xs leading-relaxed"
-            />
+            {readOnly || termsView === "preview" ? (
+              draft.terms.trim() ? (
+                <AgreementText text={draft.terms} />
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  The program has no agreement yet.
+                </p>
+              )
+            ) : (
+              <Textarea
+                id="program-terms"
+                aria-label="Partner agreement"
+                value={draft.terms}
+                onChange={(e) => set("terms", e.target.value)}
+                rows={18}
+                className="font-mono text-xs leading-relaxed"
+              />
+            )}
             <p className="text-xs text-muted-foreground">
               Each partner's page fills in [PARTNER NAME], [CODE], [START DATE],
               [PAYMENT METHOD], and [10] (the buyer discount). The commission
