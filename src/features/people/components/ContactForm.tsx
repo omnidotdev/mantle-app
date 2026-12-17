@@ -91,25 +91,39 @@ const ContactForm = ({
     <div className="space-y-5">
       <SectionCard title="Details">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="contact-first-name">First name *</Label>
-            <Input
-              id="contact-first-name"
-              value={person.firstName ?? ""}
-              onChange={(e) => handleChange("firstName", e.target.value)}
-              placeholder="First name"
-              required
-            />
-          </div>
+          <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="contact-first-name">First name *</Label>
+              <Input
+                id="contact-first-name"
+                value={person.firstName ?? ""}
+                onChange={(e) => handleChange("firstName", e.target.value)}
+                placeholder="First name"
+                required
+              />
+            </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="contact-last-name">Last name</Label>
-            <Input
-              id="contact-last-name"
-              value={person.lastName ?? ""}
-              onChange={(e) => handleChange("lastName", e.target.value)}
-              placeholder="Last name"
-            />
+            <div className="space-y-1.5">
+              <Label htmlFor="contact-middle-name">Middle name</Label>
+              <Input
+                id="contact-middle-name"
+                value={person.middleName ?? ""}
+                onChange={(e) =>
+                  handleChange("middleName", e.target.value || null)
+                }
+                placeholder="Middle name"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="contact-last-name">Last name</Label>
+              <Input
+                id="contact-last-name"
+                value={person.lastName ?? ""}
+                onChange={(e) => handleChange("lastName", e.target.value)}
+                placeholder="Last name"
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">

@@ -25,6 +25,7 @@ import type { Person } from "@/features/people/types";
 
 const defaultPerson: Partial<Person> = {
   firstName: "",
+  middleName: null,
   lastName: "",
   emails: [],
   phone: null,
@@ -66,6 +67,7 @@ const NewContactPage = () => {
           person: {
             organizationId: organizationId ?? "",
             firstName: currentPerson.firstName ?? "",
+            middleName: currentPerson.middleName?.trim() || null,
             lastName: currentPerson.lastName ?? "",
             emails: currentPerson.emails ?? [],
             phone: currentPerson.phone ?? null,

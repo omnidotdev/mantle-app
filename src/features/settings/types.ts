@@ -4,6 +4,8 @@ type OrganizationProfile = {
   companyName: string;
   contactName: string;
   contactTitle: string | null;
+  /** The owner's title beside their name when they countersign agreements */
+  signerTitle: string | null;
   email: string;
   phone: string | null;
   website: string | null;

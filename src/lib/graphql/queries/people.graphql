@@ -12,6 +12,7 @@ query AllPeople($organizationId: String!, $first: Int, $after: Cursor) {
       rowId
       organizationId
       firstName
+      middleName
       lastName
       emails
       phone

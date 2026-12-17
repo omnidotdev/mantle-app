@@ -111,6 +111,7 @@ const COLUMNS: Record<Table, string[]> = {
   people: [
     "organizationId",
     "firstName",
+    "middleName",
     "lastName",
     "emails",
     "phone",
@@ -221,6 +222,7 @@ const COLUMNS: Record<Table, string[]> = {
     "companyName",
     "contactName",
     "contactTitle",
+    "signerTitle",
     "email",
     "phone",
     "website",

@@ -81,6 +81,7 @@ const EditContactPage = () => {
           rowId: contactId,
           patch: {
             firstName: currentPerson.firstName,
+            middleName: currentPerson.middleName?.trim() || null,
             lastName: currentPerson.lastName,
             emails: currentPerson.emails,
             phone: currentPerson.phone,

@@ -15,6 +15,7 @@ export const toPerson = (node: PersonNode): Person => ({
   id: node.rowId,
   organizationId: node.organizationId,
   firstName: node.firstName,
+  middleName: node.middleName ?? null,
   lastName: node.lastName,
   emails: (node.emails as string[]) ?? [],
   phone: node.phone ?? null,

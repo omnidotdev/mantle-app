@@ -676,6 +676,7 @@ export type OrganizationSettingInput = {
   postalCode?: string | null | undefined;
   registrationState?: string | null | undefined;
   rowId?: string | null | undefined;
+  signerTitle?: string | null | undefined;
   state?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
@@ -701,6 +702,7 @@ export type OrganizationSettingPatch = {
   postalCode?: string | null | undefined;
   registrationState?: string | null | undefined;
   rowId?: string | null | undefined;
+  signerTitle?: string | null | undefined;
   state?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
@@ -811,6 +813,7 @@ export type PersonInput = {
   firstName: string;
   internal?: boolean | null | undefined;
   lastName?: string | null | undefined;
+  middleName?: string | null | undefined;
   notes?: string | null | undefined;
   organizationId: string;
   phone?: string | null | undefined;
@@ -830,6 +833,7 @@ export type PersonPatch = {
   firstName?: string | null | undefined;
   internal?: boolean | null | undefined;
   lastName?: string | null | undefined;
+  middleName?: string | null | undefined;
   notes?: string | null | undefined;
   phone?: string | null | undefined;
   referredById?: string | null | undefined;
@@ -1923,7 +1927,7 @@ export type AllPeopleQueryVariables = Exact<{
 }>;
 
 
-export type AllPeopleQuery = { people: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, firstName: string, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, referredById: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type AllPeopleQuery = { people: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, firstName: string, middleName: string | null, lastName: string, emails: Array<string | null> | null, phone: string | null, internal: boolean, emailConsent: boolean, avatarUrl: string | null, tags: Array<string | null> | null, notes: string | null, referredById: string | null, customFields: unknown, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreatePersonMutationVariables = Exact<{
   input: CreatePersonInput;
@@ -2073,28 +2077,28 @@ export type StartHeraldEmailMutationVariables = Exact<{
 
 export type StartHeraldEmailMutation = { startHeraldEmail: { audienceId: string, created: boolean } };
 
-export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
+export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
 
 export type WorkspaceProfileQueryVariables = Exact<{
   organizationId: string;
 }>;
 
 
-export type WorkspaceProfileQuery = { organizationSettings: { nodes: Array<{ rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type WorkspaceProfileQuery = { organizationSettings: { nodes: Array<{ rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreateWorkspaceProfileMutationVariables = Exact<{
   input: CreateOrganizationSettingInput;
 }>;
 
 
-export type CreateWorkspaceProfileMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
+export type CreateWorkspaceProfileMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
 
 export type UpdateWorkspaceProfileMutationVariables = Exact<{
   input: UpdateOrganizationSettingInput;
 }>;
 
 
-export type UpdateWorkspaceProfileMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
+export type UpdateWorkspaceProfileMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
 
 export type WorkspacePlanQueryVariables = Exact<{
   organizationId: string;
@@ -2272,6 +2276,7 @@ export const WorkspaceProfileFieldsFragmentDoc = new TypedDocumentString(`
   companyName
   contactName
   contactTitle
+  signerTitle
   email
   phone
   website
@@ -7621,6 +7626,7 @@ export const AllPeopleDocument = new TypedDocumentString(`
       rowId
       organizationId
       firstName
+      middleName
       lastName
       emails
       phone
@@ -8655,6 +8661,7 @@ export const WorkspaceProfileDocument = new TypedDocumentString(`
   companyName
   contactName
   contactTitle
+  signerTitle
   email
   phone
   website
@@ -8766,6 +8773,7 @@ export const CreateWorkspaceProfileDocument = new TypedDocumentString(`
   companyName
   contactName
   contactTitle
+  signerTitle
   email
   phone
   website
@@ -8814,6 +8822,7 @@ export const UpdateWorkspaceProfileDocument = new TypedDocumentString(`
   companyName
   contactName
   contactTitle
+  signerTitle
   email
   phone
   website

@@ -21,6 +21,7 @@ export const toProfile = (
   companyName: node.companyName ?? "",
   contactName: node.contactName ?? "",
   contactTitle: node.contactTitle,
+  signerTitle: node.signerTitle,
   email: node.email ?? "",
   phone: node.phone,
   website: node.website,

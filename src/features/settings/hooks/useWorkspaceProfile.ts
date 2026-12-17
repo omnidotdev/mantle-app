@@ -159,6 +159,7 @@ export const useWorkspaceProfile = (
           companyName: null,
           contactName: null,
           contactTitle: null,
+          signerTitle: null,
           email: null,
           phone: null,
           website: null,

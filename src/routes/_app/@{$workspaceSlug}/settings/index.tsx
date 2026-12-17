@@ -114,6 +114,7 @@ const SettingsPage = () => {
     companyName: "",
     contactName: "",
     contactTitle: null,
+    signerTitle: null,
     email: "",
     phone: null,
     website: null,
@@ -144,6 +145,7 @@ const SettingsPage = () => {
         companyName: existing.companyName,
         contactName: existing.contactName,
         contactTitle: existing.contactTitle,
+        signerTitle: existing.signerTitle,
         email: existing.email,
         phone: existing.phone,
         website: existing.website,
@@ -261,6 +263,17 @@ const SettingsPage = () => {
                         }
                         placeholder="Your company name"
                         required
+                      />
+                    </Field>
+
+                    <Field id="org-signer-title" label="Your title for signing">
+                      <Input
+                        id="org-signer-title"
+                        value={form.signerTitle ?? ""}
+                        onChange={(e) =>
+                          handleChange("signerTitle", e.target.value || null)
+                        }
+                        placeholder="e.g. Owner"
                       />
                     </Field>
 
