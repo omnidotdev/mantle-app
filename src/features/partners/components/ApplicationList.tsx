@@ -7,7 +7,6 @@ import {
   applicationDate,
   channelLink,
 } from "@/features/partners/applications";
-import { AdminOnly } from "@/features/partners/components/Labels";
 
 import type { ReactNode } from "react";
 import type { ApplicationStatus } from "@/features/partners/applications";
@@ -120,7 +119,6 @@ const ApplicationList = ({
 
             {canManage && (
               <div className="flex flex-wrap items-center gap-2">
-                <AdminOnly />
                 {isNew && (
                   <>
                     <Button

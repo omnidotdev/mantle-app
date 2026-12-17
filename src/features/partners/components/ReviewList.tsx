@@ -81,7 +81,7 @@ const ReviewList = ({
   return (
     <SectionCard
       title={`To review (${rows.length})`}
-      action={!canManage && rows.length > 0 ? <AdminOnly /> : undefined}
+      badge={!canManage && rows.length > 0 ? <AdminOnly /> : undefined}
     >
       {rows.length === 0 ? (
         <EmptyState

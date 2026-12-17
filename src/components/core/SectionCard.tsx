@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 interface SectionCardProps {
   /** Card heading; omit for a plain raised card */
   title?: ReactNode;
+  /** Beside the title, e.g. an "Admin only" label for a gated section */
+  badge?: ReactNode;
   /** Right side of the heading row (a "View all" link, a small button) */
   action?: ReactNode;
   /** Remove the body padding (for lists and tables that run edge to edge) */
@@ -20,6 +22,7 @@ interface SectionCardProps {
  */
 const SectionCard = ({
   title,
+  badge,
   action,
   flush,
   className,
@@ -35,6 +38,7 @@ const SectionCard = ({
     {(title || action) && (
       <div className="flex min-h-13 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-5">
         {title && <h2 className="text-sm font-semibold">{title}</h2>}
+        {badge}
         {action && (
           <div className="ml-auto flex items-center gap-2">{action}</div>
         )}

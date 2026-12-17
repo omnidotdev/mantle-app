@@ -308,7 +308,12 @@ const ProgramPage = () => {
       <PageHeader
         back={back}
         title={program ? "Partner program" : "Set up your partner program"}
-        badge={<BetaBadge />}
+        badge={
+          <span className="inline-flex items-center gap-2">
+            <BetaBadge />
+            {canManage && <AdminOnly />}
+          </span>
+        }
         description={
           program
             ? "How partners earn, when they are paid, the agreement they sign, and the emails they get"
@@ -317,7 +322,6 @@ const ProgramPage = () => {
         actions={
           canManage ? (
             <div className="hidden items-center gap-2 md:flex">
-              <AdminOnly />
               <Link
                 to="/@{$workspaceSlug}/partners"
                 params={{ workspaceSlug }}

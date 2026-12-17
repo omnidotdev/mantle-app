@@ -24,7 +24,7 @@ import {
 } from "@/features/partners/applications";
 import ApplicationList from "@/features/partners/components/ApplicationList";
 import ApproveApplicationDialog from "@/features/partners/components/ApproveApplicationDialog";
-import { BetaBadge } from "@/features/partners/components/Labels";
+import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
 import {
   refreshPartnerLedger,
   useAllPartnerApplications,
@@ -214,7 +214,11 @@ const ApplicationsPage = () => {
         className="mb-4 w-fit"
       />
 
-      <SectionCard flush>
+      <SectionCard
+        flush
+        title="Applications"
+        badge={canManage && shown.length > 0 ? <AdminOnly /> : undefined}
+      >
         {shown.length === 0 ? (
           <EmptyState
             icon={InboxIcon}

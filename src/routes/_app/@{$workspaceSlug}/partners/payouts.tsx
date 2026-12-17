@@ -346,7 +346,10 @@ const PayoutsPage = () => {
       />
 
       <div className="space-y-6">
-        <SectionCard title="Approvals">
+        <SectionCard
+          title="Approvals"
+          badge={canManage && dueCount > 0 ? <AdminOnly /> : undefined}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1 text-sm">
               <p>
@@ -373,7 +376,6 @@ const PayoutsPage = () => {
             </div>
             {canManage && dueCount > 0 && (
               <div className="flex items-center gap-2">
-                <AdminOnly />
                 <Button variant="outline" onClick={() => setApproveOpen(true)}>
                   <BadgeCheckIcon />
                   Approve now

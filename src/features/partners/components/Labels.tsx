@@ -10,9 +10,12 @@ export const BetaBadge = () => (
   </Badge>
 );
 
-/** Marks a control only workspace owners and admins can use */
+/**
+ * Marks a section or field only workspace owners and admins can use. It sits
+ * beside the section title or field label, never beside a button
+ */
 export const AdminOnly = () => (
-  <span className="rounded-md border border-border px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap text-muted-foreground">
+  <span className="rounded-md border border-border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground">
     Admin only
   </span>
 );

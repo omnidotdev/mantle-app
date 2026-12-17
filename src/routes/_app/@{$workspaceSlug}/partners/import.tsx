@@ -157,7 +157,7 @@ const ImportPage = () => {
             setupLink={setupLink}
           />
         ) : (
-          <SectionCard title="Import" action={<AdminOnly />}>
+          <SectionCard title="Import" badge={<AdminOnly />}>
             <p className="text-sm text-muted-foreground">
               Only workspace owners and admins can import orders.
             </p>
