@@ -31,6 +31,29 @@ describe("onboardingState", () => {
     expect(onboardingLabel(state)).toBe("Sent on December 10, 2026");
   });
 
+  it("waits for the countersignature once the partner has signed", () => {
+    const state = onboardingState({
+      agreementSignedOn: null,
+      onboardingDocumentId: "doc-1",
+      onboardingSentOn: "2026-12-10",
+      onboardingPartnerSignedOn: "2026-12-12",
+    });
+
+    expect(state).toEqual({ kind: "countersign", on: "2026-12-12" });
+    expect(onboardingLabel(state)).toBe("Waiting for your countersignature");
+  });
+
+  it("is signed once countersigned, even with the partner's day recorded", () => {
+    expect(
+      onboardingState({
+        agreementSignedOn: "2026-12-14",
+        onboardingDocumentId: "doc-1",
+        onboardingSentOn: "2026-12-10",
+        onboardingPartnerSignedOn: "2026-12-12",
+      }),
+    ).toEqual({ kind: "signed", on: "2026-12-14" });
+  });
+
   it("is not sent without a request", () => {
     // A send still in flight has no document yet
     const state = onboardingState({ onboardingSentOn: "2026-12-10" });
@@ -81,7 +104,7 @@ describe("onboardingBlocker", () => {
 describe("onboardingConfirmText", () => {
   it("names the partner and their email", () => {
     expect(onboardingConfirmText("Jane Doe", "jane@example.com")).toBe(
-      "Signet will email Jane Doe at jane@example.com the partner agreement and a W-9 to sign.",
+      "Signet will email Jane Doe at jane@example.com the partner agreement and a W-9 to sign. Once they sign, Signet emails you to countersign the agreement.",
     );
   });
 });

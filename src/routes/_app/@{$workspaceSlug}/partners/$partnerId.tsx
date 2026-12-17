@@ -612,10 +612,12 @@ const PartnerPage = () => {
               title="Agreement not signed: no emails and no payments until it is"
             >
               {onboarding.kind === "sent"
-                ? "Onboarding was sent through Signet. Once they sign, the date is recorded here."
-                : canManage
-                  ? "Send onboarding below, or send the agreement yourself and record the date in Edit once they sign."
-                  : "An owner or admin sends them the agreement and records the date once they sign."}
+                ? "Onboarding was sent through Signet. Once they sign and it is countersigned, the date is recorded here."
+                : onboarding.kind === "countersign"
+                  ? "They signed through Signet. Once the agreement is countersigned, the date is recorded here."
+                  : canManage
+                    ? "Send onboarding below, or send the agreement yourself and record the date in Edit once they sign."
+                    : "An owner or admin sends them the agreement and records the date once they sign."}
             </Notice>
           )}
 
@@ -634,6 +636,7 @@ const PartnerPage = () => {
             taxFormStatus={partner.taxFormStatus}
             taxFormReceivedOn={partner.taxFormReceivedOn ?? null}
             taxFormUrl={partner.taxFormUrl ?? null}
+            signUrl={partner.onboardingSignUrl ?? null}
             canManage={canManage}
             blocker={onboardingBlocked}
             onSend={() => setOnboardingOpen(true)}
