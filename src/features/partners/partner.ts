@@ -1,6 +1,6 @@
 import { normalizeCode } from "@/features/partners/links";
 import { effectiveDateProblem, noticeDate } from "@/features/partners/rules";
-import { personName } from "@/features/people/types";
+import { fullPersonName } from "@/features/people/types";
 
 export const PARTNER_STATUSES = [
   "applied",
@@ -26,15 +26,24 @@ export const TAX_FORM_LABELS: Record<string, string> = {
   received: "Received",
 };
 
-/** A partner's name: their contact, else their company */
+/**
+ * A partner's name: their contact's full name with any middle name (a partner
+ * is a signing counterparty), else their company
+ */
 export const partnerDisplayName = ({
   person,
   company,
 }: {
-  person?: { firstName?: string | null; lastName?: string | null } | null;
+  person?: {
+    firstName?: string | null;
+    middleName?: string | null;
+    lastName?: string | null;
+  } | null;
   company?: { name?: string | null } | null;
 }): string =>
-  (person && personName(person)) || company?.name?.trim() || "Unnamed partner";
+  (person && fullPersonName(person)) ||
+  company?.name?.trim() ||
+  "Unnamed partner";
 
 /** Today's local calendar date as `YYYY-MM-DD` */
 export const todayKey = (date = new Date()) =>
@@ -84,6 +93,7 @@ export interface PartnerDraft {
   contactMode: "existing" | "new";
   personId: string;
   firstName: string;
+  middleName: string;
   lastName: string;
   email: string;
   /** Their first code (adding only; codes are managed on their page after) */
@@ -110,6 +120,7 @@ export const emptyPartnerDraft = (today: string): PartnerDraft => ({
   contactMode: "existing",
   personId: "",
   firstName: "",
+  middleName: "",
   lastName: "",
   email: "",
   code: "",

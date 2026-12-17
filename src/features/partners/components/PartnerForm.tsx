@@ -147,6 +147,14 @@ const PartnerForm = ({
                   autoComplete="off"
                 />
               </Field>
+              <Field id="partner-middle-name" label="Middle name (optional)">
+                <Input
+                  id="partner-middle-name"
+                  value={draft.middleName}
+                  onChange={(e) => set("middleName", e.target.value)}
+                  autoComplete="off"
+                />
+              </Field>
               <Field id="partner-last-name" label="Last name">
                 <Input
                   id="partner-last-name"
