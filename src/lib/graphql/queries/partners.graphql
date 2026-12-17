@@ -155,6 +155,10 @@ query Partner($rowId: UUID!) {
     taxFormUrl
     welcomeSentOn
     dispatchHeldOn
+    agreementText
+    agreementSha256
+    agreementVersion
+    agreementSentAt
     person {
       rowId
       emails

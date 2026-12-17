@@ -3,24 +3,38 @@ import { toast } from "sonner";
 
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
+import { agreementView } from "@/features/partners/agreement";
 import { downloadText } from "@/features/partners/download";
 import { agreementFileName } from "@/features/partners/partner";
 
+import type { SentAgreement } from "@/features/partners/agreement";
+
 /**
- * The program's agreement with the partner's details filled in, to copy or
- * download and send for signing
+ * The partner's agreement, to copy or download: the one they were sent (and
+ * may have signed), kept as it was even after the program's terms change, or
+ * the program's current terms with their details filled in when none was
+ * sent yet
  */
 const AgreementCard = ({
   partnerName,
-  agreement,
+  current,
+  sent,
+  signedOn,
   note,
 }: {
   partnerName: string;
-  /** Filled-in terms, or null when the program has none */
-  agreement: string | null;
+  /** The program's terms filled in, or null when the program has none */
+  current: string | null;
+  /** The agreement they were sent, when Mantle kept it */
+  sent: SentAgreement | null;
+  /** The day they signed, when they have */
+  signedOn?: string | null;
   /** Something to check before sending */
   note?: string;
 }) => {
+  const view = agreementView({ current, sent, signedOn });
+  const agreement = view.text;
+
   const handleCopy = async () => {
     if (!agreement) return;
     try {
@@ -58,7 +72,17 @@ const AgreementCard = ({
         )
       }
     >
-      {note && agreement && <p className="mb-3 text-sm text-warning">{note}</p>}
+      {view.caption && (
+        <p className="mb-3 text-sm text-muted-foreground">{view.caption}</p>
+      )}
+      {view.changed && (
+        <p className="mb-3 text-sm text-warning">
+          The program&apos;s terms have changed since this agreement was sent.
+        </p>
+      )}
+      {note && agreement && !view.fromSnapshot && (
+        <p className="mb-3 text-sm text-warning">{note}</p>
+      )}
       {agreement ? (
         <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
           {agreement}

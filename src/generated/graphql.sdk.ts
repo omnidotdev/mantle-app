@@ -1686,7 +1686,7 @@ export type PartnerQueryVariables = Exact<{
 }>;
 
 
-export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, welcomeSentOn: string | null, dispatchHeldOn: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
+export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, welcomeSentOn: string | null, dispatchHeldOn: string | null, agreementText: string | null, agreementSha256: string | null, agreementVersion: string | null, agreementSentAt: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
 
 export type ContactPartnersQueryVariables = Exact<{
   personId?: string | null | undefined;
@@ -3078,6 +3078,10 @@ export const PartnerDocument = gql`
     taxFormUrl
     welcomeSentOn
     dispatchHeldOn
+    agreementText
+    agreementSha256
+    agreementVersion
+    agreementSentAt
     person {
       rowId
       emails

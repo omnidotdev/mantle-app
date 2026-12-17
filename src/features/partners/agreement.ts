@@ -98,6 +98,36 @@ export const defaultAgreement = ({
 };
 
 /**
+ * A payment method as it reads mid-sentence ("by bank transfer (ACH)"): the
+ * first letter lowercased when the value is in sentence case. A name with
+ * capitals of its own (PayPal, Cash App) or an acronym (ACH) is kept as
+ * written. Matches the API's fill, so the page shows what is sent
+ */
+export const paymentMethodMidSentence = (method: string): string => {
+  const trimmed = method.trim();
+  const [first, ...rest] = trimmed.split(/\s+/);
+  if (!first || !/^[A-Z][a-z]+\W*$/.test(first)) return trimmed;
+  if (rest.some((word) => /^\W*[A-Z][a-z]/.test(word))) return trimmed;
+  return `${trimmed.charAt(0).toLowerCase()}${trimmed.slice(1)}`;
+};
+
+/**
+ * A signature blank such as `**Jane Doe**: ______  Date: ______`, which Signet
+ * replaces with its own signature and date lines
+ */
+const SIGNATURE_BLANK = /^[^\n:]+:\s*_{3,}\s+Date:\s*_{3,}[ \t]*$/gim;
+
+/**
+ * An agreement as Signet receives it (without its signature blanks), the
+ * form a partner's sent agreement is kept in, so the two can be compared
+ */
+export const coverText = (agreement: string): string =>
+  `${agreement
+    .replace(SIGNATURE_BLANK, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()}\n`;
+
+/**
  * Fill a partner's details into the program's terms. A placeholder whose value
  * is missing stays in place, so it is easy to spot before sending
  */
@@ -121,7 +151,10 @@ export const fillAgreement = (
     ["[PARTNER NAME]", partnerName?.trim()],
     ["[CODE]", code?.trim()],
     ["[START DATE]", startDate ? formatDate(startDate) : null],
-    ["[PAYMENT METHOD]", paymentMethod?.trim()],
+    [
+      "[PAYMENT METHOD]",
+      paymentMethod?.trim() ? paymentMethodMidSentence(paymentMethod) : null,
+    ],
     ["[10]", discountPercent == null ? null : String(discountPercent)],
   ];
 
@@ -157,3 +190,67 @@ export const withCustomRate = (
     customRate,
   }: { programRule: AgreementRule; customRate: number },
 ) => replaceCommission(terms, programRule, { rate: customRate });
+
+/** The agreement a partner was sent, as Mantle keeps it */
+export interface SentAgreement {
+  text: string;
+  version?: string | null;
+  /** When it was sent, as an ISO time */
+  sentAt?: string | null;
+}
+
+/** A timestamp as its calendar day, e.g. "December 7, 2026" */
+const formatDay = (iso: string): string =>
+  new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+/**
+ * What the partner page's Agreement card shows: the agreement the partner
+ * was sent (and may have signed) when Mantle kept it, with when it was sent
+ * and its version, else the program's current terms filled in for them.
+ * `changed` says the program's agreement no longer matches the one sent
+ */
+export const agreementView = ({
+  current,
+  sent,
+  signedOn,
+}: {
+  /** The program's terms filled in for the partner, null without terms */
+  current: string | null;
+  sent: SentAgreement | null;
+  /** The day they signed, when they have */
+  signedOn?: string | null;
+}): {
+  text: string | null;
+  caption: string | null;
+  fromSnapshot: boolean;
+  changed: boolean;
+} => {
+  if (sent?.text) {
+    const parts = [
+      sent.sentAt ? `Sent ${formatDay(sent.sentAt)}` : "Sent",
+      sent.version ? `Version ${sent.version}` : null,
+      signedOn ? `Signed ${formatDate(signedOn)}` : null,
+    ].filter(Boolean);
+    return {
+      text: sent.text,
+      caption: parts.join(" · "),
+      fromSnapshot: true,
+      changed: !!current && coverText(current) !== sent.text,
+    };
+  }
+
+  return {
+    text: current,
+    caption: current
+      ? signedOn
+        ? "Current program terms. No copy of what they signed is kept in Mantle."
+        : "Current program terms, not yet sent"
+      : null,
+    fromSnapshot: false,
+    changed: false,
+  };
+};

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  agreementView,
+  coverText,
   defaultAgreement,
   fillAgreement,
+  paymentMethodMidSentence,
   replaceCommission,
   shortCompanyName,
   withCustomRate,
@@ -185,5 +188,81 @@ describe("replaceCommission", () => {
     expect(result.terms).toBe(
       defaultAgreement({ ...program, rule: { levels } }),
     );
+  });
+});
+
+describe("paymentMethodMidSentence", () => {
+  it("lowercases a sentence-case method, keeping acronyms", () => {
+    expect(paymentMethodMidSentence("Bank transfer (ACH)")).toBe(
+      "bank transfer (ACH)",
+    );
+    expect(paymentMethodMidSentence("Check")).toBe("check");
+  });
+
+  it("keeps names with capitals of their own as written", () => {
+    expect(paymentMethodMidSentence("PayPal")).toBe("PayPal");
+    expect(paymentMethodMidSentence("Cash App")).toBe("Cash App");
+    expect(paymentMethodMidSentence("ACH")).toBe("ACH");
+  });
+
+  it("fills the agreement's payment method mid-sentence", () => {
+    expect(
+      fillAgreement("Paid by **[PAYMENT METHOD]**.", {
+        partnerName: null,
+        code: null,
+        startDate: null,
+        paymentMethod: "Bank transfer (ACH)",
+        discountPercent: null,
+      }),
+    ).toBe("Paid by **bank transfer (ACH)**.");
+  });
+});
+
+describe("agreementView", () => {
+  const current =
+    "# Terms\n\nPaid monthly.\n\n**Jane**: ______  Date: ______\n";
+
+  it("shows the agreement sent, with its date and version", () => {
+    const view = agreementView({
+      current,
+      sent: {
+        text: coverText(current),
+        version: "2026-12",
+        sentAt: "2026-12-10T15:00:00.000Z",
+      },
+      signedOn: null,
+    });
+    expect(view.text).toBe("# Terms\n\nPaid monthly.\n");
+    expect(view.fromSnapshot).toBe(true);
+    expect(view.caption).toBe("Sent December 10, 2026 · Version 2026-12");
+    expect(view.changed).toBe(false);
+  });
+
+  it("notes when the program's terms changed since it was sent", () => {
+    const view = agreementView({
+      current: current.replace("monthly", "weekly"),
+      sent: { text: coverText(current), sentAt: "2026-12-10T15:00:00.000Z" },
+      signedOn: "2026-12-12",
+    });
+    expect(view.text).toBe(coverText(current));
+    expect(view.changed).toBe(true);
+    expect(view.caption).toBe(
+      "Sent December 10, 2026 · Signed December 12, 2026",
+    );
+  });
+
+  it("falls back to the current terms, labelled as not yet sent", () => {
+    expect(agreementView({ current, sent: null })).toEqual({
+      text: current,
+      caption: "Current program terms, not yet sent",
+      fromSnapshot: false,
+      changed: false,
+    });
+    expect(
+      agreementView({ current, sent: null, signedOn: "2026-11-01" }).caption,
+    ).toBe(
+      "Current program terms. No copy of what they signed is kept in Mantle.",
+    );
+    expect(agreementView({ current: null, sent: null }).text).toBeNull();
   });
 });
