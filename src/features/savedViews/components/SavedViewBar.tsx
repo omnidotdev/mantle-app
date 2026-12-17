@@ -267,6 +267,8 @@ const SavedViewBar = ({
           if (createView.isPending) return;
           setNaming(details.open);
         }}
+        closeOnEscape={!createView.isPending}
+        closeOnInteractOutside={!createView.isPending}
         lazyMount
         unmountOnExit
       >
