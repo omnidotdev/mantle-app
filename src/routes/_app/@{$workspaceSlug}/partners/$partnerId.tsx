@@ -35,6 +35,7 @@ import {
   PartnerStatusBadge,
 } from "@/features/partners/components/Labels";
 import Notice from "@/features/partners/components/Notice";
+import OnboardingCard from "@/features/partners/components/OnboardingCard";
 import {
   ConversionsTable,
   PayoutsTable,
@@ -42,6 +43,12 @@ import {
 import PartnerCodes from "@/features/partners/components/PartnerCodes";
 import PartnerForm from "@/features/partners/components/PartnerForm";
 import { formatRate, nextLevel } from "@/features/partners/levels";
+import {
+  onboardingBlocker,
+  onboardingConfirmText,
+  onboardingState,
+  partnerEmail,
+} from "@/features/partners/onboarding";
 import {
   TAX_FORM_LABELS,
   agreementFields,
@@ -78,6 +85,7 @@ import {
   usePartnerStatementsQuery,
   usePartnersQuery,
   useReversePartnerCommissionMutation,
+  useSendPartnerOnboardingMutation,
   useUpdateCommissionRuleMutation,
   useUpdatePartnerMutation,
   useUpdateReferralCodeMutation,
@@ -123,6 +131,7 @@ const PartnerPage = () => {
   const [removeOpen, setRemoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [reversing, setReversing] = useState<ConversionRow | null>(null);
   const [reversal, setReversal] = useState({
     reason: PartnerCommissionReversalReason.Fraud,
@@ -138,6 +147,7 @@ const PartnerPage = () => {
   const updateRule = useUpdateCommissionRuleMutation();
   const deleteRule = useDeleteCommissionRuleMutation();
   const reverseCommission = useReversePartnerCommissionMutation();
+  const sendOnboarding = useSendPartnerOnboardingMutation();
 
   // Owners and admins reverse a commission by hand, or review a held order
   const renderActions = useCallback(
@@ -302,6 +312,15 @@ const PartnerPage = () => {
       })
     : null;
 
+  const customDealUnstated = !!customRule && !customTerms?.replaced;
+  const email = partnerEmail(partner);
+  const onboarding = onboardingState(partner);
+  const onboardingBlocked = onboardingBlocker({
+    removed,
+    email,
+    hasAgreement: !!agreement,
+  });
+
   const canDelete = conversions.length === 0 && payouts.length === 0;
   const blocks = partnerBlocks(partner);
   const usedCodes = usedCodeIds(
@@ -444,6 +463,25 @@ const PartnerPage = () => {
     }
   };
 
+  const handleSendOnboarding = async () => {
+    if (!agreement || !email) return;
+    setBusy(true);
+    try {
+      await sendOnboarding.mutateAsync({
+        input: { partnerId: partner.rowId, agreement },
+      });
+      toast.success(`Onboarding sent to ${email}`);
+      setOnboardingOpen(false);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not send onboarding. Try again."),
+      );
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  };
+
   const handleReverse = async () => {
     const commissionId = reversing?.commission?.rowId;
     if (!commissionId) return;
@@ -573,9 +611,11 @@ const PartnerPage = () => {
               icon={FileSignatureIcon}
               title="Agreement not signed: no emails and no payments until it is"
             >
-              {canManage
-                ? "Send them the agreement below. Once they sign, record the date in Edit."
-                : "Send them the agreement below. Once they sign, an owner or admin records the date."}
+              {onboarding.kind === "sent"
+                ? "Onboarding was sent through Signet. Once they sign, the date is recorded here."
+                : canManage
+                  ? "Send onboarding below, or send the agreement yourself and record the date in Edit once they sign."
+                  : "An owner or admin sends them the agreement and records the date once they sign."}
             </Notice>
           )}
 
@@ -588,6 +628,16 @@ const PartnerPage = () => {
               send a W-9, others a W-8BEN.
             </Notice>
           )}
+
+          <OnboardingCard
+            state={onboarding}
+            taxFormStatus={partner.taxFormStatus}
+            taxFormReceivedOn={partner.taxFormReceivedOn ?? null}
+            taxFormUrl={partner.taxFormUrl ?? null}
+            canManage={canManage}
+            blocker={onboardingBlocked}
+            onSend={() => setOnboardingOpen(true)}
+          />
 
           {partner.status === "paused" && (
             <Notice
@@ -711,7 +761,7 @@ const PartnerPage = () => {
             partnerName={name}
             agreement={agreement}
             note={
-              customRule && !customTerms?.replaced
+              customDealUnstated
                 ? `This partner has a custom deal of ${formatRate(customRule.rate ?? 0)}. Check that the commission line says so before sending.`
                 : undefined
             }
@@ -790,6 +840,31 @@ const PartnerPage = () => {
             />
           </div>
         </div>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={onboardingOpen}
+        onOpenChange={setOnboardingOpen}
+        title={`Send onboarding to ${name}?`}
+        description={onboardingConfirmText(name, email ?? "")}
+        confirmLabel="Send"
+        variant="default"
+        closeOnConfirm={false}
+        loading={busy}
+        loadingLabel="Sending"
+        confirmDisabled={!email || !agreement}
+        onConfirm={handleSendOnboarding}
+      >
+        <p className="text-sm text-muted-foreground">
+          They sign the agreement exactly as shown below, then fill in the W-9.
+          Their tax ID stays in Signet.
+        </p>
+        {customDealUnstated && (
+          <p className="text-sm text-warning">
+            This partner has a custom deal. Check that the agreement's
+            commission line says so before sending.
+          </p>
+        )}
       </ConfirmDialog>
 
       <ConfirmDialog
