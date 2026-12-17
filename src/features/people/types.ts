@@ -24,6 +24,8 @@ export interface Person {
   id: string;
   organizationId: string;
   firstName: string;
+  /** Optional, shown with the full name on the contact's page and in agreements */
+  middleName?: string | null;
   lastName: string;
   emails: string[];
   phone: string | null;
@@ -63,6 +65,20 @@ export const personName = (person: {
   lastName?: string | null;
 }): string =>
   [person.firstName, person.lastName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ");
+
+/**
+ * A person's full name with their middle name, for their own page. Lists,
+ * avatars, search and sorting use {@link personName}
+ */
+export const fullPersonName = (person: {
+  firstName?: string | null;
+  middleName?: string | null;
+  lastName?: string | null;
+}): string =>
+  [person.firstName, person.middleName, person.lastName]
     .map((part) => part?.trim())
     .filter(Boolean)
     .join(" ");

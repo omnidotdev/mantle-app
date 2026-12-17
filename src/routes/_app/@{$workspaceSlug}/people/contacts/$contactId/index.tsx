@@ -47,7 +47,7 @@ import RecordHeader from "@/features/people/components/RecordHeader";
 import RecordInvoices from "@/features/people/components/RecordInvoices";
 import TagChip from "@/features/people/components/TagChip";
 import { contactDeleteFailure } from "@/features/people/contactDeleteError";
-import { personName } from "@/features/people/types";
+import { fullPersonName, personName } from "@/features/people/types";
 import useHiddenFields from "@/features/people/useHiddenFields";
 import usePeopleDirectory, {
   formatMoney,
@@ -115,7 +115,7 @@ const ContactPage = () => {
     );
   }
 
-  const name = personName(person);
+  const name = fullPersonName(person);
   const memberships = (membersData?.companyMembers?.nodes ?? [])
     .flatMap((node) => (node ? [node] : []))
     .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));

@@ -5,6 +5,7 @@ fragment WorkspaceProfileFields on OrganizationSetting {
   companyName
   contactName
   contactTitle
+  signerTitle
   email
   phone
   website
