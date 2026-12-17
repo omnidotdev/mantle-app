@@ -11,7 +11,10 @@ import {
   PARTNER_STATUS_LABELS,
   TAX_FORM_LABELS,
   TAX_FORM_STATUSES,
+  customRateChanged,
+  todayKey,
 } from "@/features/partners/partner";
+import { RULE_CHANGE_HINT } from "@/features/partners/rules";
 import ContactPicker from "@/features/people/components/ContactPicker";
 
 import type { FormEvent, ReactNode } from "react";
@@ -59,6 +62,11 @@ interface PartnerFormProps {
   canManage: boolean;
   /** The partner's status, when editing a removed partner (not editable here) */
   removed?: boolean;
+  /**
+   * Their custom deal's rate in force, when editing: changing it asks the
+   * day the change takes effect
+   */
+  currentCustomRate?: string | null;
 }
 
 /**
@@ -75,6 +83,7 @@ const PartnerForm = ({
   etsyShop,
   canManage,
   removed = false,
+  currentCustomRate = null,
 }: PartnerFormProps) => {
   const set = <K extends keyof PartnerDraft>(key: K, value: PartnerDraft[K]) =>
     onDraftChange({ ...draft, [key]: value });
@@ -85,6 +94,10 @@ const PartnerForm = ({
   };
 
   const code = draft.code ? normalizeCode(draft.code) : null;
+  const askEffectiveOn =
+    mode === "edit" &&
+    canManage &&
+    customRateChanged(draft.customRatePercent, currentCustomRate);
   const link = code && !code.error ? etsyCouponLink(etsyShop, code.code) : null;
 
   return (
@@ -201,12 +214,13 @@ const PartnerForm = ({
           {mode === "edit" && (
             <Field
               id="partner-ended-on"
-              label="End date"
-              hint="Sales from this day on stop counting"
+              label="Last day sales count"
+              hint="Orders on this day still earn; later ones do not. Leave empty while they are a partner"
             >
               <Input
                 id="partner-ended-on"
                 type="date"
+                min={draft.startedOn}
                 value={draft.endedOn}
                 onChange={(e) => set("endedOn", e.target.value)}
               />
@@ -219,7 +233,7 @@ const PartnerForm = ({
               label="Status"
               hint={
                 draft.status === "paused"
-                  ? "Paused: from the day you pause, their orders go to review instead of earning, and their Etsy coupon is listed to turn off"
+                  ? "Paused: from the day you pause, their orders go to review instead of earning, their pending commissions are held, and their Etsy coupon is listed to turn off"
                   : undefined
               }
             >
@@ -231,6 +245,23 @@ const PartnerForm = ({
                   value: status,
                   label: PARTNER_STATUS_LABELS[status] ?? status,
                 }))}
+              />
+            </Field>
+          )}
+
+          {mode === "edit" && !removed && draft.status === "paused" && (
+            <Field
+              id="partner-pause-reason"
+              label="Why they are paused"
+              hint="Required. Tell the partner this reason yourself: Mantle does not email them about a pause"
+              wide
+            >
+              <Textarea
+                id="partner-pause-reason"
+                value={draft.pauseReason}
+                onChange={(e) => set("pauseReason", e.target.value)}
+                rows={2}
+                required
               />
             </Field>
           )}
@@ -302,6 +333,24 @@ const PartnerForm = ({
               placeholder="Program rate"
             />
           </Field>
+
+          {askEffectiveOn && (
+            <Field
+              id="partner-rate-effective-on"
+              label="Takes effect on"
+              badge={<AdminOnly />}
+              hint={RULE_CHANGE_HINT}
+            >
+              <Input
+                id="partner-rate-effective-on"
+                type="date"
+                min={todayKey()}
+                value={draft.customRateEffectiveOn}
+                onChange={(e) => set("customRateEffectiveOn", e.target.value)}
+                required
+              />
+            </Field>
+          )}
 
           <Field
             id="partner-buyer-ids"

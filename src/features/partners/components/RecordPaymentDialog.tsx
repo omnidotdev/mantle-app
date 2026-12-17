@@ -12,6 +12,7 @@ import {
   paidCommissionCount,
   payoutAmountProblem,
   payoutDialogCopy,
+  paysAllOwed,
 } from "@/features/partners/payouts";
 
 import type { ReactNode } from "react";
@@ -83,8 +84,10 @@ const RecordPaymentDialog = ({
   const owed = row?.owed ?? "0.00";
   const amount = draft.amount.trim() || owed;
   const amountProblem = payoutAmountProblem(draft.amount, owed, currency);
+  const finalPayment = !!row?.finalPayment;
+  // A final payment pays the whole balance even below the minimum
   const belowMinimum =
-    !draft.amount.trim() && Number(owed) < Number(minimumPayout);
+    !draft.amount.trim() && !paysAllOwed({ owed, minimumPayout, finalPayment });
   const taxReady = row?.taxFormStatus === "received";
   const agreementReady = !!row?.agreementSigned;
   // What to record on the partner's page before paying, if anything
@@ -109,7 +112,7 @@ const RecordPaymentDialog = ({
       onOpenChange={onOpenChange}
       title={title}
       description={description}
-      confirmLabel="Record payment"
+      confirmLabel={finalPayment ? "Record final payment" : "Record payment"}
       variant="default"
       className="max-w-md"
       closeOnConfirm={false}
@@ -194,6 +197,13 @@ const RecordPaymentDialog = ({
               />
             </Field>
           </div>
+          {finalPayment && (
+            <p className="text-xs text-muted-foreground">
+              Final payment: {row?.name ?? "This partner"} has ended and nothing
+              of theirs is on hold or in review, so what they are owed is paid
+              even below the {formatCurrency(minimumPayout, currency)} minimum.
+            </p>
+          )}
           {amountProblem && (
             <p className="text-xs text-destructive">{amountProblem}</p>
           )}

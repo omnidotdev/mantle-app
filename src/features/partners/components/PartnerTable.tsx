@@ -15,10 +15,22 @@ import type { PartnerListRow } from "@/features/partners/list";
 
 const money = (value: number) => formatCurrency(value.toFixed(2));
 
-/** "Pay now" when the balance reaches the minimum, and orders to review */
+/**
+ * "Final payment" for an ended partner whose last hold cleared, else "Pay
+ * now" when the balance reaches the minimum, and orders to review
+ */
 const Flags = ({ row }: { row: PartnerListRow }) => {
   const flags: ReactNode[] = [];
-  if (row.payNow) {
+  if (row.finalPayment && row.owed > 0) {
+    flags.push(
+      <StatusBadge
+        key="pay"
+        status="final-payment"
+        label="Final payment"
+        tone="success"
+      />,
+    );
+  } else if (row.payNow) {
     flags.push(
       <StatusBadge key="pay" status="pay" label="Pay now" tone="success" />,
     );

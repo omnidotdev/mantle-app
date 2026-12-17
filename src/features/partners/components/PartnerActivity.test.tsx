@@ -2,9 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ConversionsTable, conversionStatus } from "./PartnerActivity";
+import {
+  ConversionsTable,
+  PayoutsTable,
+  conversionStatus,
+} from "./PartnerActivity";
 
-import type { ConversionRow } from "./PartnerActivity";
+import type { ConversionRow, PayoutRow } from "./PartnerActivity";
 
 const row = (patch: Partial<ConversionRow> = {}): ConversionRow => ({
   rowId: "c1",
@@ -75,5 +79,61 @@ describe("ConversionsTable", () => {
     );
 
     expect(html).toContain("Their own order");
+  });
+});
+
+describe("PayoutsTable", () => {
+  const payout = (patch: Partial<PayoutRow> = {}): PayoutRow => ({
+    rowId: "po1",
+    amount: "32.40",
+    currency: "USD",
+    paidOn: "2026-12-05",
+    method: "PayPal",
+    reference: null,
+    origin: "mantle",
+    statementSentAt: "2026-12-05T16:00:00.000Z",
+    voidedAt: null,
+    ...patch,
+  });
+
+  test("a payment whose statement was not sent says so, with a way to send it", () => {
+    const html = renderToStaticMarkup(
+      <PayoutsTable
+        rows={[payout({ statementSentAt: null })]}
+        onSendStatement={() => undefined}
+      />,
+    );
+
+    expect(html).toContain("Statement not sent");
+    expect(html).toContain("Send statement");
+  });
+
+  test("a sent, voided, or earlier payment asks for nothing", () => {
+    const html = renderToStaticMarkup(
+      <PayoutsTable
+        rows={[
+          payout(),
+          payout({
+            rowId: "po2",
+            statementSentAt: null,
+            voidedAt: "2026-12-06",
+          }),
+          payout({ rowId: "po3", statementSentAt: null, origin: "phase0" }),
+        ]}
+        onSendStatement={() => undefined}
+      />,
+    );
+
+    expect(html).not.toContain("Statement not sent");
+    expect(html).not.toContain("Send statement");
+  });
+
+  test("members see the status without the send action", () => {
+    const html = renderToStaticMarkup(
+      <PayoutsTable rows={[payout({ statementSentAt: null })]} />,
+    );
+
+    expect(html).toContain("Statement not sent");
+    expect(html).not.toContain("Send statement");
   });
 });

@@ -4,6 +4,7 @@ import EmptyState from "@/components/core/EmptyState";
 import EmptyValue from "@/components/core/EmptyValue";
 import SectionCard from "@/components/core/SectionCard";
 import StatusBadge from "@/components/core/StatusBadge";
+import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
 import { formatRate } from "@/features/partners/levels";
@@ -11,6 +12,7 @@ import {
   REVERSAL_REASON_LABELS,
   REVIEW_REASON_LABELS,
 } from "@/features/partners/partner";
+import { statementUnsent } from "@/features/partners/payouts";
 
 import type { SortingState } from "@tanstack/react-table";
 import type { ComponentProps, ReactNode } from "react";
@@ -43,8 +45,22 @@ export interface PayoutRow {
   paidOn: string;
   method: string | null;
   reference: string | null;
+  /** Where it was recorded: in Mantle, or before Mantle */
+  origin?: string | null;
+  /** When the partner's statement went out; null when it was not sent */
+  statementSentAt?: string | null;
   voidedAt: string | null;
 }
+
+/** A payment's status: voided, paid, or paid without its statement sent */
+const PayoutStatus = ({ row }: { row: PayoutRow }) =>
+  row.voidedAt ? (
+    <StatusBadge status="void" label="Voided" />
+  ) : statementUnsent(row) ? (
+    <StatusBadge status="statement" label="Statement not sent" tone="warning" />
+  ) : (
+    <StatusBadge status="paid" label="Paid" />
+  );
 
 /** Where a credited order stands, in plain words */
 export const conversionStatus = (
@@ -233,7 +249,17 @@ export const ConversionsTable = ({
 const PAYOUT_SORTING: SortingState = [{ id: "paidOn", desc: true }];
 
 /** Payments recorded for the partner */
-export const PayoutsTable = ({ rows }: { rows: PayoutRow[] }) => {
+export const PayoutsTable = ({
+  rows,
+  onSendStatement,
+  sendingId = null,
+}: {
+  rows: PayoutRow[];
+  /** Send a payment's statement that was not sent; owners and admins only */
+  onSendStatement?: (payoutId: string) => void;
+  /** The payment whose statement is being sent */
+  sendingId?: string | null;
+}) => {
   const [sorting, setSorting] = useState<SortingState>(PAYOUT_SORTING);
 
   const columns = useMemo<DataTableColumnDef<PayoutRow>[]>(
@@ -281,17 +307,40 @@ export const PayoutsTable = ({ rows }: { rows: PayoutRow[] }) => {
       },
       {
         id: "status",
-        accessorFn: (row) => (row.voidedAt ? "voided" : "recorded"),
+        accessorFn: (row) =>
+          row.voidedAt
+            ? "voided"
+            : statementUnsent(row)
+              ? "unsent"
+              : "recorded",
         header: "Status",
-        cell: ({ row }) =>
-          row.original.voidedAt ? (
-            <StatusBadge status="void" label="Voided" />
-          ) : (
-            <StatusBadge status="paid" label="Paid" />
-          ),
+        cell: ({ row }) => <PayoutStatus row={row.original} />,
       },
+      ...(onSendStatement
+        ? [
+            {
+              id: "actions",
+              header: "",
+              enableSorting: false,
+              meta: { align: "right" as const },
+              cell: ({ row }: { row: { original: PayoutRow } }) =>
+                statementUnsent(row.original) ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={sendingId === row.original.rowId}
+                    onClick={() => onSendStatement(row.original.rowId)}
+                  >
+                    {sendingId === row.original.rowId
+                      ? "Sending"
+                      : "Send statement"}
+                  </Button>
+                ) : null,
+            },
+          ]
+        : []),
     ],
-    [],
+    [onSendStatement, sendingId],
   );
 
   return (
@@ -320,10 +369,17 @@ export const PayoutsTable = ({ rows }: { rows: PayoutRow[] }) => {
               {[row.method, row.reference].filter(Boolean).join(" · ") ||
                 "No reference"}
             </span>
-            {row.voidedAt ? (
-              <StatusBadge status="void" label="Voided" />
-            ) : (
-              <StatusBadge status="paid" label="Paid" />
+            <PayoutStatus row={row} />
+            {onSendStatement && statementUnsent(row) && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="col-span-2 justify-self-start"
+                disabled={sendingId === row.rowId}
+                onClick={() => onSendStatement(row.rowId)}
+              >
+                {sendingId === row.rowId ? "Sending" : "Send statement"}
+              </Button>
             )}
           </div>
         )}

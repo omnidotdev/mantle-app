@@ -18,6 +18,7 @@ const row = (patch: Partial<PartnerListRow>): PartnerListRow => ({
   pendingAmount: 9.45,
   owed: 31.05,
   payNow: true,
+  finalPayment: false,
   reviewCount: 0,
   ...patch,
 });
@@ -46,6 +47,25 @@ describe("PartnerTable", () => {
     );
 
     expect(html).toContain("2 orders to review");
+    expect(html).not.toContain("Pay now");
+  });
+
+  test("labels a removed partner's last balance as their final payment", () => {
+    const html = renderToStaticMarkup(
+      <PartnerTable
+        rows={[
+          row({
+            status: "removed",
+            owed: 6.3,
+            payNow: true,
+            finalPayment: true,
+          }),
+        ]}
+        onOpen={() => {}}
+      />,
+    );
+
+    expect(html).toContain("Final payment");
     expect(html).not.toContain("Pay now");
   });
 });

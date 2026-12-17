@@ -10,8 +10,15 @@ import {
   nextId,
 } from "@/features/demo/fixtures";
 import { normalizeCode } from "@/features/partners/links";
+import {
+  followsDefault,
+  noticeDate,
+  scopeRules,
+  toRuleView,
+} from "@/features/partners/rules";
 
 import type { DemoDb, Row } from "@/features/demo/fixtures";
+import type { RuleView } from "@/features/partners/rules";
 
 /**
  * In-memory GraphQL resolver for the public demo. `graphqlFetch` hands it each
@@ -62,6 +69,7 @@ const DATE_COLUMNS = new Set([
   "onboardingSentOn",
   "welcomeSentOn",
   "dispatchHeldOn",
+  "effectiveOn",
 ]);
 
 /**
@@ -314,6 +322,7 @@ const COLUMNS: Record<Table, string[]> = {
     "kind",
     "rate",
     "levels",
+    "effectiveOn",
   ],
   partners: [
     "organizationId",
@@ -329,6 +338,7 @@ const COLUMNS: Record<Table, string[]> = {
     "levelSales",
     "notes",
     "pausedOn",
+    "pauseReason",
     "agreementSignedOn",
     "onboardingDocumentId",
     "onboardingSentOn",
@@ -393,6 +403,8 @@ const COLUMNS: Record<Table, string[]> = {
     "method",
     "reference",
     "note",
+    "origin",
+    "statementSentAt",
     "voidedAt",
     "voidReason",
   ],
@@ -625,17 +637,9 @@ const dollars = (amountCents: number) => (amountCents / 100).toFixed(2);
  * pays one rate (a partner's own rule overrides it)
  */
 const partnerStatements = (programId: unknown) => {
-  const { partnerPrograms, commissionRules, partners, conversions } = getDb();
+  const { partnerPrograms, partners, conversions } = getDb();
   const program = partnerPrograms.find((row) => row.rowId === programId);
   const today = localDateKey();
-  const ruleRate = (partnerId: unknown) =>
-    String(
-      commissionRules.find((rule) => rule.partnerId === partnerId)?.rate ??
-        commissionRules.find(
-          (rule) => rule.programId === programId && !rule.partnerId,
-        )?.rate ??
-        "0",
-    );
 
   return partners
     .filter((partner) => partner.programId === programId)
@@ -667,6 +671,15 @@ const partnerStatements = (programId: unknown) => {
       const removed = partner.status === "removed";
       const writtenOff = removed && balance < 0 ? -balance : 0;
       const owed = balance + writtenOff;
+      const reviewCount = mine(conversions).filter(
+        (c) => c.state === "review",
+      ).length;
+      // Once an ended partner's last hold clears, the rest is paid even
+      // below the minimum (the end date is their last day of sales)
+      const ended =
+        removed || (!!partner.endedOn && String(partner.endedOn) < today);
+      const finalPayment =
+        ended && owed > 0 && pending.length === 0 && reviewCount === 0;
       const person = personRef(partner.personId);
 
       return {
@@ -676,18 +689,19 @@ const partnerStatements = (programId: unknown) => {
           : "",
         lifetimeSales: dollars(sum(counted, "baseAmount")),
         levelSales: String(partner.levelSales ?? "0.00"),
-        currentRate: Number(ruleRate(partner.rowId)).toFixed(4),
+        currentRate: partnerRate(programId, partner.rowId, today).toFixed(4),
         earned: dollars(earned),
         paid: dollars(paid),
         owed: dollars(owed),
         clawedBack: dollars(clawedBack),
         writtenOff: dollars(writtenOff),
-        payNow: owed > 0 && owed >= cents(program?.minimumPayout),
+        payNow:
+          (owed > 0 && owed >= cents(program?.minimumPayout)) || finalPayment,
+        finalPayment,
         pendingCount: pending.length,
         pendingAmount: dollars(sum(pending, "amount")),
         dueCount: pending.filter((c) => String(c.holdUntil) <= today).length,
-        reviewCount: mine(conversions).filter((c) => c.state === "review")
-          .length,
+        reviewCount,
         conversionCount: counted.length,
       };
     });
@@ -725,7 +739,7 @@ const partnerCodeAlerts = () => {
         ? "partner_removed"
         : partner.status === "paused"
           ? "partner_paused"
-          : partner.endedOn && String(partner.endedOn) <= today
+          : partner.endedOn && String(partner.endedOn) < today
             ? "partner_ended"
             : null;
 
@@ -780,20 +794,55 @@ const demoError = (message: string, code: string) =>
     { query: "" },
   );
 
-/** The rate a partner earns: their own deal, else the program's (its first level) */
-const partnerRate = (programId: unknown, partnerId: unknown): number => {
-  const { commissionRules } = getDb();
-  const rule =
-    commissionRules.find((r) => r.partnerId && r.partnerId === partnerId) ??
-    commissionRules.find((r) => r.programId === programId && !r.partnerId);
+/** A program's commission rules as rule views */
+const demoRuleViews = (programId: unknown): RuleView[] =>
+  getDb()
+    .commissionRules.filter((rule) => rule.programId === programId)
+    .map((rule) =>
+      toRuleView({
+        rowId: String(rule.rowId),
+        partnerId: rule.partnerId ? String(rule.partnerId) : null,
+        rate: rule.rate == null ? null : String(rule.rate),
+        levels: rule.levels,
+        effectiveOn: rule.effectiveOn ? String(rule.effectiveOn) : null,
+        createdAt: rule.createdAt ? String(rule.createdAt) : null,
+      }),
+    );
+
+/**
+ * The rule a partner earns under on a sale date, as the API picks it: their
+ * own rule in force that day, else the program's default in force that day
+ */
+const demoRuleOn = (
+  programId: unknown,
+  partnerId: unknown,
+  day: string,
+): RuleView | null => {
+  const views = demoRuleViews(programId);
+  const own = scopeRules(
+    views.filter((rule) => rule.partnerId === partnerId),
+    day,
+  ).current;
+  if (own && !followsDefault(own)) return own;
+
+  return scopeRules(
+    views.filter((rule) => !rule.partnerId),
+    day,
+    { coversEarlier: true },
+  ).current;
+};
+
+/** The rate a partner earns on a day: the rule in force (its first level) */
+const partnerRate = (
+  programId: unknown,
+  partnerId: unknown,
+  day: string = localDateKey(),
+): number => {
+  const rule = demoRuleOn(programId, partnerId, day);
   if (!rule) return 0;
   if (rule.rate != null) return Number(rule.rate);
 
-  const levels = Array.isArray(rule.levels)
-    ? (rule.levels as { rate?: unknown }[])
-    : [];
-
-  return Number(levels[0]?.rate ?? 0);
+  return Number(rule.levels?.[0]?.rate ?? 0);
 };
 
 /** `n` days after a `YYYY-MM-DD` date */
@@ -936,7 +985,7 @@ const importEtsyOrders = (vars: Vars) => {
     }
     if (
       !code.active ||
-      (partner.endedOn && order.date >= String(partner.endedOn))
+      (partner.endedOn && order.date > String(partner.endedOn))
     ) {
       const uses = late.get(code) ?? { orders: 0, latestOn: order.date };
       uses.orders++;
@@ -958,7 +1007,7 @@ const importEtsyOrders = (vars: Vars) => {
           : order.currency !== program.currency
             ? "currency"
             : null;
-    const rate = partnerRate(programId, partner.rowId);
+    const rate = partnerRate(programId, partner.rowId, order.date);
     const commission = reason ? 0 : Math.round(order.base * rate);
     const totals = perPartner.get(String(partner.rowId)) ?? {
       newCount: 0,
@@ -1064,7 +1113,11 @@ const importEtsyOrders = (vars: Vars) => {
       missingCommissionRule:
         !hasDefault &&
         programPartners.some(
-          (p) => !db.commissionRules.some((r) => r.partnerId === p.rowId),
+          (p) =>
+            !db.commissionRules.some(
+              (r) =>
+                r.partnerId === p.rowId && (r.rate != null || r.levels != null),
+            ),
         ),
     },
   };
@@ -1489,7 +1542,7 @@ const recordDemoPayout = (vars: Vars) => {
       `Enter an amount above $0.00 and no more than the $${dollars(owed)} owed`,
       "INVALID_AMOUNT",
     );
-  if (!explicit && owed < minimum)
+  if (!explicit && owed < minimum && !statement?.finalPayment)
     throw demoError(
       `Owed $${dollars(owed)} is below the $${dollars(minimum)} minimum; it carries over`,
       "BELOW_MINIMUM",
@@ -1506,6 +1559,7 @@ const recordDemoPayout = (vars: Vars) => {
     note: values.note ?? null,
     origin: "mantle",
     disclosureChecked: true,
+    statementSentAt: partner.agreementSignedOn ? nowIso() : null,
   });
   let left = amount;
   const now = nowIso();
@@ -1594,6 +1648,115 @@ const thirtyDaysAfter = (key: string) =>
     .slice(0, 10);
 
 const input = (vars: Vars) => (vars.input ?? {}) as Record<string, unknown>;
+
+/** The rule rows of a scope: a partner's own, or the program's default */
+const inScope = (rule: Row, programId: unknown, partnerId: unknown) =>
+  rule.programId === programId &&
+  (partnerId ? rule.partnerId === partnerId : !rule.partnerId);
+
+/** A rule row's first sale date */
+const ruleDay = (rule: Row) =>
+  toRuleView({
+    rowId: String(rule.rowId),
+    effectiveOn: rule.effectiveOn ? String(rule.effectiveOn) : null,
+    createdAt: rule.createdAt ? String(rule.createdAt) : null,
+  }).effectiveOn;
+
+/**
+ * Set a commission rule from a day on, as the API does: never in place, a
+ * change from today on (earlier only before any sale it would cover), and
+ * replacing what is still scheduled in the same scope
+ */
+const setDemoCommissionRule = (values: Record<string, unknown>) => {
+  const { organizationId, programId, rate, levels, followDefault } = values;
+  const partnerId = values.partnerId ?? null;
+  const kinds =
+    Number(rate != null) + Number(levels != null) + Number(!!followDefault);
+  if (kinds !== 1 || (followDefault && !partnerId))
+    throw demoError(
+      "Give either a fixed rate or levels, or return the partner to the program's default",
+      "INVALID_COMMISSION_RULE",
+    );
+
+  const db = getDb();
+  const today = localDateKey();
+  const existing = db.commissionRules.some((rule) =>
+    inScope(rule, programId, partnerId),
+  );
+  const effectiveOn = values.effectiveOn
+    ? normalize({ effectiveOn: values.effectiveOn }).effectiveOn
+    : existing
+      ? noticeDate(today)
+      : today;
+  const day = String(effectiveOn);
+
+  if (
+    day < today &&
+    db.conversions.some(
+      (c) =>
+        c.programId === programId &&
+        (!partnerId || c.partnerId === partnerId) &&
+        String(c.occurredOn) >= day,
+    )
+  )
+    throw demoError(
+      "Sales were already made on or after that day, and they keep the terms they were made under. Choose today or a later day",
+      "RULE_CHANGE_BACKDATED",
+    );
+
+  db.commissionRules = db.commissionRules.filter(
+    (rule) =>
+      !inScope(rule, programId, partnerId) ||
+      (ruleDay(rule) < day && ruleDay(rule) <= today),
+  );
+
+  return insert("commissionRules", {
+    organizationId,
+    programId,
+    partnerId,
+    rate: rate == null ? null : Number(rate).toFixed(4),
+    levels:
+      levels == null
+        ? null
+        : (levels as { from: unknown; rate: unknown }[]).map((level) => ({
+            from: Number(level.from),
+            rate: Number(level.rate),
+          })),
+    effectiveOn: day,
+  });
+};
+
+/** Cancel the changes still scheduled in a scope, as the API does */
+const cancelDemoRuleChange = (values: Record<string, unknown>) => {
+  const db = getDb();
+  const today = localDateKey();
+  const before = db.commissionRules.length;
+  db.commissionRules = db.commissionRules.filter(
+    (rule) =>
+      !inScope(rule, values.programId, values.partnerId ?? null) ||
+      ruleDay(rule) <= today,
+  );
+
+  return { cancelledCount: before - db.commissionRules.length };
+};
+
+/** Send a payment's statement again, refusing what the API refuses */
+const resendDemoStatement = (values: Record<string, unknown>) => {
+  const payout = find("payouts", values.payoutId);
+  if (!payout) throw demoError("Payment not found", "NOT_FOUND");
+  if (payout.voidedAt)
+    throw demoError(
+      "This payment was voided, so it has no statement",
+      "STATEMENT_NOT_SENT",
+    );
+  if (!find("partners", payout.partnerId)?.agreementSignedOn)
+    throw demoError(
+      "Record when they signed the partner agreement before sending them anything",
+      "STATEMENT_NOT_SENT",
+    );
+
+  return update("payouts", payout.rowId, { statementSentAt: nowIso() });
+};
 
 const create =
   (table: Table, field: string, inputKey = field) =>
@@ -1729,24 +1892,15 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     },
   }),
   CommissionRules: () => ({ commissionRules: nodes(getDb().commissionRules) }),
-  CreateCommissionRule: (vars) => ({
-    createCommissionRule: create("commissionRules", "commissionRule")(vars),
+  SetCommissionRule: (vars) => ({
+    setCommissionRule: { commissionRule: setDemoCommissionRule(input(vars)) },
   }),
-  UpdateCommissionRule: (vars) => ({
-    updateCommissionRule: {
-      commissionRule: update(
-        "commissionRules",
-        input(vars).rowId,
-        input(vars).patch,
-      ),
-    },
+  CancelCommissionRuleChange: (vars) => ({
+    cancelCommissionRuleChange: cancelDemoRuleChange(input(vars)),
   }),
-  DeleteCommissionRule: (vars) => {
-    const { rowId } = input(vars);
-    remove("commissionRules", rowId);
-
-    return { deleteCommissionRule: { deletedCommissionRuleId: rowId } };
-  },
+  ResendPartnerStatement: (vars) => ({
+    resendPartnerStatement: { payout: resendDemoStatement(input(vars)) },
+  }),
   Partners: () => ({ partners: nodes(getDb().partners.map(partnerView)) }),
   Partner: ({ rowId }) => {
     const partner = find("partners", rowId);
@@ -1771,14 +1925,26 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
       },
     };
   },
-  // Pausing records the day it starts, as the API does; resuming clears it
+  // Pausing needs a reason and records the day it starts, as the API does;
+  // resuming clears both
   UpdatePartner: (vars) => {
     const { rowId } = input(vars);
     const patch = { ...(input(vars).patch as Record<string, unknown>) };
     const before = find("partners", rowId);
+    const status = "status" in patch ? patch.status : before?.status;
+    const reason =
+      "pauseReason" in patch ? patch.pauseReason : before?.pauseReason;
+    if (status === "paused" && !String(reason ?? "").trim())
+      throw demoError(
+        "Say why you are pausing this partner. Their code stops earning while paused, and you tell them the reason",
+        "PAUSE_REASON_REQUIRED",
+      );
     if (patch.status === "paused" && before?.status !== "paused")
       patch.pausedOn = localDateKey();
-    else if (patch.status && patch.status !== "paused") patch.pausedOn = null;
+    else if (patch.status && patch.status !== "paused") {
+      patch.pausedOn = null;
+      patch.pauseReason = null;
+    }
 
     return { updatePartner: { partner: update("partners", rowId, patch) } };
   },

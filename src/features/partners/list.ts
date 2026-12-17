@@ -14,6 +14,8 @@ export interface PartnerListRow {
   pendingAmount: number;
   owed: number;
   payNow: boolean;
+  /** An ended partner's final payment, paid even below the minimum */
+  finalPayment: boolean;
   reviewCount: number;
 }
 
@@ -32,6 +34,7 @@ interface ListStatement {
   currentRate: string;
   owed: string;
   payNow: boolean;
+  finalPayment: boolean;
   pendingCount: number;
   pendingAmount: string;
   reviewCount: number;
@@ -68,6 +71,7 @@ export const partnerListRows = (
         pendingAmount: Number(s?.pendingAmount ?? 0),
         owed: Number(s?.owed ?? 0),
         payNow: s?.payNow ?? false,
+        finalPayment: s?.finalPayment ?? false,
         reviewCount: s?.reviewCount ?? 0,
       };
     })

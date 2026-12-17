@@ -25,27 +25,19 @@ export type ApprovePartnerCommissionsInput = {
   programId: string;
 };
 
-/** An input for mutations affecting `CommissionRule` */
-export type CommissionRuleInput = {
-  createdAt?: Date | null | undefined;
-  kind?: string | null | undefined;
-  levels?: unknown;
+export type CancelCommissionRuleChangeInput = {
   organizationId: string;
+  /** A partner's own rule; the program's default when omitted */
   partnerId?: string | null | undefined;
   programId: string;
-  rate?: string | null | undefined;
-  rowId?: string | null | undefined;
-  updatedAt?: Date | null | undefined;
 };
 
-/** Represents an update to a `CommissionRule`. Fields that are set will be updated. */
-export type CommissionRulePatch = {
-  createdAt?: Date | null | undefined;
-  kind?: string | null | undefined;
-  levels?: unknown;
-  rate?: string | null | undefined;
-  rowId?: string | null | undefined;
-  updatedAt?: Date | null | undefined;
+/** A commission level: its rate applies once approved sales reach from */
+export type CommissionLevelInput = {
+  /** Approved sales in dollars, the first level at 0 */
+  from: string;
+  /** Rate as a fraction, e.g. 0.15 for 15% */
+  rate: string;
 };
 
 /** An input for mutations affecting `Company` */
@@ -125,17 +117,6 @@ export type ConnectHeraldInput = {
 
 export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
-};
-
-/** All input for the create `CommissionRule` mutation. */
-export type CreateCommissionRuleInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  /** The `CommissionRule` to be created by this mutation. */
-  commissionRule: CommissionRuleInput;
 };
 
 /** All input for the create `Company` mutation. */
@@ -350,16 +331,6 @@ export type CustomFieldPatch = {
 
 export type DeclinePartnerApplicationInput = {
   applicationId: string;
-};
-
-/** All input for the `deleteCommissionRule` mutation. */
-export type DeleteCommissionRuleInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  rowId: string;
 };
 
 /** All input for the `deleteCompany` mutation. */
@@ -727,6 +698,7 @@ export type PartnerInput = {
   notes?: string | null | undefined;
   organizationId: string;
   ownBuyerIds?: Array<string | null | undefined> | null | undefined;
+  pauseReason?: string | null | undefined;
   pausedOn?: Date | null | undefined;
   payoutMethod?: string | null | undefined;
   personId?: string | null | undefined;
@@ -746,6 +718,7 @@ export type PartnerPatch = {
   endedOn?: Date | null | undefined;
   notes?: string | null | undefined;
   ownBuyerIds?: Array<string | null | undefined> | null | undefined;
+  pauseReason?: string | null | undefined;
   pausedOn?: Date | null | undefined;
   payoutMethod?: string | null | undefined;
   personId?: string | null | undefined;
@@ -992,7 +965,8 @@ export type QuotePatch = {
 export type RecordPartnerPayoutInput = {
   /**
    * The amount paid; the whole amount owed when omitted, which must
-   * reach the program's minimum payout
+   * reach the program's minimum payout unless it is an ended partner's
+   * final payment
    */
   amount?: string | null | undefined;
   /** Their recent posts say they earn from their code */
@@ -1030,6 +1004,10 @@ export type ReferralCodePatch = {
   etsyCouponPending?: boolean | null | undefined;
   rowId?: string | null | undefined;
   updatedAt?: Date | null | undefined;
+};
+
+export type ResendPartnerStatementInput = {
+  payoutId: string;
 };
 
 export type ResolvePartnerConversionInput = {
@@ -1079,22 +1057,28 @@ export type SendPartnerOnboardingInput = {
   partnerId: string;
 };
 
+export type SetCommissionRuleInput = {
+  /**
+   * First sale date the rule applies to (UTC). Today for a first rule,
+   * else 30 days from today, the notice the partner agreement gives
+   */
+  effectiveOn?: Date | null | undefined;
+  /** A partner's rule only: back to the program's default */
+  followDefault?: boolean | null | undefined;
+  /** Rates by approved sales, the first level at 0 */
+  levels?: Array<CommissionLevelInput> | null | undefined;
+  organizationId: string;
+  /** A partner's own rule; the program's default when omitted */
+  partnerId?: string | null | undefined;
+  programId: string;
+  /** Fixed rate as a fraction, e.g. 0.15 for 15% */
+  rate?: string | null | undefined;
+};
+
 export type SetWorkspaceModuleInput = {
   enabled: boolean;
   moduleId: string;
   organizationId: string;
-};
-
-/** All input for the `updateCommissionRule` mutation. */
-export type UpdateCommissionRuleInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  /** An object where the defined keys will be set on the `CommissionRule` being updated. */
-  patch: CommissionRulePatch;
-  rowId: string;
 };
 
 /** All input for the `updateCompany` mutation. */
@@ -1619,11 +1603,11 @@ export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, 
 
 export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null };
 
-export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown };
+export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown, effectiveOn: string | null, createdAt: string | null };
 
 export type ReferralCodeFieldsFragment = { rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean };
 
-export type PartnerFieldsFragment = { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } };
+export type PartnerFieldsFragment = { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } };
 
 export type PartnerProgramsQueryVariables = Exact<{
   organizationId: string;
@@ -1653,28 +1637,21 @@ export type CommissionRulesQueryVariables = Exact<{
 }>;
 
 
-export type CommissionRulesQuery = { commissionRules: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null> } | null };
+export type CommissionRulesQuery = { commissionRules: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown, effectiveOn: string | null, createdAt: string | null } | null> } | null };
 
-export type CreateCommissionRuleMutationVariables = Exact<{
-  input: CreateCommissionRuleInput;
+export type SetCommissionRuleMutationVariables = Exact<{
+  input: SetCommissionRuleInput;
 }>;
 
 
-export type CreateCommissionRuleMutation = { createCommissionRule: { commissionRule: { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null } | null };
+export type SetCommissionRuleMutation = { setCommissionRule: { commissionRule: { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown, effectiveOn: string | null, createdAt: string | null } | null } | null };
 
-export type UpdateCommissionRuleMutationVariables = Exact<{
-  input: UpdateCommissionRuleInput;
+export type CancelCommissionRuleChangeMutationVariables = Exact<{
+  input: CancelCommissionRuleChangeInput;
 }>;
 
 
-export type UpdateCommissionRuleMutation = { updateCommissionRule: { commissionRule: { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown } | null } | null };
-
-export type DeleteCommissionRuleMutationVariables = Exact<{
-  input: DeleteCommissionRuleInput;
-}>;
-
-
-export type DeleteCommissionRuleMutation = { deleteCommissionRule: { deletedCommissionRuleId: string | null } | null };
+export type CancelCommissionRuleChangeMutation = { cancelCommissionRuleChange: { cancelledCount: number } | null };
 
 export type PartnersQueryVariables = Exact<{
   organizationId: string;
@@ -1683,14 +1660,14 @@ export type PartnersQueryVariables = Exact<{
 }>;
 
 
-export type PartnersQuery = { partners: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null> } | null };
+export type PartnersQuery = { partners: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null> } | null };
 
 export type PartnerQueryVariables = Exact<{
   rowId: string;
 }>;
 
 
-export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, welcomeSentOn: string | null, dispatchHeldOn: string | null, agreementText: string | null, agreementSha256: string | null, agreementVersion: string | null, agreementSentAt: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
+export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, welcomeSentOn: string | null, dispatchHeldOn: string | null, agreementText: string | null, agreementSha256: string | null, agreementVersion: string | null, agreementSentAt: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
 
 export type ContactPartnersQueryVariables = Exact<{
   personId?: string | null | undefined;
@@ -1712,7 +1689,7 @@ export type UpdatePartnerMutationVariables = Exact<{
 }>;
 
 
-export type UpdatePartnerMutation = { updatePartner: { partner: { rowId: string, status: string, endedOn: string | null, pausedOn: string | null, agreementSignedOn: string | null } | null } | null };
+export type UpdatePartnerMutation = { updatePartner: { partner: { rowId: string, status: string, endedOn: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null } | null } | null };
 
 export type DeletePartnerMutationVariables = Exact<{
   input: DeletePartnerInput;
@@ -1749,7 +1726,7 @@ export type PartnerStatementsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerStatementsQuery = { partnerStatements: Array<{ partnerId: string, partnerName: string, lifetimeSales: string, levelSales: string, currentRate: string, earned: string, paid: string, owed: string, clawedBack: string, writtenOff: string, payNow: boolean, pendingCount: number, pendingAmount: string, dueCount: number, reviewCount: number, conversionCount: number }> };
+export type PartnerStatementsQuery = { partnerStatements: Array<{ partnerId: string, partnerName: string, lifetimeSales: string, levelSales: string, currentRate: string, earned: string, paid: string, owed: string, clawedBack: string, writtenOff: string, payNow: boolean, finalPayment: boolean, pendingCount: number, pendingAmount: string, dueCount: number, reviewCount: number, conversionCount: number }> };
 
 export type PartnerConversionsQueryVariables = Exact<{
   partnerId: string;
@@ -1767,7 +1744,7 @@ export type PartnerPayoutsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerPayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, note: string | null, voidedAt: string | null, voidReason: string | null } | null> } | null };
+export type PartnerPayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, note: string | null, origin: string, statementSentAt: string | null, voidedAt: string | null, voidReason: string | null } | null> } | null };
 
 export type ImportEtsyPartnerOrdersMutationVariables = Exact<{
   input: ImportEtsyPartnerOrdersInput;
@@ -1816,7 +1793,7 @@ export type WorkspacePayoutsQueryVariables = Exact<{
 }>;
 
 
-export type WorkspacePayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, partnerId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, voidedAt: string | null } | null> } | null };
+export type WorkspacePayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, partnerId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, origin: string, statementSentAt: string | null, voidedAt: string | null } | null> } | null };
 
 export type RecordPartnerPayoutMutationVariables = Exact<{
   input: RecordPartnerPayoutInput;
@@ -1831,6 +1808,13 @@ export type SendPartnerOnboardingMutationVariables = Exact<{
 
 
 export type SendPartnerOnboardingMutation = { sendPartnerOnboarding: { partner: { rowId: string, onboardingDocumentId: string | null, onboardingSentOn: string | null, taxFormStatus: string } | null } | null };
+
+export type ResendPartnerStatementMutationVariables = Exact<{
+  input: ResendPartnerStatementInput;
+}>;
+
+
+export type ResendPartnerStatementMutation = { resendPartnerStatement: { payout: { rowId: string, statementSentAt: string | null } | null } | null };
 
 export type VoidPartnerPayoutMutationVariables = Exact<{
   input: VoidPartnerPayoutInput;
@@ -2189,6 +2173,8 @@ export const CommissionRuleFieldsFragmentDoc = new TypedDocumentString(`
   kind
   rate
   levels
+  effectiveOn
+  createdAt
 }
     `, {"fragmentName":"CommissionRuleFields"});
 export const ReferralCodeFieldsFragmentDoc = new TypedDocumentString(`
@@ -2218,6 +2204,7 @@ export const PartnerFieldsFragmentDoc = new TypedDocumentString(`
   levelSales
   notes
   pausedOn
+  pauseReason
   agreementSignedOn
   person {
     rowId
@@ -5379,6 +5366,8 @@ export const CommissionRulesDocument = new TypedDocumentString(`
   kind
   rate
   levels
+  effectiveOn
+  createdAt
 }`);
 
 export const useCommissionRulesQuery = <
@@ -5462,9 +5451,9 @@ useSuspenseInfiniteCommissionRulesQuery.getKey = (variables: CommissionRulesQuer
 
 useCommissionRulesQuery.fetcher = (variables: CommissionRulesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<CommissionRulesQuery, CommissionRulesQueryVariables>(CommissionRulesDocument, variables, options);
 
-export const CreateCommissionRuleDocument = new TypedDocumentString(`
-    mutation CreateCommissionRule($input: CreateCommissionRuleInput!) {
-  createCommissionRule(input: $input) {
+export const SetCommissionRuleDocument = new TypedDocumentString(`
+    mutation SetCommissionRule($input: SetCommissionRuleInput!) {
+  setCommissionRule(input: $input) {
     commissionRule {
       ...CommissionRuleFields
     }
@@ -5477,86 +5466,53 @@ export const CreateCommissionRuleDocument = new TypedDocumentString(`
   kind
   rate
   levels
+  effectiveOn
+  createdAt
 }`);
 
-export const useCreateCommissionRuleMutation = <
+export const useSetCommissionRuleMutation = <
       TError = unknown,
       TContext = unknown
-    >(options?: UseMutationOptions<CreateCommissionRuleMutation, TError, CreateCommissionRuleMutationVariables, TContext>) => {
+    >(options?: UseMutationOptions<SetCommissionRuleMutation, TError, SetCommissionRuleMutationVariables, TContext>) => {
     
-    return useMutation<CreateCommissionRuleMutation, TError, CreateCommissionRuleMutationVariables, TContext>(
+    return useMutation<SetCommissionRuleMutation, TError, SetCommissionRuleMutationVariables, TContext>(
       {
-    mutationKey: ['CreateCommissionRule'],
-    mutationFn: (variables?: CreateCommissionRuleMutationVariables) => graphqlFetch<CreateCommissionRuleMutation, CreateCommissionRuleMutationVariables>(CreateCommissionRuleDocument, variables)(),
+    mutationKey: ['SetCommissionRule'],
+    mutationFn: (variables?: SetCommissionRuleMutationVariables) => graphqlFetch<SetCommissionRuleMutation, SetCommissionRuleMutationVariables>(SetCommissionRuleDocument, variables)(),
     ...options
   }
     )};
 
-useCreateCommissionRuleMutation.getKey = () => ['CreateCommissionRule'];
+useSetCommissionRuleMutation.getKey = () => ['SetCommissionRule'];
 
 
-useCreateCommissionRuleMutation.fetcher = (variables: CreateCommissionRuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreateCommissionRuleMutation, CreateCommissionRuleMutationVariables>(CreateCommissionRuleDocument, variables, options);
+useSetCommissionRuleMutation.fetcher = (variables: SetCommissionRuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<SetCommissionRuleMutation, SetCommissionRuleMutationVariables>(SetCommissionRuleDocument, variables, options);
 
-export const UpdateCommissionRuleDocument = new TypedDocumentString(`
-    mutation UpdateCommissionRule($input: UpdateCommissionRuleInput!) {
-  updateCommissionRule(input: $input) {
-    commissionRule {
-      ...CommissionRuleFields
-    }
-  }
-}
-    fragment CommissionRuleFields on CommissionRule {
-  rowId
-  programId
-  partnerId
-  kind
-  rate
-  levels
-}`);
-
-export const useUpdateCommissionRuleMutation = <
-      TError = unknown,
-      TContext = unknown
-    >(options?: UseMutationOptions<UpdateCommissionRuleMutation, TError, UpdateCommissionRuleMutationVariables, TContext>) => {
-    
-    return useMutation<UpdateCommissionRuleMutation, TError, UpdateCommissionRuleMutationVariables, TContext>(
-      {
-    mutationKey: ['UpdateCommissionRule'],
-    mutationFn: (variables?: UpdateCommissionRuleMutationVariables) => graphqlFetch<UpdateCommissionRuleMutation, UpdateCommissionRuleMutationVariables>(UpdateCommissionRuleDocument, variables)(),
-    ...options
-  }
-    )};
-
-useUpdateCommissionRuleMutation.getKey = () => ['UpdateCommissionRule'];
-
-
-useUpdateCommissionRuleMutation.fetcher = (variables: UpdateCommissionRuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdateCommissionRuleMutation, UpdateCommissionRuleMutationVariables>(UpdateCommissionRuleDocument, variables, options);
-
-export const DeleteCommissionRuleDocument = new TypedDocumentString(`
-    mutation DeleteCommissionRule($input: DeleteCommissionRuleInput!) {
-  deleteCommissionRule(input: $input) {
-    deletedCommissionRuleId
+export const CancelCommissionRuleChangeDocument = new TypedDocumentString(`
+    mutation CancelCommissionRuleChange($input: CancelCommissionRuleChangeInput!) {
+  cancelCommissionRuleChange(input: $input) {
+    cancelledCount
   }
 }
     `);
 
-export const useDeleteCommissionRuleMutation = <
+export const useCancelCommissionRuleChangeMutation = <
       TError = unknown,
       TContext = unknown
-    >(options?: UseMutationOptions<DeleteCommissionRuleMutation, TError, DeleteCommissionRuleMutationVariables, TContext>) => {
+    >(options?: UseMutationOptions<CancelCommissionRuleChangeMutation, TError, CancelCommissionRuleChangeMutationVariables, TContext>) => {
     
-    return useMutation<DeleteCommissionRuleMutation, TError, DeleteCommissionRuleMutationVariables, TContext>(
+    return useMutation<CancelCommissionRuleChangeMutation, TError, CancelCommissionRuleChangeMutationVariables, TContext>(
       {
-    mutationKey: ['DeleteCommissionRule'],
-    mutationFn: (variables?: DeleteCommissionRuleMutationVariables) => graphqlFetch<DeleteCommissionRuleMutation, DeleteCommissionRuleMutationVariables>(DeleteCommissionRuleDocument, variables)(),
+    mutationKey: ['CancelCommissionRuleChange'],
+    mutationFn: (variables?: CancelCommissionRuleChangeMutationVariables) => graphqlFetch<CancelCommissionRuleChangeMutation, CancelCommissionRuleChangeMutationVariables>(CancelCommissionRuleChangeDocument, variables)(),
     ...options
   }
     )};
 
-useDeleteCommissionRuleMutation.getKey = () => ['DeleteCommissionRule'];
+useCancelCommissionRuleChangeMutation.getKey = () => ['CancelCommissionRuleChange'];
 
 
-useDeleteCommissionRuleMutation.fetcher = (variables: DeleteCommissionRuleMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeleteCommissionRuleMutation, DeleteCommissionRuleMutationVariables>(DeleteCommissionRuleDocument, variables, options);
+useCancelCommissionRuleChangeMutation.fetcher = (variables: CancelCommissionRuleChangeMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CancelCommissionRuleChangeMutation, CancelCommissionRuleChangeMutationVariables>(CancelCommissionRuleChangeDocument, variables, options);
 
 export const PartnersDocument = new TypedDocumentString(`
     query Partners($organizationId: String!, $first: Int, $after: Cursor) {
@@ -5598,6 +5554,7 @@ fragment PartnerFields on Partner {
   levelSales
   notes
   pausedOn
+  pauseReason
   agreementSignedOn
   person {
     rowId
@@ -5746,6 +5703,7 @@ fragment PartnerFields on Partner {
   levelSales
   notes
   pausedOn
+  pauseReason
   agreementSignedOn
   person {
     rowId
@@ -5971,6 +5929,7 @@ export const UpdatePartnerDocument = new TypedDocumentString(`
       status
       endedOn
       pausedOn
+      pauseReason
       agreementSignedOn
     }
   }
@@ -6137,6 +6096,7 @@ export const PartnerStatementsDocument = new TypedDocumentString(`
     clawedBack
     writtenOff
     payNow
+    finalPayment
     pendingCount
     pendingAmount
     dueCount
@@ -6360,6 +6320,8 @@ export const PartnerPayoutsDocument = new TypedDocumentString(`
       method
       reference
       note
+      origin
+      statementSentAt
       voidedAt
       voidReason
     }
@@ -6802,6 +6764,8 @@ export const WorkspacePayoutsDocument = new TypedDocumentString(`
       paidOn
       method
       reference
+      origin
+      statementSentAt
       voidedAt
     }
   }
@@ -6948,6 +6912,35 @@ useSendPartnerOnboardingMutation.getKey = () => ['SendPartnerOnboarding'];
 
 
 useSendPartnerOnboardingMutation.fetcher = (variables: SendPartnerOnboardingMutationVariables, options?: RequestInit['headers']) => graphqlFetch<SendPartnerOnboardingMutation, SendPartnerOnboardingMutationVariables>(SendPartnerOnboardingDocument, variables, options);
+
+export const ResendPartnerStatementDocument = new TypedDocumentString(`
+    mutation ResendPartnerStatement($input: ResendPartnerStatementInput!) {
+  resendPartnerStatement(input: $input) {
+    payout {
+      rowId
+      statementSentAt
+    }
+  }
+}
+    `);
+
+export const useResendPartnerStatementMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<ResendPartnerStatementMutation, TError, ResendPartnerStatementMutationVariables, TContext>) => {
+    
+    return useMutation<ResendPartnerStatementMutation, TError, ResendPartnerStatementMutationVariables, TContext>(
+      {
+    mutationKey: ['ResendPartnerStatement'],
+    mutationFn: (variables?: ResendPartnerStatementMutationVariables) => graphqlFetch<ResendPartnerStatementMutation, ResendPartnerStatementMutationVariables>(ResendPartnerStatementDocument, variables)(),
+    ...options
+  }
+    )};
+
+useResendPartnerStatementMutation.getKey = () => ['ResendPartnerStatement'];
+
+
+useResendPartnerStatementMutation.fetcher = (variables: ResendPartnerStatementMutationVariables, options?: RequestInit['headers']) => graphqlFetch<ResendPartnerStatementMutation, ResendPartnerStatementMutationVariables>(ResendPartnerStatementDocument, variables, options);
 
 export const VoidPartnerPayoutDocument = new TypedDocumentString(`
     mutation VoidPartnerPayout($input: VoidPartnerPayoutInput!) {

@@ -22,6 +22,8 @@ fragment CommissionRuleFields on CommissionRule {
   kind
   rate
   levels
+  effectiveOn
+  createdAt
 }
 
 fragment ReferralCodeFields on ReferralCode {
@@ -49,6 +51,7 @@ fragment PartnerFields on Partner {
   levelSales
   notes
   pausedOn
+  pauseReason
   agreementSignedOn
   person {
     rowId
@@ -106,25 +109,18 @@ query CommissionRules($organizationId: String!, $first: Int, $after: Cursor) {
   }
 }
 
-mutation CreateCommissionRule($input: CreateCommissionRuleInput!) {
-  createCommissionRule(input: $input) {
+# A commission rule change from a day on; earlier sales keep their terms
+mutation SetCommissionRule($input: SetCommissionRuleInput!) {
+  setCommissionRule(input: $input) {
     commissionRule {
       ...CommissionRuleFields
     }
   }
 }
 
-mutation UpdateCommissionRule($input: UpdateCommissionRuleInput!) {
-  updateCommissionRule(input: $input) {
-    commissionRule {
-      ...CommissionRuleFields
-    }
-  }
-}
-
-mutation DeleteCommissionRule($input: DeleteCommissionRuleInput!) {
-  deleteCommissionRule(input: $input) {
-    deletedCommissionRuleId
+mutation CancelCommissionRuleChange($input: CancelCommissionRuleChangeInput!) {
+  cancelCommissionRuleChange(input: $input) {
+    cancelledCount
   }
 }
 
@@ -197,6 +193,7 @@ mutation UpdatePartner($input: UpdatePartnerInput!) {
       status
       endedOn
       pausedOn
+      pauseReason
       agreementSignedOn
     }
   }
@@ -251,6 +248,7 @@ query PartnerStatements(
     clawedBack
     writtenOff
     payNow
+    finalPayment
     pendingCount
     pendingAmount
     dueCount
@@ -308,6 +306,8 @@ query PartnerPayouts($partnerId: UUID!, $first: Int, $after: Cursor) {
       method
       reference
       note
+      origin
+      statementSentAt
       voidedAt
       voidReason
     }
@@ -451,6 +451,8 @@ query WorkspacePayouts($organizationId: String!, $first: Int, $after: Cursor) {
       paidOn
       method
       reference
+      origin
+      statementSentAt
       voidedAt
     }
   }
@@ -472,6 +474,15 @@ mutation SendPartnerOnboarding($input: SendPartnerOnboardingInput!) {
       onboardingDocumentId
       onboardingSentOn
       taxFormStatus
+    }
+  }
+}
+
+mutation ResendPartnerStatement($input: ResendPartnerStatementInput!) {
+  resendPartnerStatement(input: $input) {
+    payout {
+      rowId
+      statementSentAt
     }
   }
 }

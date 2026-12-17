@@ -960,3 +960,182 @@ describe("demo partner dispatch", () => {
     expect(defaultPartnerWelcome.blanks).toContain("[CODE]");
   });
 });
+
+describe("demo partner terms", () => {
+  type Rule = {
+    rowId: string;
+    partnerId: string | null;
+    rate: string | null;
+    effectiveOn: string | null;
+  };
+  type Statement = {
+    partnerId: string;
+    partnerName: string;
+    owed: string;
+    payNow: boolean;
+    finalPayment: boolean;
+    pendingCount: number;
+  };
+
+  const programId = async () => {
+    const id = (
+      await resolveDemoOperation<{
+        partnerPrograms: { nodes: { rowId: string }[] };
+      }>("query PartnerPrograms($organizationId: String!) { x }")
+    ).partnerPrograms.nodes[0]?.rowId;
+    if (!id) throw new Error("missing sample program");
+
+    return id;
+  };
+  const rules = async () =>
+    (
+      await resolveDemoOperation<{ commissionRules: { nodes: Rule[] } }>(
+        "query CommissionRules($organizationId: String!) { x }",
+        { organizationId: "demo" },
+      )
+    ).commissionRules.nodes;
+  const statement = async (name: string) => {
+    const { partnerStatements } = await resolveDemoOperation<{
+      partnerStatements: Statement[];
+    }>("query PartnerStatements($organizationId: String!) { x }", {
+      programId: await programId(),
+    });
+    const found = partnerStatements.find((s) => s.partnerName === name);
+    if (!found) throw new Error(`missing statement for ${name}`);
+
+    return found;
+  };
+  const updatePartner = async (rowId: string, patch: Record<string, unknown>) =>
+    resolveDemoOperation<{
+      updatePartner: {
+        partner: { pausedOn: string | null; pauseReason: string | null };
+      };
+    }>("mutation UpdatePartner($input: X!) { x }", { input: { rowId, patch } });
+
+  it("schedules a rate change without touching the rule in force, and cancels it", async () => {
+    const before = (await rules()).filter((r) => !r.partnerId);
+
+    const { setCommissionRule } = await resolveDemoOperation<{
+      setCommissionRule: { commissionRule: Rule };
+    }>("mutation SetCommissionRule($input: X!) { x }", {
+      input: {
+        organizationId: "demo",
+        programId: await programId(),
+        rate: "0.2",
+        effectiveOn: new Date("2099-01-16T00:00:00.000Z"),
+      },
+    });
+
+    expect(setCommissionRule.commissionRule).toMatchObject({
+      rate: "0.2000",
+      effectiveOn: "2099-01-16",
+    });
+    expect((await rules()).filter((r) => !r.partnerId)).toHaveLength(
+      before.length + 1,
+    );
+    expect((await statement("Nora Quill")).partnerId).toBeTruthy();
+
+    const { cancelCommissionRuleChange } = await resolveDemoOperation<{
+      cancelCommissionRuleChange: { cancelledCount: number };
+    }>("mutation CancelCommissionRuleChange($input: X!) { x }", {
+      input: { organizationId: "demo", programId: await programId() },
+    });
+
+    expect(cancelCommissionRuleChange.cancelledCount).toBe(1);
+    expect((await rules()).filter((r) => !r.partnerId)).toHaveLength(
+      before.length,
+    );
+  });
+
+  it("refuses a pause without a reason, and clears the reason on resume", async () => {
+    const felix = (await statement("Felix Marsh")).partnerId;
+
+    await expect(updatePartner(felix, { status: "paused" })).rejects.toThrow(
+      "Say why you are pausing",
+    );
+
+    const paused = await updatePartner(felix, {
+      status: "paused",
+      pauseReason: "Posted the code on a deal site",
+    });
+    expect(paused.updatePartner.partner.pauseReason).toBe(
+      "Posted the code on a deal site",
+    );
+    expect(paused.updatePartner.partner.pausedOn).not.toBeNull();
+
+    const resumed = await updatePartner(felix, { status: "approved" });
+    expect(resumed.updatePartner.partner).toMatchObject({
+      pausedOn: null,
+      pauseReason: null,
+    });
+  });
+
+  it("pays a removed partner's last balance as a final payment, even below the minimum", async () => {
+    const nora = (await statement("Nora Quill")).partnerId;
+    await updatePartner(nora, { status: "removed" });
+
+    // A sale still on hold keeps it from being final
+    expect(await statement("Nora Quill")).toMatchObject({
+      finalPayment: false,
+    });
+
+    const { commissions } = await resolveDemoOperation<{
+      commissions: { nodes: { rowId: string; partnerId: string }[] };
+    }>(
+      "query StatusCommissions($organizationId: String!, $status: String!) { x }",
+      {
+        organizationId: "demo",
+        status: "pending",
+      },
+    );
+    for (const c of commissions.nodes.filter((c) => c.partnerId === nora))
+      await resolveDemoOperation(
+        "mutation ReversePartnerCommission($input: X!) { x }",
+        { input: { commissionId: c.rowId, reason: "OTHER", note: null } },
+      );
+
+    const final = await statement("Nora Quill");
+    expect(final).toMatchObject({ finalPayment: true, payNow: true });
+    expect(Number(final.owed)).toBeLessThan(25);
+
+    const { recordPartnerPayout } = await resolveDemoOperation<{
+      recordPartnerPayout: {
+        payout: { rowId: string; statementSentAt: string | null };
+      };
+    }>("mutation RecordPartnerPayout($input: X!) { x }", {
+      input: { partnerId: nora, paidOn: new Date(), disclosureChecked: true },
+    });
+    expect(recordPartnerPayout.payout.statementSentAt).not.toBeNull();
+    expect(await statement("Nora Quill")).toMatchObject({
+      owed: "0.00",
+      finalPayment: false,
+    });
+  });
+
+  it("sends a statement again, refusing a voided payment", async () => {
+    const { payouts } = await resolveDemoOperation<{
+      payouts: { nodes: { rowId: string; voidedAt: string | null }[] };
+    }>("query WorkspacePayouts($organizationId: String!) { x }", {
+      organizationId: "demo",
+    });
+    const voided = payouts.nodes.find((p) => p.voidedAt);
+    const live = payouts.nodes.find((p) => !p.voidedAt);
+    if (!voided || !live) throw new Error("missing sample payments");
+
+    await expect(
+      resolveDemoOperation(
+        "mutation ResendPartnerStatement($input: X!) { x }",
+        {
+          input: { payoutId: voided.rowId },
+        },
+      ),
+    ).rejects.toThrow("voided");
+
+    const { resendPartnerStatement } = await resolveDemoOperation<{
+      resendPartnerStatement: { payout: { statementSentAt: string | null } };
+    }>("mutation ResendPartnerStatement($input: X!) { x }", {
+      input: { payoutId: live.rowId },
+    });
+    expect(resendPartnerStatement.payout.statementSentAt).not.toBeNull();
+  });
+});

@@ -1157,6 +1157,7 @@ const createPartnerData = (people: Row[]) => {
     kind: "percent",
     rate: "0.1500",
     levels: null,
+    effectiveOn: d("2026-07-28"),
     createdAt: program.createdAt,
     updatedAt: program.createdAt,
   };
@@ -1209,6 +1210,7 @@ const createPartnerData = (people: Row[]) => {
         startedOn: d(started),
         endedOn: removedOn ? d(removedOn) : null,
         pausedOn: null,
+        pauseReason: null,
         agreementSignedOn: agreementSigned ? d(agreementSigned) : null,
         onboardingDocumentId: null,
         onboardingSentOn: null,
@@ -1256,6 +1258,7 @@ const createPartnerData = (people: Row[]) => {
     recordedBy: null,
     origin: "mantle",
     disclosureChecked: true,
+    statementSentAt: ts("2026-10-05"),
     voidedAt: null,
     voidReason: null,
     createdAt: ts("2026-10-05"),
@@ -1270,6 +1273,7 @@ const createPartnerData = (people: Row[]) => {
     amount: money(21),
     paidOn: d("2026-10-20"),
     reference: "PP-3K92-20261020",
+    statementSentAt: ts("2026-10-20"),
     createdAt: ts("2026-10-20"),
     updatedAt: ts("2026-10-20"),
   };
