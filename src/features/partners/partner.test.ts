@@ -22,6 +22,18 @@ import {
 } from "./partner";
 
 describe("partnerDisplayName", () => {
+  it("includes the contact's middle name", () => {
+    expect(
+      partnerDisplayName({
+        person: {
+          firstName: "Audrey",
+          middleName: "Lorea",
+          lastName: "Thweatt",
+        },
+      }),
+    ).toBe("Audrey Lorea Thweatt");
+  });
+
   it("prefers the person, then the company", () => {
     expect(
       partnerDisplayName({

@@ -23,7 +23,11 @@ interface ListPartner {
   rowId: string;
   programId: string;
   status: string;
-  person?: { firstName?: string | null; lastName?: string | null } | null;
+  person?: {
+    firstName?: string | null;
+    middleName?: string | null;
+    lastName?: string | null;
+  } | null;
   company?: { name?: string | null } | null;
   referralCodes: { nodes: ({ code: string; active: boolean } | null)[] };
 }

@@ -113,6 +113,7 @@ const NewPartnerPage = () => {
             person: {
               organizationId,
               firstName: draft.firstName.trim(),
+              middleName: draft.middleName.trim() || null,
               lastName: draft.lastName.trim(),
               emails: email ? [email] : [],
             },
