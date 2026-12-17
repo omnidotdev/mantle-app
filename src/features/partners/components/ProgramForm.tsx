@@ -48,7 +48,7 @@ const Field = ({
 interface ProgramFormProps {
   draft: ProgramDraft;
   onDraftChange: (draft: ProgramDraft) => void;
-  /** Put the standard agreement back, for the current settings */
+  /** Put the standard agreement back */
   onResetTerms: () => void;
   /** Mantle's welcome email and the blanks it may hold, once loaded */
   welcomeDefault?: {
@@ -405,10 +405,44 @@ const ProgramForm = ({
               />
             )}
             <p className="text-xs text-muted-foreground">
-              Each partner's page fills in [PARTNER NAME], [CODE], [START DATE],
-              [PAYMENT METHOD], and [10] (the buyer discount). The commission
-              line follows the rate above unless you rewrite it.
+              Each partner's agreement fills its blanks from your workspace
+              settings ([COMPANY NAME], [BRAND], [STATE OF FORMATION], [ENTITY
+              TYPE], [PRIVACY URL]), this program ([DISCOUNT], [RATE], [HOLD
+              DAYS], [MINIMUM], [SHOP], [LINK], [VERSION]) and the partner
+              ([PARTNER NAME], [CODE], [START DATE], [PAYMENT METHOD]). It is
+              never sent with a blank left.
             </p>
+            <p className="text-xs text-muted-foreground">
+              The standard agreement is a starting point, not legal advice.
+              Review it for your business before partners sign it.
+            </p>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field
+              id="program-terms-version"
+              label="Version"
+              hint="Raise it whenever what the agreement says changes after a partner was sent it"
+            >
+              <Input
+                id="program-terms-version"
+                type="number"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                value={draft.termsVersion}
+                onChange={(e) => set("termsVersion", e.target.value)}
+                required
+              />
+            </Field>
+            <Field id="program-terms-version-date" label="Version date">
+              <Input
+                id="program-terms-version-date"
+                type="date"
+                value={draft.termsVersionDate}
+                onChange={(e) => set("termsVersionDate", e.target.value)}
+                required
+              />
+            </Field>
           </div>
         </SectionCard>
 

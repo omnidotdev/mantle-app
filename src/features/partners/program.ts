@@ -1,9 +1,13 @@
 import {
-  defaultAgreement,
+  DEFAULT_AGREEMENT,
   shortCompanyName,
 } from "@/features/partners/agreement";
 import { validateLevels } from "@/features/partners/levels";
-import { percentToRate, rateToPercent } from "@/features/partners/partner";
+import {
+  dateInput,
+  percentToRate,
+  rateToPercent,
+} from "@/features/partners/partner";
 import { sameTerms } from "@/features/partners/rules";
 
 import type { AgreementRule } from "@/features/partners/agreement";
@@ -27,6 +31,13 @@ export interface ProgramDraft {
   ratePercent: string;
   levels: LevelRow[];
   terms: string;
+  /**
+   * The agreement's version and the day it was set, as its `[VERSION]` blank
+   * states them. Raised whenever what it says changes after a partner was
+   * sent it
+   */
+  termsVersion: string;
+  termsVersionDate: string;
   /** Where partner emails come from; the workspace email when empty */
   partnerSenderEmail: string;
   /** The welcome a dispatched partner gets; Mantle's default when empty */
@@ -60,32 +71,22 @@ export const draftRule = (draft: ProgramDraft): AgreementRule =>
         ),
       };
 
-/** The standard agreement for the draft's current settings */
-export const draftAgreement = (
-  draft: ProgramDraft,
-  companyName: string | null | undefined,
-): string =>
-  defaultAgreement({
-    companyName,
-    etsyShop: draft.etsyShop,
-    holdDays: Number(draft.holdDays) || 0,
-    minimumPayout: draft.minimumPayout || "0",
-    rule: draftRule(draft),
-  });
-
 /**
  * A new program's settings: one 15% rate, 10% off for buyers, a 30-day hold,
- * a $25 minimum payment, and the standard agreement
+ * a $25 minimum payment, and the standard agreement as version 1 from `today`
  */
 export const defaultProgramDraft = ({
   workspaceName,
   companyName,
+  today,
 }: {
   workspaceName: string;
   companyName: string | null | undefined;
+  /** Today (YYYY-MM-DD) */
+  today: string;
 }): ProgramDraft => {
   const owner = shortCompanyName(companyName ?? "") || workspaceName.trim();
-  const draft: ProgramDraft = {
+  return {
     name: owner ? `${owner} Partners` : "Partners",
     etsyShop: "",
     buyerDiscountPercent: "10",
@@ -94,13 +95,13 @@ export const defaultProgramDraft = ({
     ruleMode: "flat",
     ratePercent: DEFAULT_RATE_PERCENT,
     levels: DEFAULT_LEVEL_ROWS,
-    terms: "",
+    terms: DEFAULT_AGREEMENT,
+    termsVersion: "1",
+    termsVersionDate: today,
     partnerSenderEmail: "",
     welcomeSubject: "",
     welcomeMessage: "",
   };
-
-  return { ...draft, terms: draftAgreement(draft, companyName) };
 };
 
 /** A saved program and its default rule, back in the form */
@@ -112,6 +113,8 @@ export const programDraftFromRecord = (
     holdDays: number;
     minimumPayout: string;
     terms: string | null;
+    termsVersion: number;
+    termsVersionDate: string;
     partnerSenderEmail?: string | null;
     welcomeSubject?: string | null;
     welcomeMessage?: string | null;
@@ -135,6 +138,8 @@ export const programDraftFromRecord = (
         }))
       : DEFAULT_LEVEL_ROWS,
     terms: program.terms ?? "",
+    termsVersion: String(program.termsVersion),
+    termsVersionDate: program.termsVersionDate.slice(0, 10),
     partnerSenderEmail: program.partnerSenderEmail ?? "",
     welcomeSubject: program.welcomeSubject ?? "",
     welcomeMessage: program.welcomeMessage ?? "",
@@ -182,6 +187,14 @@ export const validateProgramDraft = (draft: ProgramDraft): string | null => {
     return "The minimum payment must be an amount, 0 or more";
   }
 
+  if (!isWhole(draft.termsVersion) || Number(draft.termsVersion) < 1) {
+    return "The agreement's version must be a whole number, 1 or more";
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.termsVersionDate.trim())) {
+    return "Enter the day the agreement's version was set";
+  }
+
   const sender = draft.partnerSenderEmail.trim();
   if (sender && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender)) {
     return "Enter the partner sender as an email address, e.g. partners@yourshop.com";
@@ -215,6 +228,8 @@ export const programInput = (draft: ProgramDraft) => ({
   holdDays: Number(draft.holdDays),
   minimumPayout: Number(draft.minimumPayout).toFixed(2),
   terms: draft.terms.trim() ? draft.terms : null,
+  termsVersion: Number(draft.termsVersion),
+  termsVersionDate: dateInput(draft.termsVersionDate.trim()),
   partnerSenderEmail: draft.partnerSenderEmail.trim().toLowerCase() || null,
   welcomeSubject: draft.welcomeSubject.trim() || null,
   welcomeMessage: draft.welcomeMessage.trim() ? draft.welcomeMessage : null,

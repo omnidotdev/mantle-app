@@ -13,7 +13,10 @@ import PageHeader from "@/components/core/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { formatDate } from "@/features/invoices/types/invoice";
-import { replaceCommission } from "@/features/partners/agreement";
+import {
+  DEFAULT_AGREEMENT,
+  replaceCommission,
+} from "@/features/partners/agreement";
 import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
 import ProgramForm, {
   PROGRAM_FORM_ID,
@@ -22,7 +25,6 @@ import ScheduledRuleChange from "@/features/partners/components/ScheduledRuleCha
 import { dateInput, todayKey } from "@/features/partners/partner";
 import {
   defaultProgramDraft,
-  draftAgreement,
   draftRule,
   programDraftFromRecord,
   programInput,
@@ -50,7 +52,7 @@ import {
   useSetCommissionRuleMutation,
   useUpdatePartnerProgramMutation,
 } from "@/generated/graphql";
-import { partnerErrorMessage } from "@/lib/graphql/errors";
+import { graphqlErrorCode, partnerErrorMessage } from "@/lib/graphql/errors";
 
 import type { ProgramDraft } from "@/features/partners/program";
 
@@ -75,8 +77,6 @@ const ProgramPage = () => {
   const welcomeDefault = welcomeData?.defaultPartnerWelcome ?? null;
 
   const [draft, setDraft] = useState<ProgramDraft | null>(null);
-  // A new program's agreement follows its settings until the terms are edited
-  const [termsEdited, setTermsEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   // The day a change to the commission takes effect, the agreement's notice by default
   const [effectiveOn, setEffectiveOn] = useState(() => noticeDate(todayKey()));
@@ -89,7 +89,11 @@ const ProgramPage = () => {
     setDraft(
       program
         ? programDraftFromRecord(program, defaultRule)
-        : defaultProgramDraft({ workspaceName, companyName }),
+        : defaultProgramDraft({
+            workspaceName,
+            companyName,
+            today: todayKey(),
+          }),
     );
   }, [
     draft,
@@ -120,14 +124,9 @@ const ProgramPage = () => {
   const handleDraftChange = (next: ProgramDraft) => {
     if (!draft) return;
     const termsChanged = next.terms !== draft.terms;
-    if (termsChanged) setTermsEdited(true);
 
-    if (!program && !termsEdited && !termsChanged) {
-      setDraft({ ...next, terms: draftAgreement(next, companyName) });
-      return;
-    }
-
-    // Keep the agreement's standard commission line in step with the rule
+    // Keep an older agreement's written commission line in step with the
+    // rule (the standard agreement states it through [RATE])
     setDraft(
       termsChanged
         ? next
@@ -144,8 +143,7 @@ const ProgramPage = () => {
 
   const handleResetTerms = () => {
     if (!draft) return;
-    setTermsEdited(false);
-    setDraft({ ...draft, terms: draftAgreement(draft, companyName) });
+    setDraft({ ...draft, terms: DEFAULT_AGREEMENT });
   };
 
   const handleSave = async () => {
@@ -187,9 +185,25 @@ const ProgramPage = () => {
         programId = result.createPartnerProgram?.partnerProgram?.rowId;
       }
     } catch (err) {
-      toast.error(
-        partnerErrorMessage(err, "Could not save the program. Try again."),
-      );
+      // Partners hold the current version: offer the next one to save as
+      if (
+        graphqlErrorCode(err) === "TERMS_VERSION_REQUIRED" &&
+        program &&
+        Number(draft.termsVersion) <= program.termsVersion
+      ) {
+        setDraft({
+          ...draft,
+          termsVersion: String(program.termsVersion + 1),
+          termsVersionDate: todayKey(),
+        });
+        toast.error(
+          `${partnerErrorMessage(err, "Save the change as a new version.")} The version is now ${program.termsVersion + 1}: save again to confirm.`,
+        );
+      } else {
+        toast.error(
+          partnerErrorMessage(err, "Could not save the program. Try again."),
+        );
+      }
       setSaving(false);
       return;
     }

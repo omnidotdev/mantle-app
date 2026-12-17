@@ -17,7 +17,8 @@ const money = (value: number) => formatCurrency(value.toFixed(2));
 
 /**
  * "Final payment" for an ended partner whose last hold cleared, else "Pay
- * now" when the balance reaches the minimum, and orders to review
+ * now" when the balance reaches the minimum, an agreement older than the
+ * program's, and orders to review
  */
 const Flags = ({ row }: { row: PartnerListRow }) => {
   const flags: ReactNode[] = [];
@@ -33,6 +34,16 @@ const Flags = ({ row }: { row: PartnerListRow }) => {
   } else if (row.payNow) {
     flags.push(
       <StatusBadge key="pay" status="pay" label="Pay now" tone="success" />,
+    );
+  }
+  if (row.agreementOutdated) {
+    flags.push(
+      <StatusBadge
+        key="agreement"
+        status="agreement-outdated"
+        label="Older agreement"
+        tone="warning"
+      />,
     );
   }
   if (row.reviewCount > 0) {
@@ -111,6 +122,19 @@ const PartnerTable = ({ rows, onOpen, emptyState }: PartnerTableProps) => {
             {formatRate(row.original.currentRate)}
           </span>
         ),
+      },
+      {
+        id: "agreementVersion",
+        accessorKey: "agreementVersion",
+        header: "Agreement",
+        cell: ({ row }) =>
+          row.original.agreementVersion == null ? (
+            <EmptyValue />
+          ) : (
+            <span className="tabular">
+              Version {row.original.agreementVersion}
+            </span>
+          ),
       },
       {
         id: "conversionCount",

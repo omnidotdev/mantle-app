@@ -638,6 +638,7 @@ export type OrganizationSettingInput = {
   country?: string | null | undefined;
   createdAt?: Date | null | undefined;
   email?: string | null | undefined;
+  entityType?: string | null | undefined;
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   organizationId: string;
@@ -645,10 +646,12 @@ export type OrganizationSettingInput = {
   peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
+  privacyUrl?: string | null | undefined;
   registrationState?: string | null | undefined;
   rowId?: string | null | undefined;
   signerTitle?: string | null | undefined;
   state?: string | null | undefined;
+  stateOfFormation?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
 };
@@ -665,16 +668,19 @@ export type OrganizationSettingPatch = {
   country?: string | null | undefined;
   createdAt?: Date | null | undefined;
   email?: string | null | undefined;
+  entityType?: string | null | undefined;
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   peopleFromKeystoneForms?: boolean | null | undefined;
   peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
   postalCode?: string | null | undefined;
+  privacyUrl?: string | null | undefined;
   registrationState?: string | null | undefined;
   rowId?: string | null | undefined;
   signerTitle?: string | null | undefined;
   state?: string | null | undefined;
+  stateOfFormation?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
 };
@@ -743,6 +749,8 @@ export type PartnerProgramInput = {
   rowId?: string | null | undefined;
   status?: string | null | undefined;
   terms?: string | null | undefined;
+  termsVersion?: number | null | undefined;
+  termsVersionDate?: Date | null | undefined;
   updatedAt?: Date | null | undefined;
   welcomeMessage?: string | null | undefined;
   welcomeSubject?: string | null | undefined;
@@ -761,6 +769,8 @@ export type PartnerProgramPatch = {
   rowId?: string | null | undefined;
   status?: string | null | undefined;
   terms?: string | null | undefined;
+  termsVersion?: number | null | undefined;
+  termsVersionDate?: Date | null | undefined;
   updatedAt?: Date | null | undefined;
   welcomeMessage?: string | null | undefined;
   welcomeSubject?: string | null | undefined;
@@ -1049,9 +1059,9 @@ export type SavedViewPatch = {
 
 export type SendPartnerOnboardingInput = {
   /**
-   * The agreement as the partner page shows it, with the partner's
-   * details (and any custom deal) filled in. The program's agreement,
-   * filled in with the partner's details, when omitted
+   * The agreement to send in place of the program's. Its blanks are
+   * filled the same way. The program's agreement, filled in for the
+   * partner (see Partner.agreementDraft), when omitted
    */
   agreement?: string | null | undefined;
   partnerId: string;
@@ -1601,34 +1611,34 @@ export type KeystoneFormMessageQueryVariables = Exact<{
 
 export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
 
-export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null };
+export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null };
 
 export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown, effectiveOn: string | null, createdAt: string | null };
 
 export type ReferralCodeFieldsFragment = { rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean };
 
-export type PartnerFieldsFragment = { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, person: { rowId: string, firstName: string, middleName: string | null, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } };
+export type PartnerFieldsFragment = { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, agreementVersion: string | null, agreementTermsVersion: number | null, person: { rowId: string, firstName: string, middleName: string | null, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } };
 
 export type PartnerProgramsQueryVariables = Exact<{
   organizationId: string;
 }>;
 
 
-export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null> } | null };
+export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null> } | null };
 
 export type CreatePartnerProgramMutationVariables = Exact<{
   input: CreatePartnerProgramInput;
 }>;
 
 
-export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null } | null };
+export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null } | null };
 
 export type UpdatePartnerProgramMutationVariables = Exact<{
   input: UpdatePartnerProgramInput;
 }>;
 
 
-export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null } | null };
+export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null } | null };
 
 export type CommissionRulesQueryVariables = Exact<{
   organizationId: string;
@@ -1660,14 +1670,14 @@ export type PartnersQueryVariables = Exact<{
 }>;
 
 
-export type PartnersQuery = { partners: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, person: { rowId: string, firstName: string, middleName: string | null, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null> } | null };
+export type PartnersQuery = { partners: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, agreementVersion: string | null, agreementTermsVersion: number | null, person: { rowId: string, firstName: string, middleName: string | null, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null> } | null };
 
 export type PartnerQueryVariables = Exact<{
   rowId: string;
 }>;
 
 
-export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, welcomeSentOn: string | null, dispatchHeldOn: string | null, agreementText: string | null, agreementSha256: string | null, agreementVersion: string | null, agreementSentAt: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, middleName: string | null, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
+export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, welcomeSentOn: string | null, dispatchHeldOn: string | null, agreementText: string | null, agreementSha256: string | null, agreementSentAt: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, pauseReason: string | null, agreementSignedOn: string | null, agreementVersion: string | null, agreementTermsVersion: number | null, agreementDraft: { text: string, blanks: Array<string> } | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, middleName: string | null, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
 
 export type ContactPartnersQueryVariables = Exact<{
   personId?: string | null | undefined;
@@ -2061,28 +2071,28 @@ export type StartHeraldEmailMutationVariables = Exact<{
 
 export type StartHeraldEmailMutation = { startHeraldEmail: { audienceId: string, created: boolean } };
 
-export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
+export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
 
 export type WorkspaceProfileQueryVariables = Exact<{
   organizationId: string;
 }>;
 
 
-export type WorkspaceProfileQuery = { organizationSettings: { nodes: Array<{ rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type WorkspaceProfileQuery = { organizationSettings: { nodes: Array<{ rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreateWorkspaceProfileMutationVariables = Exact<{
   input: CreateOrganizationSettingInput;
 }>;
 
 
-export type CreateWorkspaceProfileMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
+export type CreateWorkspaceProfileMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
 
 export type UpdateWorkspaceProfileMutationVariables = Exact<{
   input: UpdateOrganizationSettingInput;
 }>;
 
 
-export type UpdateWorkspaceProfileMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
+export type UpdateWorkspaceProfileMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
 
 export type WorkspacePlanQueryVariables = Exact<{
   organizationId: string;
@@ -2140,6 +2150,8 @@ export const PartnerProgramFieldsFragmentDoc = gql`
   etsyShop
   buyerDiscountPercent
   terms
+  termsVersion
+  termsVersionDate
   partnerSenderEmail
   welcomeSubject
   welcomeMessage
@@ -2187,6 +2199,8 @@ export const PartnerFieldsFragmentDoc = gql`
   pausedOn
   pauseReason
   agreementSignedOn
+  agreementVersion
+  agreementTermsVersion
   person {
     rowId
     firstName
@@ -2238,6 +2252,9 @@ export const WorkspaceProfileFieldsFragmentDoc = gql`
   contactName
   contactTitle
   signerTitle
+  stateOfFormation
+  entityType
+  privacyUrl
   email
   phone
   website
@@ -3064,8 +3081,11 @@ export const PartnerDocument = gql`
     dispatchHeldOn
     agreementText
     agreementSha256
-    agreementVersion
     agreementSentAt
+    agreementDraft {
+      text
+      blanks
+    }
     person {
       rowId
       emails

@@ -115,6 +115,9 @@ const SettingsPage = () => {
     contactName: "",
     contactTitle: null,
     signerTitle: null,
+    stateOfFormation: null,
+    entityType: null,
+    privacyUrl: null,
     email: "",
     phone: null,
     website: null,
@@ -146,6 +149,9 @@ const SettingsPage = () => {
         contactName: existing.contactName,
         contactTitle: existing.contactTitle,
         signerTitle: existing.signerTitle,
+        stateOfFormation: existing.stateOfFormation,
+        entityType: existing.entityType,
+        privacyUrl: existing.privacyUrl,
         email: existing.email,
         phone: existing.phone,
         website: existing.website,
@@ -274,6 +280,45 @@ const SettingsPage = () => {
                           handleChange("signerTitle", e.target.value || null)
                         }
                         placeholder="e.g. Owner"
+                      />
+                    </Field>
+
+                    <Field
+                      id="org-state-of-formation"
+                      label="State of formation"
+                    >
+                      <Input
+                        id="org-state-of-formation"
+                        value={form.stateOfFormation ?? ""}
+                        onChange={(e) =>
+                          handleChange(
+                            "stateOfFormation",
+                            e.target.value || null,
+                          )
+                        }
+                        placeholder="e.g. Minnesota"
+                      />
+                    </Field>
+
+                    <Field id="org-entity-type" label="Entity type">
+                      <Input
+                        id="org-entity-type"
+                        value={form.entityType ?? ""}
+                        onChange={(e) =>
+                          handleChange("entityType", e.target.value || null)
+                        }
+                        placeholder="e.g. limited liability company"
+                      />
+                    </Field>
+
+                    <Field id="org-privacy-url" label="Privacy policy URL">
+                      <Input
+                        id="org-privacy-url"
+                        value={form.privacyUrl ?? ""}
+                        onChange={(e) =>
+                          handleChange("privacyUrl", e.target.value || null)
+                        }
+                        placeholder="e.g. example.com/privacy"
                       />
                     </Field>
 

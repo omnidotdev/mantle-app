@@ -99,6 +99,17 @@ describe("onboardingBlocker", () => {
       "agreement",
     );
   });
+
+  it("names the blanks nothing fills", () => {
+    expect(
+      onboardingBlocker({
+        ...ready,
+        blanks: ["[STATE OF FORMATION]", "[PRIVACY URL]"],
+      }),
+    ).toBe(
+      "The agreement has blanks with nothing to fill them ([STATE OF FORMATION], [PRIVACY URL]). Fill them in from Settings, the program or this partner to send onboarding.",
+    );
+  });
 });
 
 describe("onboardingConfirmText", () => {

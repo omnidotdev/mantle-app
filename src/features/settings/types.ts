@@ -6,6 +6,13 @@ type OrganizationProfile = {
   contactTitle: string | null;
   /** The owner's title beside their name when they countersign agreements */
   signerTitle: string | null;
+  /**
+   * Where the company was formed and what kind of entity it is, and its
+   * privacy policy, as partner agreements state them
+   */
+  stateOfFormation: string | null;
+  entityType: string | null;
+  privacyUrl: string | null;
   email: string;
   phone: string | null;
   website: string | null;

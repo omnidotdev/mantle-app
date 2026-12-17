@@ -9,6 +9,8 @@ fragment PartnerProgramFields on PartnerProgram {
   etsyShop
   buyerDiscountPercent
   terms
+  termsVersion
+  termsVersionDate
   partnerSenderEmail
   welcomeSubject
   welcomeMessage
@@ -53,6 +55,8 @@ fragment PartnerFields on Partner {
   pausedOn
   pauseReason
   agreementSignedOn
+  agreementVersion
+  agreementTermsVersion
   person {
     rowId
     firstName
@@ -154,8 +158,11 @@ query Partner($rowId: UUID!) {
     dispatchHeldOn
     agreementText
     agreementSha256
-    agreementVersion
     agreementSentAt
+    agreementDraft {
+      text
+      blanks
+    }
     person {
       rowId
       emails

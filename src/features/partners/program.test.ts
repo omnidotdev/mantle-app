@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
+import { DEFAULT_AGREEMENT } from "./agreement";
 import {
   DEFAULT_LEVEL_ROWS,
   defaultProgramDraft,
-  draftAgreement,
   draftRule,
   programDraftFromRecord,
   programInput,
@@ -18,6 +18,7 @@ const fresh = () =>
   defaultProgramDraft({
     workspaceName: "Northwind",
     companyName: "Northwind Goods LLC",
+    today: "2026-12-17",
   });
 
 describe("defaultProgramDraft", () => {
@@ -31,13 +32,18 @@ describe("defaultProgramDraft", () => {
     expect(draft.holdDays).toBe("30");
     expect(draft.minimumPayout).toBe("25.00");
     expect(draft.etsyShop).toBe("");
-    expect(draft.terms).toContain("**Northwind Goods LLC**");
-    expect(draft.terms).toContain("15% of the item total");
+    expect(draft.terms).toBe(DEFAULT_AGREEMENT);
+    expect(draft.termsVersion).toBe("1");
+    expect(draft.termsVersionDate).toBe("2026-12-17");
   });
 
   it("names the program after the workspace without a company name", () => {
     expect(
-      defaultProgramDraft({ workspaceName: "Northwind", companyName: "" }).name,
+      defaultProgramDraft({
+        workspaceName: "Northwind",
+        companyName: "",
+        today: "2026-12-17",
+      }).name,
     ).toBe("Northwind Partners");
   });
 
@@ -133,6 +139,8 @@ describe("programInput and ruleInput", () => {
       holdDays: 30,
       minimumPayout: "25.00",
       terms: draft.terms,
+      termsVersion: 1,
+      termsVersionDate: new Date("2026-12-17T00:00:00.000Z"),
       partnerSenderEmail: null,
       welcomeSubject: null,
       welcomeMessage: null,
@@ -252,6 +260,8 @@ describe("partner emails", () => {
       holdDays: 30,
       minimumPayout: "25.00",
       terms: null,
+      termsVersion: 1,
+      termsVersionDate: "2026-12-17",
     };
 
     expect(programDraftFromRecord(base, null)).toMatchObject({
@@ -278,6 +288,8 @@ describe("programDraftFromRecord", () => {
         holdDays: 30,
         minimumPayout: "25.00",
         terms: "Terms",
+        termsVersion: 3,
+        termsVersionDate: "2027-01-05",
       },
       {
         rate: null,
@@ -294,6 +306,8 @@ describe("programDraftFromRecord", () => {
       { from: "500", percent: "15" },
     ]);
     expect(draft.terms).toBe("Terms");
+    expect(draft.termsVersion).toBe("3");
+    expect(draft.termsVersionDate).toBe("2027-01-05");
   });
 
   it("falls back to the default 15% when the rule is missing", () => {
@@ -305,6 +319,8 @@ describe("programDraftFromRecord", () => {
         holdDays: 30,
         minimumPayout: "25.00",
         terms: null,
+        termsVersion: 1,
+        termsVersionDate: "2026-12-17",
       },
       null,
     );
@@ -312,13 +328,5 @@ describe("programDraftFromRecord", () => {
     expect(draft.ruleMode).toBe("flat");
     expect(draft.ratePercent).toBe("15");
     expect(draft.terms).toBe("");
-  });
-});
-
-describe("draftAgreement", () => {
-  it("follows the draft's rate", () => {
-    expect(
-      draftAgreement({ ...fresh(), ratePercent: "20" }, "Northwind Goods LLC"),
-    ).toContain("20% of the item total");
   });
 });

@@ -1,22 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  DEFAULT_AGREEMENT,
+  agreementVersionStatus,
   agreementView,
   coverText,
-  defaultAgreement,
-  fillAgreement,
-  paymentMethodMidSentence,
   replaceCommission,
   shortCompanyName,
-  withCustomRate,
 } from "./agreement";
-
-const program = {
-  companyName: "Northwind Goods LLC",
-  etsyShop: "northwindgoods",
-  holdDays: 30,
-  minimumPayout: "25.00",
-};
 
 describe("shortCompanyName", () => {
   it("drops the legal suffix", () => {
@@ -26,195 +17,77 @@ describe("shortCompanyName", () => {
   });
 });
 
-describe("defaultAgreement", () => {
-  it("fills in the company, link pattern, hold and minimum", () => {
-    const terms = defaultAgreement({ ...program, rule: { rate: 0.15 } });
-
-    expect(terms).toStartWith("# Northwind Goods Partner Agreement");
-    expect(terms).toContain(
-      'This agreement is between **Northwind Goods LLC** ("Northwind Goods") and **[PARTNER NAME]** ("you")',
+describe("DEFAULT_AGREEMENT", () => {
+  it("is the canonical template, filled per partner from settings", () => {
+    expect(DEFAULT_AGREEMENT.startsWith("# [BRAND] Partner Agreement\n")).toBe(
+      true,
     );
-    expect(terms).toContain("`https://northwindgoods.etsy.com?coupon=[CODE]`");
-    expect(terms).toContain("**[10]% off**");
-    expect(terms).toContain("held **30 days**");
-    expect(terms).toContain("reaches **$25.00**");
-    expect(terms).toContain("**Northwind Goods LLC**: ____");
-    expect(terms).not.toContain("MatterForge");
+    for (const blank of [
+      "[COMPANY NAME]",
+      "[STATE OF FORMATION]",
+      "[ENTITY TYPE]",
+      "[PARTNER NAME]",
+      "[START DATE]",
+      "[CODE]",
+      "[DISCOUNT]",
+      "[SHOP]",
+      "[LINK]",
+      "[RATE]",
+      "[HOLD DAYS]",
+      "[PAYMENT METHOD]",
+      "[MINIMUM]",
+      "[PRIVACY URL]",
+      "[VERSION]",
+    ])
+      expect(DEFAULT_AGREEMENT).toContain(blank);
   });
 
-  it("states a flat rate the way the program pays it", () => {
-    const terms = defaultAgreement({ ...program, rule: { rate: 0.15 } });
-
-    expect(terms).toContain(
-      "**Your commission:** 15% of the item total (after the discount, not counting shipping or tax) on every order that uses your code.",
-    );
-    expect(terms).toContain(
-      "Refunded or cancelled orders earn no commission and do not count.",
-    );
-    expect(terms).toContain("Commissions already approved never change.");
-    expect(terms).not.toContain("level");
+  it("states no number or company fact of its own", () => {
+    expect(DEFAULT_AGREEMENT).not.toMatch(/\$\d|\d+%/);
   });
 
-  it("states levels, and that a level once reached is kept", () => {
-    const terms = defaultAgreement({
-      ...program,
-      rule: {
-        levels: [
-          { from: 0, rate: 0.1 },
-          { from: 500, rate: 0.15 },
-        ],
-      },
-    });
+  it("drops its signature blanks for Signet", () => {
+    const cover = coverText(DEFAULT_AGREEMENT);
 
-    expect(terms).toContain("10% to start, 15% from $500.00");
-    expect(terms).toContain("A level once reached is kept.");
-    expect(terms).toContain("Commissions already approved never change.");
-  });
-
-  it("leaves the link out when the program has no Etsy shop", () => {
-    const terms = defaultAgreement({
-      ...program,
-      etsyShop: null,
-      rule: { rate: 0.15 },
-    });
-
-    expect(terms).not.toContain("**Your link:**");
-  });
-
-  it("names a company once when it has no legal suffix", () => {
-    const terms = defaultAgreement({
-      ...program,
-      companyName: "Northwind Goods",
-      rule: { rate: 0.15 },
-    });
-
-    expect(terms).toContain(
-      'This agreement is between **Northwind Goods** and **[PARTNER NAME]** ("you")',
-    );
-  });
-
-  it("uses a placeholder when the workspace has no company name", () => {
-    const terms = defaultAgreement({
-      ...program,
-      companyName: "",
-      rule: { rate: 0.15 },
-    });
-
-    expect(terms).toContain("**[COMPANY NAME]**");
-  });
-});
-
-describe("fillAgreement", () => {
-  it("replaces every placeholder", () => {
-    const terms =
-      "[PARTNER NAME] uses [CODE] from [START DATE], paid by [PAYMENT METHOD], [10]% off. [PARTNER NAME] again.";
-
-    expect(
-      fillAgreement(terms, {
-        partnerName: "Jane Doe",
-        code: "JANE",
-        startDate: "2026-12-07",
-        paymentMethod: "PayPal",
-        discountPercent: 10,
-      }),
-    ).toBe(
-      "Jane Doe uses JANE from December 7, 2026, paid by PayPal, 10% off. Jane Doe again.",
-    );
-  });
-
-  it("keeps a placeholder when its value is missing", () => {
-    expect(
-      fillAgreement("[CODE] by [PAYMENT METHOD]", {
-        partnerName: "Jane",
-        code: null,
-        startDate: "2026-12-07",
-        paymentMethod: "",
-        discountPercent: 15,
-      }),
-    ).toBe("[CODE] by [PAYMENT METHOD]");
-  });
-});
-
-describe("withCustomRate", () => {
-  it("states a custom deal's rate in place of the program's", () => {
-    const terms = defaultAgreement({ ...program, rule: { rate: 0.15 } });
-    const result = withCustomRate(terms, {
-      programRule: { rate: 0.15 },
-      customRate: 0.2,
-    });
-
-    expect(result.replaced).toBe(true);
-    expect(result.terms).toContain(
-      "**Your commission:** 20% of the item total",
-    );
-    expect(result.terms).not.toContain("15% of the item total");
-  });
-
-  it("replaces levels with the custom rate", () => {
-    const levels = [
-      { from: 0, rate: 0.1 },
-      { from: 500, rate: 0.15 },
-    ];
-    const terms = defaultAgreement({ ...program, rule: { levels } });
-    const result = withCustomRate(terms, {
-      programRule: { levels },
-      customRate: 0.2,
-    });
-
-    expect(result.replaced).toBe(true);
-    expect(result.terms).toContain("20% of the item total");
-    expect(result.terms).not.toContain("to start");
-  });
-
-  it("leaves edited terms alone and says so", () => {
-    const result = withCustomRate("Custom wording", {
-      programRule: { rate: 0.15 },
-      customRate: 0.2,
-    });
-
-    expect(result).toEqual({ terms: "Custom wording", replaced: false });
+    expect(cover).not.toContain("____");
+    expect(cover.endsWith("Version [VERSION]\n")).toBe(true);
   });
 });
 
 describe("replaceCommission", () => {
-  it("follows a program switching from one rate to levels", () => {
-    const terms = defaultAgreement({ ...program, rule: { rate: 0.15 } });
-    const levels = [
-      { from: 0, rate: 0.1 },
-      { from: 500, rate: 0.15 },
-    ];
-    const result = replaceCommission(terms, { rate: 0.15 }, { levels });
-
-    expect(result.terms).toBe(
-      defaultAgreement({ ...program, rule: { levels } }),
+  it("follows an older agreement's written commission line", () => {
+    const line = (rate: string) =>
+      `- **Your commission:** ${rate} of the item total (after the discount, not counting shipping or tax) on every order that uses your code. Refunded or cancelled orders earn no commission and do not count.`;
+    const result = replaceCommission(
+      line("15%"),
+      { rate: 0.15 },
+      { rate: 0.2 },
     );
+
+    expect(result).toEqual({ terms: line("20%"), replaced: true });
+  });
+
+  it("leaves the standard agreement's [RATE] alone", () => {
+    expect(
+      replaceCommission(DEFAULT_AGREEMENT, { rate: 0.15 }, { rate: 0.2 }),
+    ).toEqual({ terms: DEFAULT_AGREEMENT, replaced: false });
   });
 });
 
-describe("paymentMethodMidSentence", () => {
-  it("lowercases a sentence-case method, keeping acronyms", () => {
-    expect(paymentMethodMidSentence("Bank transfer (ACH)")).toBe(
-      "bank transfer (ACH)",
-    );
-    expect(paymentMethodMidSentence("Check")).toBe("check");
+describe("agreementVersionStatus", () => {
+  it("flags a partner sent an older version than the program's", () => {
+    expect(agreementVersionStatus(1, 2)).toEqual({
+      label: "Version 1",
+      outdated: true,
+    });
+    expect(agreementVersionStatus(2, 2)).toEqual({
+      label: "Version 2",
+      outdated: false,
+    });
   });
 
-  it("keeps names with capitals of their own as written", () => {
-    expect(paymentMethodMidSentence("PayPal")).toBe("PayPal");
-    expect(paymentMethodMidSentence("Cash App")).toBe("Cash App");
-    expect(paymentMethodMidSentence("ACH")).toBe("ACH");
-  });
-
-  it("fills the agreement's payment method mid-sentence", () => {
-    expect(
-      fillAgreement("Paid by **[PAYMENT METHOD]**.", {
-        partnerName: null,
-        code: null,
-        startDate: null,
-        paymentMethod: "Bank transfer (ACH)",
-        discountPercent: null,
-      }),
-    ).toBe("Paid by **bank transfer (ACH)**.");
+  it("is null without a copy of what they were sent", () => {
+    expect(agreementVersionStatus(null, 2)).toBeNull();
   });
 });
 

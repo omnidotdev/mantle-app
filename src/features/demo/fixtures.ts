@@ -1,5 +1,5 @@
 import { DEMO_ORGANIZATION_ID as ORG } from "@/features/demo/config";
-import { defaultAgreement } from "@/features/partners/agreement";
+import { DEFAULT_AGREEMENT } from "@/features/partners/agreement";
 
 /**
  * Sample data for the public demo: Basalt Studio, a small design studio with
@@ -955,6 +955,9 @@ export const createDemoDb = (): DemoDb => {
       companyName: "Basalt Studio",
       contactName: "Orin",
       contactTitle: "Studio director",
+      stateOfFormation: "Texas",
+      entityType: "limited liability company",
+      privacyUrl: "basaltstudio.co/privacy",
       email: "hello@basaltstudio.co",
       phone: "+15125550100",
       website: "https://basaltstudio.co",
@@ -1138,13 +1141,9 @@ const createPartnerData = (people: Row[]) => {
     partnerSenderEmail: null,
     welcomeSubject: null,
     welcomeMessage: null,
-    terms: defaultAgreement({
-      companyName: "Basalt Studio",
-      etsyShop: "basaltstudio",
-      holdDays: DEMO_HOLD_DAYS,
-      minimumPayout: "25.00",
-      rule: { rate: 0.15 },
-    }),
+    terms: DEFAULT_AGREEMENT,
+    termsVersion: 1,
+    termsVersionDate: d("2026-07-28"),
     createdAt: ts("2026-07-28"),
     updatedAt: ts("2026-07-28"),
   };
