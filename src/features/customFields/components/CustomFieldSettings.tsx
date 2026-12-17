@@ -293,6 +293,8 @@ const CustomFieldSettings = ({
         onOpenChange={(details) => {
           if (!details.open && !saving) setEditing(null);
         }}
+        closeOnEscape={!saving}
+        closeOnInteractOutside={!saving}
         lazyMount
         unmountOnExit
       >
@@ -441,7 +443,7 @@ const CustomFieldSettings = ({
                 </div>
               </form>
 
-              <DialogCloseTrigger />
+              <DialogCloseTrigger disabled={saving} />
             </DialogContent>
           </DialogPositioner>
         </DialogPortal>

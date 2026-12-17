@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* enter/exit keyframes behind the thornberry `animate-in`/`animate-out` classes, which thornberry's base.css does not ship; without it dialogs, sheets, menus, and popovers open and close with no transition */
+@import "tw-animate-css";
 @import "@omnidotdev/thornberry/base.css";
 @source "../node_modules/@omnidotdev/thornberry/build";
 

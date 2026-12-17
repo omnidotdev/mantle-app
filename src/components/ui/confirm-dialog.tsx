@@ -75,6 +75,10 @@ const ConfirmDialog = ({
       onOpenChange(details.open);
     }}
     role="alertdialog"
+    // Alert dialogs ignore outside clicks by default, so opt back in: Escape
+    // and the backdrop cancel like every other dialog, except mid-action
+    closeOnEscape={!loading}
+    closeOnInteractOutside={!loading}
     lazyMount
     unmountOnExit
   >

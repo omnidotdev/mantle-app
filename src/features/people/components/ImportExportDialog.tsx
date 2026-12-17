@@ -340,7 +340,13 @@ const ImportExportDialog = ({
   return (
     <DialogRoot
       open={open}
-      onOpenChange={(details) => onOpenChange(details.open)}
+      onOpenChange={(details) => {
+        // Hold the dialog open until an import finishes, so its progress and
+        // any error stay visible
+        if (!importing) onOpenChange(details.open);
+      }}
+      closeOnEscape={!importing}
+      closeOnInteractOutside={!importing}
       lazyMount
       unmountOnExit
     >
@@ -411,7 +417,7 @@ const ImportExportDialog = ({
                 )}
               </div>
             )}
-            <DialogCloseTrigger />
+            <DialogCloseTrigger disabled={importing} />
           </DialogContent>
         </DialogPositioner>
       </DialogPortal>

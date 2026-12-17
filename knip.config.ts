@@ -35,7 +35,6 @@ const knipConfig: KnipConfig = {
     "@tanstack/react-query-devtools",
     "@tanstack/react-router-devtools",
     "@types/ms",
-    "tw-animate-css",
   ],
   tags: ["-knipignore"],
 };
