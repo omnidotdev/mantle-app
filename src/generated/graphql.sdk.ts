@@ -1018,6 +1018,16 @@ export type SavedViewPatch = {
   updatedAt?: Date | null | undefined;
 };
 
+export type SendPartnerOnboardingInput = {
+  /**
+   * The agreement as the partner page shows it, with the partner's
+   * details (and any custom deal) filled in. The program's agreement,
+   * filled in with the partner's details, when omitted
+   */
+  agreement?: string | null | undefined;
+  partnerId: string;
+};
+
 export type SetWorkspaceModuleInput = {
   enabled: boolean;
   moduleId: string;
@@ -1593,7 +1603,7 @@ export type PartnerQueryVariables = Exact<{
 }>;
 
 
-export type PartnerQuery = { partner: { rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, firstName: string, lastName: string } | null, company: { rowId: string, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null } | null> } } | null };
+export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null } | null> } } | null };
 
 export type ContactPartnersQueryVariables = Exact<{
   personId?: string | null | undefined;
@@ -1727,6 +1737,13 @@ export type RecordPartnerPayoutMutationVariables = Exact<{
 
 
 export type RecordPartnerPayoutMutation = { recordPartnerPayout: { payout: { rowId: string, amount: string } | null } | null };
+
+export type SendPartnerOnboardingMutationVariables = Exact<{
+  input: SendPartnerOnboardingInput;
+}>;
+
+
+export type SendPartnerOnboardingMutation = { sendPartnerOnboarding: { partner: { rowId: string, onboardingDocumentId: string | null, onboardingSentOn: string | null, taxFormStatus: string } | null } | null };
 
 export type VoidPartnerPayoutMutationVariables = Exact<{
   input: VoidPartnerPayoutInput;
@@ -2819,6 +2836,18 @@ export const PartnerDocument = gql`
     query Partner($rowId: UUID!) {
   partner(rowId: $rowId) {
     ...PartnerFields
+    onboardingDocumentId
+    onboardingSentOn
+    taxFormReceivedOn
+    taxFormUrl
+    person {
+      rowId
+      emails
+    }
+    company {
+      rowId
+      email
+    }
   }
 }
     ${PartnerFieldsFragmentDoc}
@@ -3113,6 +3142,18 @@ export const RecordPartnerPayoutDocument = gql`
     payout {
       rowId
       amount
+    }
+  }
+}
+    `;
+export const SendPartnerOnboardingDocument = gql`
+    mutation SendPartnerOnboarding($input: SendPartnerOnboardingInput!) {
+  sendPartnerOnboarding(input: $input) {
+    partner {
+      rowId
+      onboardingDocumentId
+      onboardingSentOn
+      taxFormStatus
     }
   }
 }
@@ -3765,6 +3806,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     RecordPartnerPayout(variables: RecordPartnerPayoutMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<RecordPartnerPayoutMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<RecordPartnerPayoutMutation>({ document: RecordPartnerPayoutDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'RecordPartnerPayout', 'mutation', variables);
+    },
+    SendPartnerOnboarding(variables: SendPartnerOnboardingMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<SendPartnerOnboardingMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<SendPartnerOnboardingMutation>({ document: SendPartnerOnboardingDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'SendPartnerOnboarding', 'mutation', variables);
     },
     VoidPartnerPayout(variables: VoidPartnerPayoutMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<VoidPartnerPayoutMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<VoidPartnerPayoutMutation>({ document: VoidPartnerPayoutDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'VoidPartnerPayout', 'mutation', variables);
