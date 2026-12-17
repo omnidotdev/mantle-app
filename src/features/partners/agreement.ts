@@ -107,7 +107,7 @@ export const DEFAULT_AGREEMENT = [
   "  commissions owed to you.",
   "- This is the whole agreement. If any part can't be enforced, the rest still applies.",
   "- Neither side can transfer this agreement without the other's OK, except that [BRAND] may",
-  "  transfer it to a business that takes over its business.",
+  "  transfer it to whoever takes over its business.",
   "- Payment for orders already earned, the content rights, privacy, and the limits on liability",
   "  continue after this agreement ends.",
   "- Electronic signatures count as originals.",
