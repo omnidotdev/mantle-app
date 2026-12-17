@@ -20,6 +20,7 @@ import DocumentNumberingSettings from "@/features/settings/components/DocumentNu
 import WorkspaceModulesCard from "@/features/settings/components/WorkspaceModulesCard";
 import WorkspacePlanCard from "@/features/settings/components/WorkspacePlanCard";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
+import { workspacePrefill } from "@/features/settings/workspacePrefill";
 import useHubLoginHint from "@/lib/auth/useHubLoginHint";
 import { profileSaveErrorMessage } from "@/lib/graphql/errors";
 import { resolveRegion } from "@/lib/phone";
@@ -129,6 +130,11 @@ const SettingsPage = () => {
   const [form, setForm] = useState<FormState>(defaultForm);
   // Whether the saved profile has filled the form yet
   const [filled, setFilled] = useState(false);
+  // Whether a new profile started from the workspace's name, logo, and website
+  const [isPrefilled, setIsPrefilled] = useState(false);
+  const workspace = session?.organizations?.find(
+    (org) => org.id === organizationId,
+  );
 
   useEffect(() => {
     if (existing) {
@@ -151,9 +157,18 @@ const SettingsPage = () => {
         accentColor: existing.accentColor,
       });
     }
+    // A workspace with no saved profile starts from its Omni identity, once,
+    // and only for someone who can save it
+    if (!existing && !profileLoading && !filled && canEdit) {
+      const prefill = workspacePrefill(workspace);
+      if (prefill) {
+        setForm((prev) => ({ ...prev, ...prefill }));
+        setIsPrefilled(true);
+      }
+    }
     // Filled once the saved profile is in, or the load found none
     if (existing || !profileLoading) setFilled(true);
-  }, [existing, profileLoading]);
+  }, [existing, profileLoading, filled, canEdit, workspace]);
 
   const handleChange = (field: keyof FormState, value: string | null) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -220,6 +235,12 @@ const SettingsPage = () => {
                 <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
                   Only workspace owners and admins can change the workspace
                   profile.
+                </p>
+              )}
+              {isPrefilled && (
+                <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                  The company name, logo, and website are filled in from your
+                  workspace. Change anything you like, then save.
                 </p>
               )}
               <fieldset
