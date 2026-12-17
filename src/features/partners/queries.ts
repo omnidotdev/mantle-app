@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { parseLevels } from "@/features/partners/levels";
 import {
   CommissionRulesDocument,
+  PartnerApplicationsDocument,
   PartnerConversionsDocument,
   PartnerPayoutsDocument,
   PartnersDocument,
@@ -11,6 +12,7 @@ import {
   StatusCommissionsDocument,
   WorkspacePayoutsDocument,
   useCommissionRulesQuery,
+  usePartnerApplicationsQuery,
   usePartnerConversionsQuery,
   usePartnerPayoutsQuery,
   usePartnerProgramsQuery,
@@ -28,6 +30,8 @@ import type {
   CommissionRuleFieldsFragment,
   CommissionRulesQuery,
   CommissionRulesQueryVariables,
+  PartnerApplicationsQuery,
+  PartnerApplicationsQueryVariables,
   PartnerConversionsQuery,
   PartnerConversionsQueryVariables,
   PartnerFieldsFragment,
@@ -87,6 +91,24 @@ export const useAllCommissionRules = (
           CommissionRulesQueryVariables
         >(CommissionRulesDocument.toString(), { ...variables, ...page })();
         return data.commissionRules;
+      }),
+    }),
+  });
+
+/** Every application to a workspace's partner program */
+export const useAllPartnerApplications = (
+  variables: PartnerApplicationsQueryVariables,
+  options?: ListOptions<PartnerApplicationsQuery>,
+) =>
+  usePartnerApplicationsQuery<PartnerApplicationsQuery>(variables, {
+    ...options,
+    queryFn: async (): Promise<PartnerApplicationsQuery> => ({
+      partnerApplications: await fetchAllPages(async (page) => {
+        const data = await graphqlFetch<
+          PartnerApplicationsQuery,
+          PartnerApplicationsQueryVariables
+        >(PartnerApplicationsDocument.toString(), { ...variables, ...page })();
+        return data.partnerApplications;
       }),
     }),
   });

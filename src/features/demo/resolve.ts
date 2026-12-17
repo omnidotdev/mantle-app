@@ -9,6 +9,7 @@ import {
   localDateKey,
   nextId,
 } from "@/features/demo/fixtures";
+import { normalizeCode } from "@/features/partners/links";
 
 import type { DemoDb, Row } from "@/features/demo/fixtures";
 
@@ -329,7 +330,22 @@ const COLUMNS: Record<Table, string[]> = {
     "channel",
     "active",
     "etsyCouponOffAt",
+    "etsyCouponPending",
     "lateUses",
+  ],
+  partnerApplications: [
+    "organizationId",
+    "programId",
+    "name",
+    "email",
+    "channels",
+    "audienceSize",
+    "message",
+    "source",
+    "status",
+    "partnerId",
+    "reviewedAt",
+    "reviewedBy",
   ],
   conversions: [
     "organizationId",
@@ -402,7 +418,13 @@ const DEFAULTS: Partial<Record<Table, Record<string, unknown>>> = {
     ownBuyerIds: [],
     levelSales: "0.00",
   },
-  referralCodes: { channel: "etsy", active: true, lateUses: {} },
+  referralCodes: {
+    channel: "etsy",
+    active: true,
+    etsyCouponPending: false,
+    lateUses: {},
+  },
+  partnerApplications: { status: "new", channels: [] },
 };
 
 const ID_PREFIX: Record<Table, string> = {
@@ -427,6 +449,7 @@ const ID_PREFIX: Record<Table, string> = {
   commissionRules: "71e1",
   partners: "72e1",
   referralCodes: "73e1",
+  partnerApplications: "77e1",
   conversions: "74e1",
   commissions: "75e1",
   payouts: "76e1",
@@ -659,13 +682,26 @@ const partnerStatements = (programId: unknown) => {
 };
 
 /**
- * Etsy coupons to turn off and codes used after they stopped earning, the
- * way the API lists them
+ * Codes to create in Etsy, Etsy coupons to turn off, and codes used after
+ * they stopped earning, the way the API lists them
  */
 const partnerCodeAlerts = () => {
   const { referralCodes } = getDb();
   const today = localDateKey();
   const partnerOf = (code: Row) => find("partners", code.partnerId);
+
+  const couponsToCreate = referralCodes.flatMap((code) =>
+    code.etsyCouponPending && code.active
+      ? [
+          {
+            referralCodeId: code.rowId,
+            code: code.code,
+            partnerId: code.partnerId,
+            partnerName: demoPartnerName(code.partnerId),
+          },
+        ]
+      : [],
+  );
 
   const couponsToTurnOff = referralCodes.flatMap((code) => {
     const partner = partnerOf(code);
@@ -714,7 +750,7 @@ const partnerCodeAlerts = () => {
     ];
   });
 
-  return { couponsToTurnOff, codesUsedAfterEnd };
+  return { couponsToCreate, couponsToTurnOff, codesUsedAfterEnd };
 };
 
 /**
@@ -1101,6 +1137,111 @@ const demoPartnerName = (partnerId: unknown) => {
   const person = partner ? personRef(partner.personId) : null;
 
   return person ? `${person.firstName} ${person.lastName ?? ""}`.trim() : "";
+};
+
+/**
+ * Approve an application the way the API does: their contact (by email, else
+ * a new one), their partner record in the program, and a code named after
+ * them (or the one asked for), listed to create in Etsy. Sends nothing
+ */
+const approveDemoApplication = (values: Record<string, unknown>) => {
+  const application = find("partnerApplications", values.applicationId);
+  if (!application) throw demoError("Application not found", "NOT_FOUND");
+  if (application.status === "declined") {
+    throw demoError(
+      "This application was declined. Ask them to apply again.",
+      "APPLICATION_DECLINED",
+    );
+  }
+
+  let asked: string | null = null;
+  if (typeof values.code === "string" && values.code.trim()) {
+    const typed = normalizeCode(values.code);
+    if (typed.error) {
+      throw demoError(
+        "A code is 1 to 20 letters and digits, e.g. AUDREY.",
+        "INVALID_CODE",
+      );
+    }
+    asked = typed.code;
+  }
+
+  const db = getDb();
+  const name = String(application.name);
+  const email = String(application.email).toLowerCase();
+  const program = find("partnerPrograms", application.programId);
+
+  const person =
+    db.people.find((row) =>
+      ((row.emails ?? []) as string[]).some((e) => e.toLowerCase() === email),
+    ) ??
+    insert("people", {
+      organizationId: application.organizationId,
+      firstName: name.split(/\s+/)[0] ?? name,
+      lastName: name.split(/\s+/).slice(1).join(" "),
+      emails: [email],
+      tags: ["partner"],
+    });
+
+  const partner =
+    db.partners.find(
+      (row) =>
+        row.programId === application.programId &&
+        row.personId === person.rowId,
+    ) ??
+    insert("partners", {
+      organizationId: application.organizationId,
+      programId: application.programId,
+      personId: person.rowId,
+      startedOn: localDateKey(),
+    });
+
+  let code = db.referralCodes.find(
+    (row) => row.partnerId === partner.rowId && row.active,
+  )?.code as string | undefined;
+
+  if (!code) {
+    const base = (
+      name
+        .split(/\s+/)[0]
+        ?.toUpperCase()
+        .replace(/[^A-Z0-9]/g, "") || "PARTNER"
+    ).slice(0, 18);
+    const taken = (candidate: string) =>
+      db.referralCodes.some((row) => row.code === candidate);
+    const candidates = asked
+      ? [asked]
+      : [base, ...Array.from({ length: 8 }, (_, i) => `${base}${i + 2}`)];
+
+    code = candidates.find((candidate) => !taken(candidate));
+    if (!code) {
+      throw demoError(
+        asked
+          ? `${asked} is already another partner's code. Choose another code`
+          : "No code named after them is free. Approve again with a code of your choice.",
+        "CODE_TAKEN",
+      );
+    }
+
+    insert("referralCodes", {
+      organizationId: application.organizationId,
+      partnerId: partner.rowId,
+      code,
+      etsyCouponPending: !!program?.etsyShop,
+    });
+  }
+
+  return {
+    approvePartnerApplication: {
+      code,
+      partner: { rowId: partner.rowId },
+      partnerApplication: update("partnerApplications", application.rowId, {
+        status: "approved",
+        partnerId: partner.rowId,
+        reviewedAt: application.reviewedAt ?? nowIso(),
+      }),
+    },
+  };
 };
 
 /** Approved commissions in sale order, the order a payment pays them in */
@@ -1546,6 +1687,39 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     partnerStatements: partnerStatements(programId),
   }),
   PartnerCodeAlerts: () => ({ partnerCodeAlerts: partnerCodeAlerts() }),
+  PartnerApplications: () => ({
+    partnerApplications: nodes(getDb().partnerApplications),
+  }),
+  ApprovePartnerApplication: (vars) => approveDemoApplication(input(vars)),
+  // Sends nothing, as the API does; an approved one stays approved
+  DeclinePartnerApplication: (vars) => {
+    const { applicationId } = input(vars);
+    const application = find("partnerApplications", applicationId);
+    if (!application) throw demoError("Application not found", "NOT_FOUND");
+    if (application.status === "approved") {
+      throw demoError(
+        "This application was approved. Remove the partner instead.",
+        "APPLICATION_APPROVED",
+      );
+    }
+
+    return {
+      declinePartnerApplication: {
+        partnerApplication: update("partnerApplications", applicationId, {
+          status: "declined",
+          reviewedAt: nowIso(),
+        }),
+      },
+    };
+  },
+  DeletePartnerApplication: (vars) => {
+    const { rowId } = input(vars);
+    remove("partnerApplications", rowId);
+
+    return {
+      deletePartnerApplication: { deletedPartnerApplicationId: rowId },
+    };
+  },
   PartnerImportStatus: () => ({ partnerImportStatus: getImportStatus() }),
   PartnerConversions: ({ partnerId }) => ({
     conversions: nodes(

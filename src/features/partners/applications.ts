@@ -1,0 +1,111 @@
+import type {
+  PartnerApplicationFieldsFragment,
+  PartnerApplicationsQuery,
+} from "@/generated/graphql";
+
+/** An application's review state, as the API stores it */
+export type ApplicationStatus = "new" | "approved" | "declined";
+
+/** The status filter on the Applications page */
+export type ApplicationFilter = ApplicationStatus | "all";
+
+export const APPLICATION_FILTERS: readonly ApplicationFilter[] = [
+  "new",
+  "approved",
+  "declined",
+  "all",
+];
+
+/** The filter a URL asks for, or New when it names none we know */
+export const toApplicationFilter = (value: unknown): ApplicationFilter =>
+  APPLICATION_FILTERS.find((filter) => filter === value) ?? "new";
+
+export const APPLICATION_STATUS_LABELS: Record<ApplicationFilter, string> = {
+  new: "New",
+  approved: "Approved",
+  declined: "Declined",
+  all: "All",
+};
+
+/** The applications in a list, without the gaps a connection may hold */
+export const applicationNodes = (
+  data: PartnerApplicationsQuery | undefined,
+): PartnerApplicationFieldsFragment[] =>
+  (data?.partnerApplications?.nodes ?? []).flatMap((node) =>
+    node ? [node] : [],
+  );
+
+/** How many applications wait for review */
+export const countNew = (
+  applications: readonly Pick<PartnerApplicationFieldsFragment, "status">[],
+) => applications.filter((a) => a.status === "new").length;
+
+/** How many applications each filter shows */
+export const applicationCounts = (
+  applications: readonly Pick<PartnerApplicationFieldsFragment, "status">[],
+): Record<ApplicationFilter, number> => ({
+  new: countNew(applications),
+  approved: applications.filter((a) => a.status === "approved").length,
+  declined: applications.filter((a) => a.status === "declined").length,
+  all: applications.length,
+});
+
+/**
+ * The applications a filter shows: new ones first, then newest first, so the
+ * ones waiting for review always lead
+ */
+export const visibleApplications = <
+  T extends Pick<PartnerApplicationFieldsFragment, "status" | "createdAt">,
+>(
+  applications: readonly T[],
+  filter: ApplicationFilter,
+): T[] =>
+  applications
+    .filter((a) => filter === "all" || a.status === filter)
+    .sort((a, b) => {
+      const waiting = Number(b.status === "new") - Number(a.status === "new");
+      if (waiting) return waiting;
+
+      return String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""));
+    });
+
+/**
+ * A channel an applicant gave, as a link to open: only web addresses, with
+ * `https://` added when they left it off. Anything else (a handle, a script
+ * URL) is shown as text, never linked
+ */
+export const channelLink = (
+  channel: string,
+): { href: string; label: string } | null => {
+  const raw = channel.trim();
+  if (!raw || /\s/.test(raw)) return null;
+
+  const withScheme = /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`;
+
+  let url: URL;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    return null;
+  }
+
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (!url.hostname.includes(".")) return null;
+
+  const path = url.pathname === "/" ? "" : url.pathname.replace(/\/$/, "");
+
+  return {
+    href: url.href,
+    label: `${url.hostname.replace(/^www\./, "")}${path}`,
+  };
+};
+
+/** An application's date, e.g. "Dec 17, 2026" */
+export const applicationDate = (iso: string | null | undefined) =>
+  iso
+    ? new Date(iso).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      })
+    : null;

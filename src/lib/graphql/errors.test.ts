@@ -170,6 +170,31 @@ describe("Partners errors", () => {
     );
   });
 
+  test("an application that cannot be approved or declined explains why", () => {
+    const refusals: [string, string][] = [
+      ["A code is 1 to 20 letters and digits, e.g. AUDREY.", "INVALID_CODE"],
+      [
+        "This application was declined. Ask them to apply again.",
+        "APPLICATION_DECLINED",
+      ],
+      [
+        "This application was approved. Remove the partner instead.",
+        "APPLICATION_APPROVED",
+      ],
+      [
+        "Your plan has no room for another partner. Upgrade to approve this application.",
+        "PLAN_LIMIT",
+      ],
+      ["The program this application was for no longer exists.", "NO_PROGRAM"],
+    ];
+
+    for (const [message, code] of refusals) {
+      expect(partnerErrorMessage(apiError(message, code), fallback)).toBe(
+        message,
+      );
+    }
+  });
+
   test("a payment before the agreement is signed says what to record", () => {
     expect(
       partnerErrorMessage(

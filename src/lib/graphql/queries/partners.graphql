@@ -28,6 +28,7 @@ fragment ReferralCodeFields on ReferralCode {
   channel
   active
   etsyCouponOffAt
+  etsyCouponPending
 }
 
 fragment PartnerFields on Partner {
@@ -484,9 +485,15 @@ mutation ReversePartnerCommission($input: ReversePartnerCommissionInput!) {
   }
 }
 
-# Etsy coupons to turn off, and codes used after they stopped earning
+# Etsy coupons to create and to turn off, and codes used after they stopped earning
 query PartnerCodeAlerts($organizationId: String!) {
   partnerCodeAlerts(organizationId: $organizationId) {
+    couponsToCreate {
+      referralCodeId
+      code
+      partnerId
+      partnerName
+    }
     couponsToTurnOff {
       referralCodeId
       code
@@ -511,5 +518,72 @@ query PartnerImportStatus($organizationId: String!) {
     lastImportAt
     lastImportedOrderOn
     unimportedCouponOrders
+  }
+}
+
+# Applications from people who want to join the program
+
+fragment PartnerApplicationFields on PartnerApplication {
+  rowId
+  organizationId
+  programId
+  name
+  email
+  channels
+  audienceSize
+  message
+  source
+  status
+  partnerId
+  reviewedAt
+  createdAt
+}
+
+query PartnerApplications(
+  $organizationId: String!
+  $first: Int
+  $after: Cursor
+) {
+  partnerApplications(
+    condition: { organizationId: $organizationId }
+    first: $first
+    after: $after
+  ) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    nodes {
+      ...PartnerApplicationFields
+    }
+  }
+}
+
+mutation ApprovePartnerApplication($input: ApprovePartnerApplicationInput!) {
+  approvePartnerApplication(input: $input) {
+    code
+    partner {
+      rowId
+    }
+    partnerApplication {
+      rowId
+      status
+      partnerId
+    }
+  }
+}
+
+mutation DeclinePartnerApplication($input: DeclinePartnerApplicationInput!) {
+  declinePartnerApplication(input: $input) {
+    partnerApplication {
+      rowId
+      status
+    }
+  }
+}
+
+mutation DeletePartnerApplication($input: DeletePartnerApplicationInput!) {
+  deletePartnerApplication(input: $input) {
+    deletedPartnerApplicationId
   }
 }

@@ -1,6 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { MailWarningIcon, TicketXIcon, UploadIcon } from "lucide-react";
+import {
+  MailWarningIcon,
+  TicketPlusIcon,
+  TicketXIcon,
+  UploadIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -34,7 +39,8 @@ const SENDER_COPY: Record<SenderProblem, string> = {
     "The workspace email in Settings is not on a domain verified in Herald, so the monthly digest and partner payment statements are not sent. Verify its domain in Herald, or use an address on a verified one.",
 };
 
-interface CouponToTurnOff {
+/** A code the owner confirms by hand: created in Etsy, or turned off there */
+interface CouponToConfirm {
   referralCodeId: string;
   code: string;
   partnerName: string;
@@ -42,9 +48,10 @@ interface CouponToTurnOff {
 
 /**
  * What needs the owner on the Partners overview: Etsy coupon orders not
- * imported yet, Etsy coupons to turn off (Etsy has no coupon API, so the
- * owner confirms each), codes used after they stopped earning, and, for
- * owners and admins, partner emails that cannot go out
+ * imported yet, codes to create in Etsy and Etsy coupons to turn off (Etsy
+ * has no coupon API, so the owner confirms each), codes used after they
+ * stopped earning, and, for owners and admins, partner emails that cannot go
+ * out
  */
 const PartnerAlerts = ({
   organizationId,
@@ -69,12 +76,14 @@ const PartnerAlerts = ({
   });
 
   const updateCode = useUpdateReferralCodeMutation();
-  const [confirming, setConfirming] = useState<CouponToTurnOff | null>(null);
+  const [confirming, setConfirming] = useState<CouponToConfirm | null>(null);
+  const [markingLive, setMarkingLive] = useState<CouponToConfirm | null>(null);
   const [busy, setBusy] = useState(false);
 
   const reminder = importData
     ? importReminder(importData.partnerImportStatus)
     : null;
+  const toCreate = alertsData?.partnerCodeAlerts.couponsToCreate ?? [];
   const coupons = alertsData?.partnerCodeAlerts.couponsToTurnOff ?? [];
   const lateUses = alertsData?.partnerCodeAlerts.codesUsedAfterEnd ?? [];
   const sender =
@@ -96,6 +105,35 @@ const PartnerAlerts = ({
     </Link>
   );
 
+  const refreshCodes = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["PartnerCodeAlerts"] }),
+      queryClient.invalidateQueries({ queryKey: ["Partner"] }),
+      queryClient.invalidateQueries({ queryKey: ["Partners"] }),
+    ]);
+
+  const handleMarkedLive = async () => {
+    if (!markingLive) return;
+    setBusy(true);
+    try {
+      await updateCode.mutateAsync({
+        input: {
+          rowId: markingLive.referralCodeId,
+          patch: { etsyCouponPending: false },
+        },
+      });
+      toast.success(`${markingLive.code} marked live in Etsy`);
+      setMarkingLive(null);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not mark the code live. Try again."),
+      );
+    } finally {
+      await refreshCodes();
+      setBusy(false);
+    }
+  };
+
   const handleTurnedOff = async () => {
     if (!confirming) return;
     setBusy(true);
@@ -113,16 +151,19 @@ const PartnerAlerts = ({
         partnerErrorMessage(err, "Could not mark the coupon off. Try again."),
       );
     } finally {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["PartnerCodeAlerts"] }),
-        queryClient.invalidateQueries({ queryKey: ["Partner"] }),
-        queryClient.invalidateQueries({ queryKey: ["Partners"] }),
-      ]);
+      await refreshCodes();
       setBusy(false);
     }
   };
 
-  if (!reminder && !sender && !coupons.length && !lateUses.length) return null;
+  if (
+    !reminder &&
+    !sender &&
+    !toCreate.length &&
+    !coupons.length &&
+    !lateUses.length
+  )
+    return null;
 
   return (
     <div className="mb-6 space-y-3">
@@ -163,9 +204,49 @@ const PartnerAlerts = ({
         </Notice>
       )}
 
-      {(coupons.length > 0 || lateUses.length > 0) && (
+      {(toCreate.length > 0 || coupons.length > 0 || lateUses.length > 0) && (
         <SectionCard title="Etsy coupons">
           <div className="space-y-5">
+            {toCreate.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  These codes are new. Create each coupon in Etsy (Etsy does not
+                  let Mantle do it), then mark it live here. Each partner's page
+                  has the steps.
+                </p>
+                <ul className="divide-y divide-border">
+                  {toCreate.map((coupon) => (
+                    <li
+                      key={coupon.referralCodeId}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
+                    >
+                      <TicketPlusIcon className="size-4 shrink-0 text-info" />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="text-sm">
+                          Create code{" "}
+                          <span className="font-mono font-semibold">
+                            {coupon.code}
+                          </span>{" "}
+                          in Etsy
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          For{" "}
+                          {partnerLink(coupon.partnerId, coupon.partnerName)}
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setMarkingLive(coupon)}
+                      >
+                        Mark live
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {coupons.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm">
@@ -246,6 +327,21 @@ const PartnerAlerts = ({
         loading={busy}
         loadingLabel="Saving"
         onConfirm={handleTurnedOff}
+      />
+
+      <ConfirmDialog
+        open={!!markingLive}
+        onOpenChange={(open) => {
+          if (!open) setMarkingLive(null);
+        }}
+        title={`Mark ${markingLive?.code ?? ""} live in Etsy?`}
+        description={`Only confirm once the coupon ${markingLive?.code ?? ""} exists in Etsy, or buyers using it get no discount. Mantle stops listing it once you confirm.`}
+        confirmLabel="Mark live"
+        variant="default"
+        closeOnConfirm={false}
+        loading={busy}
+        loadingLabel="Saving"
+        onConfirm={handleMarkedLive}
       />
     </div>
   );
