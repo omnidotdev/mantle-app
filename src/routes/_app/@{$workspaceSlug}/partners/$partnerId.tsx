@@ -823,7 +823,17 @@ const PartnerPage = () => {
           <PayoutsTable rows={payouts} />
           <AgreementCard
             partnerName={name}
-            agreement={agreement}
+            current={agreement}
+            sent={
+              partner.agreementText
+                ? {
+                    text: partner.agreementText,
+                    version: partner.agreementVersion,
+                    sentAt: partner.agreementSentAt,
+                  }
+                : null
+            }
+            signedOn={partner.agreementSignedOn}
             note={
               customDealUnstated
                 ? `This partner has a custom deal of ${formatRate(customRule.rate ?? 0)}. Check that the commission line says so before sending.`
