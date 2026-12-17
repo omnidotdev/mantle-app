@@ -16,6 +16,7 @@ import PartnerForm from "@/features/partners/components/PartnerForm";
 import { normalizeCode } from "@/features/partners/links";
 import {
   agreementFields,
+  dateInput,
   emptyPartnerDraft,
   partnerFields,
   percentToRate,
@@ -31,11 +32,11 @@ import {
 import {
   useAllPeopleQuery,
   useCommissionRulesQuery,
-  useCreateCommissionRuleMutation,
   useCreatePartnerMutation,
   useCreatePersonMutation,
   useCreateReferralCodeMutation,
   usePartnersQuery,
+  useSetCommissionRuleMutation,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
 
@@ -66,7 +67,7 @@ const NewPartnerPage = () => {
   const createPerson = useCreatePersonMutation();
   const createPartner = useCreatePartnerMutation();
   const createCode = useCreateReferralCodeMutation();
-  const createRule = useCreateCommissionRuleMutation();
+  const setRule = useSetCommissionRuleMutation();
 
   const { takenCodes, partnerPersonIds } = useMemo(() => {
     const partners = partnerNodes(partnersData);
@@ -166,15 +167,14 @@ const NewPartnerPage = () => {
       const rate = percentToRate(draft.customRatePercent);
       if (rate && canManage) {
         try {
-          await createRule.mutateAsync({
+          // Their deal applies from their first day, as their agreement says
+          await setRule.mutateAsync({
             input: {
-              commissionRule: {
-                organizationId,
-                programId: program.rowId,
-                partnerId,
-                kind: "percent",
-                rate,
-              },
+              organizationId,
+              programId: program.rowId,
+              partnerId,
+              rate,
+              effectiveOn: dateInput(draft.startedOn),
             },
           });
         } catch {

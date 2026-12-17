@@ -6,10 +6,13 @@ import {
   balanceAdjustments,
   dueSummary,
   oldestFirst,
+  owedLabel,
   owedRows,
   paidCommissionCount,
   payoutAmountProblem,
   payoutDialogCopy,
+  paysAllOwed,
+  statementUnsent,
   unmatchedFunds,
 } from "./payouts";
 
@@ -190,10 +193,34 @@ describe("owedRows", () => {
   it("lists partners owed something, those ready to pay first", () => {
     const rows = owedRows(
       [
-        { partnerId: "p1", partnerName: "Ada", owed: "12.00", payNow: false },
-        { partnerId: "p2", partnerName: "Bo", owed: "31.05", payNow: true },
-        { partnerId: "p3", partnerName: "Cy", owed: "0.00", payNow: false },
-        { partnerId: "p4", partnerName: "Di", owed: "-4.00", payNow: false },
+        {
+          partnerId: "p1",
+          partnerName: "Ada",
+          owed: "12.00",
+          payNow: false,
+          finalPayment: false,
+        },
+        {
+          partnerId: "p2",
+          partnerName: "Bo",
+          owed: "31.05",
+          payNow: true,
+          finalPayment: false,
+        },
+        {
+          partnerId: "p3",
+          partnerName: "Cy",
+          owed: "0.00",
+          payNow: false,
+          finalPayment: false,
+        },
+        {
+          partnerId: "p4",
+          partnerName: "Di",
+          owed: "-4.00",
+          payNow: false,
+          finalPayment: false,
+        },
       ],
       [
         {
@@ -222,6 +249,97 @@ describe("owedRows", () => {
     });
     expect(rows[1]?.taxFormStatus).toBe("missing");
     expect(rows[1]?.agreementSigned).toBe(false);
+  });
+
+  it("lists a removed partner's final payment below the minimum to pay now", () => {
+    const rows = owedRows(
+      [
+        {
+          partnerId: "p1",
+          partnerName: "Ada",
+          owed: "40.00",
+          payNow: true,
+          finalPayment: false,
+        },
+        {
+          partnerId: "p2",
+          partnerName: "Iris",
+          owed: "6.30",
+          payNow: true,
+          finalPayment: true,
+        },
+      ],
+      [],
+    );
+
+    expect(rows.map((r) => [r.name, r.payNow, r.finalPayment])).toEqual([
+      ["Ada", true, false],
+      ["Iris", true, true],
+    ]);
+  });
+});
+
+describe("owedLabel", () => {
+  it("calls an ended partner's last balance their final payment", () => {
+    expect(owedLabel({ owed: "6.30", payNow: true, finalPayment: true })).toBe(
+      "Final payment",
+    );
+  });
+
+  it("says pay now at the minimum, and nothing below it", () => {
+    expect(
+      owedLabel({ owed: "30.00", payNow: true, finalPayment: false }),
+    ).toBe("Pay now");
+    expect(
+      owedLabel({ owed: "12.00", payNow: false, finalPayment: false }),
+    ).toBeNull();
+    expect(owedLabel({ owed: "0.00", payNow: false, finalPayment: true })).toBe(
+      null,
+    );
+  });
+});
+
+describe("paysAllOwed", () => {
+  it("pays everything owed at the minimum, or below it for a final payment", () => {
+    expect(
+      paysAllOwed({
+        owed: "30.00",
+        minimumPayout: "25.00",
+        finalPayment: false,
+      }),
+    ).toBe(true);
+    expect(
+      paysAllOwed({
+        owed: "6.30",
+        minimumPayout: "25.00",
+        finalPayment: false,
+      }),
+    ).toBe(false);
+    expect(
+      paysAllOwed({ owed: "6.30", minimumPayout: "25.00", finalPayment: true }),
+    ).toBe(true);
+  });
+});
+
+describe("statementUnsent", () => {
+  const payout = {
+    origin: "mantle",
+    voidedAt: null,
+    statementSentAt: null,
+  };
+
+  it("flags a payment recorded in Mantle whose statement never went out", () => {
+    expect(statementUnsent(payout)).toBe(true);
+  });
+
+  it("leaves out sent, voided, and earlier payments", () => {
+    expect(
+      statementUnsent({ ...payout, statementSentAt: "2026-12-01T10:00:00Z" }),
+    ).toBe(false);
+    expect(
+      statementUnsent({ ...payout, voidedAt: "2026-12-02T10:00:00Z" }),
+    ).toBe(false);
+    expect(statementUnsent({ ...payout, origin: "phase0" })).toBe(false);
   });
 });
 

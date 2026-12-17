@@ -13,6 +13,7 @@ import {
   DEFAULT_LEVEL_ROWS,
   unknownWelcomeBlanks,
 } from "@/features/partners/program";
+import { RULE_CHANGE_HINT } from "@/features/partners/rules";
 
 import type { FormEvent, ReactNode } from "react";
 import type { LevelRow, ProgramDraft } from "@/features/partners/program";
@@ -58,6 +59,18 @@ interface ProgramFormProps {
   onSubmit: () => void;
   /** Members see the program without changing it */
   readOnly?: boolean;
+  /** A change scheduled for the commission, shown above it */
+  commissionNotice?: ReactNode;
+  /**
+   * The day a change to the commission takes effect, asked while the draft
+   * changes the rule in force
+   */
+  effectiveOn?: {
+    value: string;
+    /** Earliest day allowed (today) */
+    min: string;
+    onChange: (value: string) => void;
+  } | null;
 }
 
 /**
@@ -71,6 +84,8 @@ const ProgramForm = ({
   welcomeDefault,
   onSubmit,
   readOnly = false,
+  commissionNotice,
+  effectiveOn,
 }: ProgramFormProps) => {
   const [termsView, setTermsView] = useState<TermsView>("edit");
 
@@ -223,6 +238,7 @@ const ProgramForm = ({
             ))
           }
         >
+          {commissionNotice && <div className="mb-4">{commissionNotice}</div>}
           {draft.ruleMode === "flat" ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
@@ -319,6 +335,24 @@ const ProgramForm = ({
                   Add level
                 </Button>
               )}
+            </div>
+          )}
+          {effectiveOn && !readOnly && (
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field
+                id="program-rule-effective-on"
+                label="Takes effect on"
+                hint={RULE_CHANGE_HINT}
+              >
+                <Input
+                  id="program-rule-effective-on"
+                  type="date"
+                  min={effectiveOn.min}
+                  value={effectiveOn.value}
+                  onChange={(e) => effectiveOn.onChange(e.target.value)}
+                  required
+                />
+              </Field>
             </div>
           )}
         </SectionCard>

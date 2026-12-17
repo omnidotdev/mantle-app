@@ -133,7 +133,25 @@ interface StatementLike {
   partnerName: string;
   owed: string;
   payNow: boolean;
+  /** An ended partner with nothing left on hold: paid even below the minimum */
+  finalPayment: boolean;
 }
+
+/**
+ * What a partner's balance calls for: their final payment once they ended
+ * and nothing is on hold or in review (paid even below the minimum), else
+ * "Pay now" at the minimum, else null
+ */
+export const owedLabel = (statement: {
+  owed: string;
+  payNow: boolean;
+  finalPayment: boolean;
+}): "Final payment" | "Pay now" | null => {
+  if (cents(statement.owed) <= 0) return null;
+  if (statement.finalPayment) return "Final payment";
+
+  return statement.payNow ? "Pay now" : null;
+};
 
 interface PartnerLike {
   rowId: string;
@@ -147,13 +165,18 @@ export interface OwedRow {
   name: string;
   owed: string;
   payNow: boolean;
+  /** Their final payment, paid even below the minimum */
+  finalPayment: boolean;
   taxFormStatus: string;
   payoutMethod: string | null;
   /** A payment needs the signed agreement on record */
   agreementSigned: boolean;
 }
 
-/** Partners owed something, those at or above the minimum first */
+/**
+ * Partners owed something, removed ones included, those to pay now (at the
+ * minimum, or a final payment) first
+ */
 export const owedRows = (
   statements: StatementLike[],
   partners: PartnerLike[],
@@ -166,7 +189,8 @@ export const owedRows = (
       partnerId: s.partnerId,
       name: s.partnerName || "Partner",
       owed: s.owed,
-      payNow: s.payNow,
+      payNow: s.payNow || s.finalPayment,
+      finalPayment: s.finalPayment,
       taxFormStatus: byId.get(s.partnerId)?.taxFormStatus ?? "missing",
       payoutMethod: byId.get(s.partnerId)?.payoutMethod ?? null,
       agreementSigned: !!byId.get(s.partnerId)?.agreementSignedOn,
@@ -251,3 +275,27 @@ export const approvedCsv = (rows: ApprovedExportRow[]) =>
     },
     { escapeFormulae: true },
   );
+
+/**
+ * Whether a payment's statement still has to go to the partner: one recorded
+ * in Mantle, not voided, whose statement was never sent
+ */
+export const statementUnsent = (payout: {
+  origin?: string | null;
+  voidedAt: string | null;
+  statementSentAt?: string | null;
+}) => payout.origin === "mantle" && !payout.voidedAt && !payout.statementSentAt;
+
+/**
+ * Whether a payment without an amount (everything owed) can be recorded: the
+ * balance reaches the minimum, or it is the partner's final payment
+ */
+export const paysAllOwed = ({
+  owed,
+  minimumPayout,
+  finalPayment,
+}: {
+  owed: string;
+  minimumPayout: string;
+  finalPayment: boolean;
+}) => finalPayment || cents(owed) >= cents(minimumPayout);

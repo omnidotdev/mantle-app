@@ -24,6 +24,7 @@ const statement = (partnerId: string, owed: string, payNow = false) => ({
   currentRate: "0.1500",
   owed,
   payNow,
+  finalPayment: false,
   pendingCount: 1,
   pendingAmount: "9.45",
   reviewCount: 0,
@@ -56,6 +57,7 @@ describe("partnerListRows", () => {
         pendingAmount: 9.45,
         owed: 31.05,
         payNow: true,
+        finalPayment: false,
         reviewCount: 0,
       },
     ]);

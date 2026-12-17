@@ -44,6 +44,7 @@ import {
 } from "@/features/partners/components/PartnerActivity";
 import PartnerCodes from "@/features/partners/components/PartnerCodes";
 import PartnerForm from "@/features/partners/components/PartnerForm";
+import ScheduledRuleChange from "@/features/partners/components/ScheduledRuleChange";
 import {
   dispatchBlocker,
   dispatchItems,
@@ -61,6 +62,7 @@ import {
 import {
   TAX_FORM_LABELS,
   agreementFields,
+  customRateChanged,
   dateInput,
   partnerBlocks,
   partnerDisplayName,
@@ -68,11 +70,12 @@ import {
   partnerFields,
   percentToRate,
   removalEndDate,
+  statusFields,
   todayKey,
   usedCodeIds,
   validatePartnerDraft,
 } from "@/features/partners/partner";
-import { balanceAdjustments } from "@/features/partners/payouts";
+import { balanceAdjustments, owedLabel } from "@/features/partners/payouts";
 import {
   partnerNodes,
   refreshPartnerLedger,
@@ -83,20 +86,25 @@ import {
   usePartnerProgram,
 } from "@/features/partners/queries";
 import {
+  customDeal,
+  ruleTermsLabel,
+  scopeRules,
+} from "@/features/partners/rules";
+import {
   PartnerCommissionReversalReason,
+  useCancelCommissionRuleChangeMutation,
   useCommissionRulesQuery,
-  useCreateCommissionRuleMutation,
   useCreateReferralCodeMutation,
-  useDeleteCommissionRuleMutation,
   useDeletePartnerMutation,
   useDeleteReferralCodeMutation,
   useDispatchPartnerMutation,
   usePartnerQuery,
   usePartnerStatementsQuery,
   usePartnersQuery,
+  useResendPartnerStatementMutation,
   useReversePartnerCommissionMutation,
   useSendPartnerOnboardingMutation,
-  useUpdateCommissionRuleMutation,
+  useSetCommissionRuleMutation,
   useUpdatePartnerMutation,
   useUpdateReferralCodeMutation,
   useWorkspaceProfileQuery,
@@ -121,10 +129,10 @@ const PartnerPage = () => {
   const {
     program,
     defaultRule,
-    partnerRules,
+    defaultScheduled,
+    partnerRuleRows,
     isLoading: programLoading,
   } = usePartnerProgram(organizationId ?? undefined);
-  const customRule = partnerRules.get(partnerId) ?? null;
 
   const { data: partnersData } = useAllPartners(
     { organizationId: organizationId ?? "" },
@@ -142,6 +150,8 @@ const PartnerPage = () => {
   const [removeOpen, setRemoveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cancelChangeOpen, setCancelChangeOpen] = useState(false);
+  const [sendingStatement, setSendingStatement] = useState<string | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [dispatchOpen, setDispatchOpen] = useState(false);
   const [reversing, setReversing] = useState<ConversionRow | null>(null);
@@ -155,9 +165,9 @@ const PartnerPage = () => {
   const createCode = useCreateReferralCodeMutation();
   const updateCode = useUpdateReferralCodeMutation();
   const deleteCode = useDeleteReferralCodeMutation();
-  const createRule = useCreateCommissionRuleMutation();
-  const updateRule = useUpdateCommissionRuleMutation();
-  const deleteRule = useDeleteCommissionRuleMutation();
+  const setRule = useSetCommissionRuleMutation();
+  const cancelRuleChange = useCancelCommissionRuleChangeMutation();
+  const resendStatement = useResendPartnerStatementMutation();
   const reverseCommission = useReversePartnerCommissionMutation();
   const sendOnboarding = useSendPartnerOnboardingMutation();
   const dispatchPartner = useDispatchPartnerMutation();
@@ -297,6 +307,15 @@ const PartnerPage = () => {
 
   const name = partnerDisplayName(partner);
   const removed = partner.status === "removed";
+
+  // Their own rule in force for their next sale (from their start when that
+  // is later), and any change scheduled after it
+  const ownRules = scopeRules(
+    partnerRuleRows.get(partnerId) ?? [],
+    partner.startedOn > todayKey() ? partner.startedOn : todayKey(),
+  );
+  const customRule = customDeal(ownRules.current);
+  const ownScheduled = ownRules.scheduled;
   const codes = partner.referralCodes.nodes.flatMap((c) => (c ? [c] : []));
   const activeCode = codes.find((c) => c.active) ?? codes[0] ?? null;
   const currency = program?.currency ?? "USD";
@@ -363,7 +382,10 @@ const PartnerPage = () => {
   const handleSaveEdit = async () => {
     if (!editing || saving) return;
 
-    const problem = validatePartnerDraft(editing, { mode: "edit" });
+    const problem = validatePartnerDraft(editing, {
+      mode: "edit",
+      currentCustomRate: canManage ? (customRule?.rate ?? null) : null,
+    });
     if (problem) {
       toast.error(problem);
       return;
@@ -378,37 +400,28 @@ const PartnerPage = () => {
             ...partnerFields(editing),
             ...agreementFields(editing, canManage),
             endedOn: editing.endedOn ? dateInput(editing.endedOn) : null,
-            ...(removed ? {} : { status: editing.status }),
+            ...(removed ? {} : statusFields(editing)),
           },
         },
       });
 
-      if (canManage && program) {
+      // A custom deal is never edited in place: the change (or the return to
+      // the program's rate) takes effect from the chosen day
+      if (
+        canManage &&
+        program &&
+        customRateChanged(editing.customRatePercent, customRule?.rate)
+      ) {
         const customRate = percentToRate(editing.customRatePercent);
-        if (customRate && customRule) {
-          if (Number(customRate) !== Number(customRule.rate)) {
-            await updateRule.mutateAsync({
-              input: {
-                rowId: customRule.rowId,
-                patch: { rate: customRate, levels: null },
-              },
-            });
-          }
-        } else if (customRate) {
-          await createRule.mutateAsync({
-            input: {
-              commissionRule: {
-                organizationId,
-                programId: program.rowId,
-                partnerId: partner.rowId,
-                kind: "percent",
-                rate: customRate,
-              },
-            },
-          });
-        } else if (customRule) {
-          await deleteRule.mutateAsync({ input: { rowId: customRule.rowId } });
-        }
+        await setRule.mutateAsync({
+          input: {
+            organizationId,
+            programId: program.rowId,
+            partnerId: partner.rowId,
+            ...(customRate ? { rate: customRate } : { followDefault: true }),
+            effectiveOn: dateInput(editing.customRateEffectiveOn),
+          },
+        });
       }
 
       toast.success("Partner saved");
@@ -467,6 +480,44 @@ const PartnerPage = () => {
     } finally {
       await refresh();
       setBusy(false);
+    }
+  };
+
+  const handleCancelChange = async () => {
+    if (!program) return;
+    setBusy(true);
+    try {
+      await cancelRuleChange.mutateAsync({
+        input: {
+          organizationId,
+          programId: program.rowId,
+          partnerId: partner.rowId,
+        },
+      });
+      toast.success("Scheduled change cancelled");
+      setCancelChangeOpen(false);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not cancel the change. Try again."),
+      );
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  };
+
+  const handleSendStatement = async (payoutId: string) => {
+    setSendingStatement(payoutId);
+    try {
+      await resendStatement.mutateAsync({ input: { payoutId } });
+      toast.success(`Statement sent to ${name}`);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not send the statement. Try again."),
+      );
+    } finally {
+      await refreshPartnerLedger(queryClient);
+      setSendingStatement(null);
     }
   };
 
@@ -615,7 +666,9 @@ const PartnerPage = () => {
         description={
           <>
             Partner since {formatDate(partner.startedOn)}
-            {partner.endedOn && <> · Ended {formatDate(partner.endedOn)}</>}
+            {partner.endedOn && (
+              <> · Sales count through {formatDate(partner.endedOn)}</>
+            )}
             {partner.agreementSignedOn && (
               <> · Agreement signed {formatDate(partner.agreementSignedOn)}</>
             )}
@@ -643,6 +696,7 @@ const PartnerPage = () => {
             etsyShop={program?.etsyShop}
             canManage={canManage}
             removed={removed}
+            currentCustomRate={customRule?.rate ?? null}
           />
           {canDelete && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-destructive/30 p-4">
@@ -706,17 +760,40 @@ const PartnerPage = () => {
           {partner.status === "paused" && (
             <Notice
               icon={CirclePauseIcon}
-              tone="info"
               title={
-                partner.pausedOn
-                  ? `Paused since ${formatDate(partner.pausedOn)}`
-                  : "Paused"
+                partner.pauseReason
+                  ? `Paused: ${partner.pauseReason}`
+                  : partner.pausedOn
+                    ? `Paused since ${formatDate(partner.pausedOn)}`
+                    : "Paused"
               }
             >
-              Their orders from that day go to review instead of earning, and
-              their Etsy coupon is listed to turn off. Orders before the pause
-              still pay out.
+              {partner.pausedOn && <>Since {formatDate(partner.pausedOn)}. </>}
+              Their pending commissions are held, and their orders during the
+              pause wait for review until you resume them. Their Etsy coupon is
+              listed to turn off. Tell them why yourself: Mantle does not email
+              them about a pause.
             </Notice>
+          )}
+
+          {ownScheduled ? (
+            <ScheduledRuleChange
+              scheduled={ownScheduled}
+              canManage={canManage}
+              onCancel={() => setCancelChangeOpen(true)}
+            />
+          ) : (
+            !customRule &&
+            defaultScheduled && (
+              <ScheduledRuleChange
+                scheduled={defaultScheduled}
+                canManage={false}
+                onCancel={() => undefined}
+              >
+                The program's rate changes for every partner without a custom
+                deal. Orders made before that day keep the current rate.
+              </ScheduledRuleChange>
+            )
           )}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -745,9 +822,10 @@ const PartnerPage = () => {
               label="Owed"
               value={money(statement?.owed)}
               sub={
-                statement?.payNow
-                  ? "Pay now"
-                  : `${money(statement?.pendingAmount)} on hold`
+                statement
+                  ? (owedLabel(statement) ??
+                    `${money(statement.pendingAmount)} on hold`)
+                  : undefined
               }
             />
           </div>
@@ -820,7 +898,11 @@ const PartnerPage = () => {
             rows={conversions}
             renderActions={canManage ? renderActions : undefined}
           />
-          <PayoutsTable rows={payouts} />
+          <PayoutsTable
+            rows={payouts}
+            onSendStatement={canManage ? handleSendStatement : undefined}
+            sendingId={sendingStatement}
+          />
           <AgreementCard
             partnerName={name}
             current={agreement}
@@ -849,7 +931,7 @@ const PartnerPage = () => {
         open={removeOpen}
         onOpenChange={setRemoveOpen}
         title={`Remove partner "${name}"?`}
-        description="They stop earning from today: orders from today on are not credited, and their Etsy coupon is listed to turn off. Orders before today still pay out. If a paid sale is refunded after they leave, it is written off, never asked back."
+        description="Today is their last day of sales: orders through today still earn, later ones are not credited, and their Etsy coupon is listed to turn off. Once the last hold clears, what they are owed is their final payment, paid even below the minimum. If a paid sale is refunded after they leave, it is written off, never asked back."
         confirmLabel="Remove"
         closeOnConfirm={false}
         loading={busy}
@@ -952,6 +1034,22 @@ const PartnerPage = () => {
         etsyProgram={!!program?.etsyShop}
         busy={busy}
         onDispatch={handleDispatch}
+      />
+
+      <ConfirmDialog
+        open={cancelChangeOpen}
+        onOpenChange={setCancelChangeOpen}
+        title={`Cancel the scheduled change to ${name}'s rate?`}
+        description={
+          ownScheduled
+            ? `The change to ${ruleTermsLabel(ownScheduled)} on ${formatDate(ownScheduled.effectiveOn)} is discarded, and they keep their current rate. This cannot be undone.`
+            : "The scheduled change is discarded. This cannot be undone."
+        }
+        confirmLabel="Cancel change"
+        closeOnConfirm={false}
+        loading={busy}
+        loadingLabel="Cancelling"
+        onConfirm={handleCancelChange}
       />
 
       <ConfirmDialog

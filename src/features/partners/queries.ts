@@ -1,7 +1,8 @@
 import { useRouteContext } from "@tanstack/react-router";
 import { useMemo } from "react";
 
-import { parseLevels } from "@/features/partners/levels";
+import { todayKey } from "@/features/partners/partner";
+import { scopeRules, toRuleView } from "@/features/partners/rules";
 import {
   CommissionRulesDocument,
   PartnerApplicationsDocument,
@@ -25,9 +26,8 @@ import { fetchAllPages } from "@/lib/graphql/fetchAllPages";
 import { graphqlFetch } from "@/lib/graphql/graphqlFetch";
 
 import type { QueryClient, UseQueryOptions } from "@tanstack/react-query";
-import type { Level } from "@/features/partners/levels";
+import type { RuleView } from "@/features/partners/rules";
 import type {
-  CommissionRuleFieldsFragment,
   CommissionRulesQuery,
   CommissionRulesQueryVariables,
   PartnerApplicationsQuery,
@@ -223,24 +223,10 @@ export const refreshPartnerLedger = (queryClient: QueryClient) =>
     ),
   );
 
-/** A commission rule read for display and editing */
-export interface RuleView {
-  rowId: string;
-  partnerId: string | null;
-  rate: string | null;
-  levels: Level[] | null;
-}
-
-const toRuleView = (rule: CommissionRuleFieldsFragment): RuleView => ({
-  rowId: rule.rowId,
-  partnerId: rule.partnerId ?? null,
-  rate: rule.rate ?? null,
-  levels: parseLevels(rule.levels),
-});
-
 /**
  * The workspace's partner program (the first one; plans above Free may hold
- * more later), its default commission rule, and every partner's own rule
+ * more later), its default commission rule in force today and any change
+ * scheduled for it, and every partner's own rules (see ./rules)
  */
 export const usePartnerProgram = (organizationId: string | undefined) => {
   const enabled = !!organizationId;
@@ -261,16 +247,26 @@ export const usePartnerProgram = (organizationId: string | undefined) => {
       (node) => (node && node.programId === program?.rowId ? [node] : []),
     );
 
-    const defaultRule = programRules.find((rule) => !rule.partnerId);
+    const views = programRules.map(toRuleView);
+    const defaults = scopeRules(
+      views.filter((rule) => !rule.partnerId),
+      todayKey(),
+      { coversEarlier: true },
+    );
+    const partnerRuleRows = new Map<string, RuleView[]>();
+    for (const rule of views) {
+      if (!rule.partnerId) continue;
+      partnerRuleRows.set(rule.partnerId, [
+        ...(partnerRuleRows.get(rule.partnerId) ?? []),
+        rule,
+      ]);
+    }
 
     return {
       program,
-      defaultRule: defaultRule ? toRuleView(defaultRule) : null,
-      partnerRules: new Map(
-        programRules.flatMap((rule) =>
-          rule.partnerId ? [[rule.partnerId, toRuleView(rule)] as const] : [],
-        ),
-      ),
+      defaultRule: defaults.current,
+      defaultScheduled: defaults.scheduled,
+      partnerRuleRows,
       isLoading: programs.isLoading || rules.isLoading,
     };
   }, [programs.data, programs.isLoading, rules.data, rules.isLoading]);

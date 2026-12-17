@@ -11,18 +11,23 @@ import MobileActionBar from "@/components/core/MobileActionBar";
 import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
 import { Button, buttonVariants } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
+import { formatDate } from "@/features/invoices/types/invoice";
 import { replaceCommission } from "@/features/partners/agreement";
 import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
 import ProgramForm, {
   PROGRAM_FORM_ID,
 } from "@/features/partners/components/ProgramForm";
+import ScheduledRuleChange from "@/features/partners/components/ScheduledRuleChange";
+import { dateInput, todayKey } from "@/features/partners/partner";
 import {
   defaultProgramDraft,
   draftAgreement,
   draftRule,
   programDraftFromRecord,
   programInput,
-  ruleInput,
+  ruleChanged,
+  setRuleTerms,
   unknownWelcomeBlanks,
   validateProgramDraft,
 } from "@/features/partners/program";
@@ -30,14 +35,19 @@ import {
   useCanManagePartners,
   usePartnerProgram,
 } from "@/features/partners/queries";
+import {
+  effectiveDateProblem,
+  noticeDate,
+  ruleTermsLabel,
+} from "@/features/partners/rules";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
 import {
+  useCancelCommissionRuleChangeMutation,
   useCommissionRulesQuery,
-  useCreateCommissionRuleMutation,
   useCreatePartnerProgramMutation,
   useDefaultPartnerWelcomeQuery,
   usePartnerProgramsQuery,
-  useUpdateCommissionRuleMutation,
+  useSetCommissionRuleMutation,
   useUpdatePartnerProgramMutation,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
@@ -50,9 +60,8 @@ const ProgramPage = () => {
   const queryClient = useQueryClient();
   const canManage = useCanManagePartners();
 
-  const { program, defaultRule, isLoading } = usePartnerProgram(
-    organizationId ?? undefined,
-  );
+  const { program, defaultRule, defaultScheduled, isLoading } =
+    usePartnerProgram(organizationId ?? undefined);
   const { profile, isLoading: profileLoading } =
     useWorkspaceProfile(organizationId);
   const companyName = profile?.companyName ?? "";
@@ -69,6 +78,10 @@ const ProgramPage = () => {
   // A new program's agreement follows its settings until the terms are edited
   const [termsEdited, setTermsEdited] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The day a change to the commission takes effect, the agreement's notice by default
+  const [effectiveOn, setEffectiveOn] = useState(() => noticeDate(todayKey()));
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (draft || isLoading || profileLoading) return;
@@ -90,8 +103,8 @@ const ProgramPage = () => {
 
   const createProgram = useCreatePartnerProgramMutation();
   const updateProgram = useUpdatePartnerProgramMutation();
-  const createRule = useCreateCommissionRuleMutation();
-  const updateRule = useUpdateCommissionRuleMutation();
+  const setRule = useSetCommissionRuleMutation();
+  const cancelRuleChange = useCancelCommissionRuleChangeMutation();
 
   const variables = { organizationId: organizationId ?? "" };
   const refresh = () =>
@@ -144,8 +157,10 @@ const ProgramPage = () => {
           welcomeDefault.blanks,
         )
       : [];
+    const changingRule = ruleChanged(draft, defaultRule);
     const problem =
       validateProgramDraft(draft) ??
+      (changingRule ? effectiveDateProblem(effectiveOn, todayKey()) : null) ??
       (unknownBlanks.length
         ? `The welcome email has blanks Mantle cannot fill: ${unknownBlanks.join(", ")}`
         : null);
@@ -179,34 +194,31 @@ const ProgramPage = () => {
       return;
     }
 
-    let ruleSaved = false;
-    try {
-      if (defaultRule) {
-        await updateRule.mutateAsync({
-          input: { rowId: defaultRule.rowId, patch: ruleInput(draft) },
-        });
-      } else if (programId) {
-        await createRule.mutateAsync({
+    // A rule is never edited in place: a change takes effect from a chosen
+    // day, so orders before it keep the terms they were made under. The
+    // first rule applies from today
+    let ruleSaved = true;
+    if (programId && (!defaultRule || changingRule)) {
+      try {
+        await setRule.mutateAsync({
           input: {
-            commissionRule: {
-              organizationId,
-              programId,
-              kind: "percent",
-              ...ruleInput(draft),
-            },
+            organizationId,
+            programId,
+            ...setRuleTerms(draft),
+            ...(defaultRule ? { effectiveOn: dateInput(effectiveOn) } : {}),
           },
         });
+      } catch (err) {
+        ruleSaved = false;
+        // The program is saved; the page now asks for the commission and the
+        // next save sets it
+        toast.error(
+          partnerErrorMessage(
+            err,
+            "The program was saved but its commission was not. Save again to set it.",
+          ),
+        );
       }
-      ruleSaved = true;
-    } catch (err) {
-      // The program is saved; the page now asks for the commission and the
-      // next save creates it
-      toast.error(
-        partnerErrorMessage(
-          err,
-          "The program was saved but its commission was not. Save again to set it.",
-        ),
-      );
     }
 
     await refresh();
@@ -221,7 +233,34 @@ const ProgramPage = () => {
         params: { workspaceSlug },
       });
     } else {
-      toast.success("Partner program saved");
+      toast.success(
+        changingRule && effectiveOn > todayKey()
+          ? `Partner program saved. The new rate takes effect on ${formatDate(effectiveOn)}`
+          : "Partner program saved",
+      );
+      // Show the program as it now stands: the rule in force and any change
+      // scheduled for it
+      setDraft(null);
+      setEffectiveOn(noticeDate(todayKey()));
+    }
+  };
+
+  const handleCancelChange = async () => {
+    if (!organizationId || !program) return;
+    setCancelling(true);
+    try {
+      await cancelRuleChange.mutateAsync({
+        input: { organizationId, programId: program.rowId },
+      });
+      toast.success("Scheduled change cancelled");
+      setCancelOpen(false);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not cancel the change. Try again."),
+      );
+    } finally {
+      await refresh();
+      setCancelling(false);
     }
   };
 
@@ -255,6 +294,7 @@ const ProgramPage = () => {
   if (!draft) return null;
 
   const missingRule = !!program && !defaultRule;
+  const changingRule = ruleChanged(draft, defaultRule);
   const saveLabel = saving ? "Saving" : program ? "Save" : "Set up program";
 
   const saveButton = (
@@ -318,6 +358,43 @@ const ProgramPage = () => {
         welcomeDefault={welcomeDefault}
         onSubmit={handleSave}
         readOnly={!canManage}
+        commissionNotice={
+          defaultScheduled ? (
+            <ScheduledRuleChange
+              scheduled={defaultScheduled}
+              canManage={canManage}
+              onCancel={() => setCancelOpen(true)}
+            >
+              Orders made before that day keep the current rate. Partners with a
+              custom deal keep theirs.
+            </ScheduledRuleChange>
+          ) : null
+        }
+        effectiveOn={
+          changingRule
+            ? {
+                value: effectiveOn,
+                min: todayKey(),
+                onChange: setEffectiveOn,
+              }
+            : null
+        }
+      />
+
+      <ConfirmDialog
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        title="Cancel the scheduled commission change?"
+        description={
+          defaultScheduled && defaultRule
+            ? `The change to ${ruleTermsLabel(defaultScheduled)} on ${formatDate(defaultScheduled.effectiveOn)} is discarded, and partners keep earning ${ruleTermsLabel(defaultRule)}. This cannot be undone.`
+            : "The scheduled change is discarded. This cannot be undone."
+        }
+        confirmLabel="Cancel change"
+        closeOnConfirm={false}
+        loading={cancelling}
+        loadingLabel="Cancelling"
+        onConfirm={handleCancelChange}
       />
 
       {canManage && (

@@ -5,6 +5,7 @@ import {
   BanknoteIcon,
   DownloadIcon,
   HandshakeIcon,
+  SendIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -34,6 +35,7 @@ import {
   dueSummary,
   oldestFirst,
   owedRows,
+  statementUnsent,
   unmatchedFunds,
   utcToday,
 } from "@/features/partners/payouts";
@@ -50,6 +52,7 @@ import {
   useApprovePartnerCommissionsMutation,
   usePartnerStatementsQuery,
   useRecordPartnerPayoutMutation,
+  useResendPartnerStatementMutation,
   useVoidPartnerPayoutMutation,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
@@ -71,6 +74,8 @@ interface PayoutView {
   paidOn: string;
   method: string | null;
   reference: string | null;
+  origin: string;
+  statementSentAt: string | null;
   voidedAt: string | null;
 }
 
@@ -121,11 +126,13 @@ const PayoutsPage = () => {
   const approve = useApprovePartnerCommissionsMutation();
   const record = useRecordPartnerPayoutMutation();
   const voidPayout = useVoidPartnerPayoutMutation();
+  const resendStatement = useResendPartnerStatementMutation();
 
   const [approveOpen, setApproveOpen] = useState(false);
   const [paying, setPaying] = useState<OwedRow | null>(null);
   const [voiding, setVoiding] = useState<PayoutView | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sendingStatement, setSendingStatement] = useState<string | null>(null);
 
   const partners = useMemo(() => partnerNodes(partnersData), [partnersData]);
   const names = useMemo(
@@ -295,6 +302,21 @@ const PayoutsPage = () => {
     }
   };
 
+  const handleSendStatement = async (payout: PayoutView) => {
+    setSendingStatement(payout.rowId);
+    try {
+      await resendStatement.mutateAsync({ input: { payoutId: payout.rowId } });
+      toast.success(`Statement sent to ${payout.partnerName}`);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not send the statement. Try again."),
+      );
+    } finally {
+      await refreshPartnerLedger(queryClient);
+      setSendingStatement(null);
+    }
+  };
+
   const handleExport = () => {
     const rows = approvedExportRows(approved, names);
     downloadText(
@@ -383,12 +405,20 @@ const PayoutsPage = () => {
                       >
                         {row.name}
                       </Link>
-                      {row.payNow && (
+                      {row.finalPayment ? (
                         <StatusBadge
-                          status="pay-now"
-                          label="Pay now"
+                          status="final-payment"
+                          label="Final payment"
                           tone="success"
                         />
+                      ) : (
+                        row.payNow && (
+                          <StatusBadge
+                            status="pay-now"
+                            label="Pay now"
+                            tone="success"
+                          />
+                        )
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -422,7 +452,9 @@ const PayoutsPage = () => {
           {owed.length > 0 && (
             <p className="mt-3 text-xs text-muted-foreground">
               Pay now means the balance reached the{" "}
-              {money(program.minimumPayout)} minimum.
+              {money(program.minimumPayout)} minimum. A final payment, for a
+              partner who has ended with nothing left on hold or in review, is
+              paid even below it.
               {!canManage && " Only owners and admins can record payments."}
             </p>
           )}
@@ -483,8 +515,26 @@ const PayoutsPage = () => {
                           <span className="font-mono">{payout.reference}</span>
                         </>
                       )}
+                      {statementUnsent(payout) && (
+                        <span className="text-warning">
+                          {" · "}Statement not sent
+                        </span>
+                      )}
                     </p>
                   </div>
+                  {canManage && statementUnsent(payout) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSendStatement(payout)}
+                      disabled={sendingStatement === payout.rowId}
+                    >
+                      <SendIcon />
+                      {sendingStatement === payout.rowId
+                        ? "Sending"
+                        : "Send statement"}
+                    </Button>
+                  )}
                   <span
                     className={
                       payout.voidedAt

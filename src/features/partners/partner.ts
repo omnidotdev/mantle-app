@@ -1,4 +1,5 @@
 import { normalizeCode } from "@/features/partners/links";
+import { effectiveDateProblem, noticeDate } from "@/features/partners/rules";
 import { personName } from "@/features/people/types";
 
 export const PARTNER_STATUSES = [
@@ -35,25 +36,17 @@ export const partnerDisplayName = ({
 }): string =>
   (person && personName(person)) || company?.name?.trim() || "Unnamed partner";
 
-const DAY_MS = 86_400_000;
-
-/** A `YYYY-MM-DD` date moved by whole days */
-const addDays = (key: string, days: number) =>
-  new Date(Date.parse(`${key}T00:00:00.000Z`) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
-
 /** Today's local calendar date as `YYYY-MM-DD` */
 export const todayKey = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 /**
- * The end date for a partner removed today: sales from today on stop counting.
- * The end must come after the start, so a partner who starts today or later
- * ends the day after their start
+ * The end date for a partner removed today: their last day of sales, so
+ * orders through today still earn and later ones do not. It never comes
+ * before their start
  */
 export const removalEndDate = (startedOn: string, today: string): string =>
-  today > startedOn ? today : addDays(startedOn, 1);
+  today > startedOn ? today : startedOn;
 
 /** Buyer ids typed as a list (commas, spaces, or lines), without repeats */
 export const parseBuyerIds = (text: string): string[] => [
@@ -96,12 +89,17 @@ export interface PartnerDraft {
   /** Their first code (adding only; codes are managed on their page after) */
   code: string;
   startedOn: string;
+  /** Last day sales count (inclusive), or empty */
   endedOn: string;
   status: string;
+  /** Why they are paused, required while paused; the owner tells the partner */
+  pauseReason: string;
   payoutMethod: string;
   taxFormStatus: string;
   /** A custom deal's rate in percent, or empty for the program's rate */
   customRatePercent: string;
+  /** The day a change to their custom deal takes effect (editing only) */
+  customRateEffectiveOn: string;
   ownBuyerIds: string;
   notes: string;
   /** When they signed the partner agreement, or empty when not yet */
@@ -118,15 +116,36 @@ export const emptyPartnerDraft = (today: string): PartnerDraft => ({
   startedOn: today,
   endedOn: "",
   status: "approved",
+  pauseReason: "",
   payoutMethod: "",
   taxFormStatus: "missing",
   customRatePercent: "",
+  customRateEffectiveOn: noticeDate(today),
   ownBuyerIds: "",
   notes: "",
   agreementSignedOn: "",
 });
 
 const isDateKey = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * Whether a typed custom rate changes the partner's custom deal in force
+ * (adding, changing, or removing it)
+ */
+export const customRateChanged = (
+  percent: string,
+  current: string | null | undefined,
+): boolean => {
+  const next = percentToRate(percent);
+  if (!next) return current != null;
+
+  return current == null || Number(next) !== Number(current);
+};
+
+/** Whether a partner is being paused without saying why */
+export const pauseReasonMissing = (
+  draft: Pick<PartnerDraft, "status" | "pauseReason">,
+) => draft.status === "paused" && !draft.pauseReason.trim();
 
 /** What to fix before saving a partner, in plain words, or null */
 export const validatePartnerDraft = (
@@ -135,8 +154,14 @@ export const validatePartnerDraft = (
     mode,
     takenCodes = new Set(),
     partnerPersonIds = new Set(),
+    currentCustomRate = null,
+    today,
   }: {
     mode: "create" | "edit";
+    /** The custom deal's rate in force, when editing */
+    currentCustomRate?: string | null;
+    /** Today (YYYY-MM-DD), for when a custom deal change takes effect */
+    today?: string;
     /** Codes already used in the workspace */
     takenCodes?: ReadonlySet<string>;
     /** Contacts already partners in the program */
@@ -162,9 +187,13 @@ export const validatePartnerDraft = (
 
   if (
     draft.endedOn &&
-    (!isDateKey(draft.endedOn) || draft.endedOn <= draft.startedOn)
+    (!isDateKey(draft.endedOn) || draft.endedOn < draft.startedOn)
   ) {
-    return "The end date must be after the start date";
+    return "The last day sales count cannot be before the start date";
+  }
+
+  if (pauseReasonMissing(draft)) {
+    return "Say why you are pausing this partner. You tell them the reason";
   }
 
   if (draft.agreementSignedOn && !isDateKey(draft.agreementSignedOn)) {
@@ -178,8 +207,29 @@ export const validatePartnerDraft = (
     }
   }
 
+  if (
+    mode === "edit" &&
+    customRateChanged(draft.customRatePercent, currentCustomRate)
+  ) {
+    return effectiveDateProblem(
+      draft.customRateEffectiveOn,
+      today ?? todayKey(),
+    );
+  }
+
   return null;
 };
+
+/**
+ * The status as the API stores it: a pause carries its reason, and any other
+ * status clears it
+ */
+export const statusFields = (
+  draft: Pick<PartnerDraft, "status" | "pauseReason">,
+) => ({
+  status: draft.status,
+  pauseReason: draft.status === "paused" ? draft.pauseReason.trim() : null,
+});
 
 /** The partner's own fields as the API stores them (no contact, no code) */
 export const partnerFields = (draft: PartnerDraft) => ({
@@ -255,11 +305,15 @@ export const partnerDraftFromRecord = (
     ownBuyerIds: (string | null)[];
     notes: string | null;
     agreementSignedOn?: string | null;
+    pauseReason?: string | null;
   },
   customRate: string | null | undefined,
+  today: string = todayKey(),
 ): PartnerDraft => ({
   ...emptyPartnerDraft(partner.startedOn),
+  customRateEffectiveOn: noticeDate(today),
   status: partner.status,
+  pauseReason: partner.pauseReason ?? "",
   endedOn: partner.endedOn ?? "",
   payoutMethod: partner.payoutMethod ?? "",
   taxFormStatus: partner.taxFormStatus,

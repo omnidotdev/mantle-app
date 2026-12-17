@@ -7,7 +7,9 @@ import {
   draftRule,
   programDraftFromRecord,
   programInput,
+  ruleChanged,
   ruleInput,
+  setRuleTerms,
   unknownWelcomeBlanks,
   validateProgramDraft,
 } from "./program";
@@ -158,6 +160,57 @@ describe("programInput and ruleInput", () => {
         { from: 2000, rate: 0.2 },
       ],
     });
+  });
+});
+
+describe("setRuleTerms", () => {
+  it("sends a rate, or levels as decimal strings", () => {
+    expect(setRuleTerms(fresh())).toEqual({ rate: "0.1500" });
+    expect(
+      setRuleTerms({
+        ...fresh(),
+        ruleMode: "levels",
+        levels: DEFAULT_LEVEL_ROWS,
+      }),
+    ).toEqual({
+      levels: [
+        { from: "0", rate: "0.1" },
+        { from: "500", rate: "0.15" },
+        { from: "2000", rate: "0.2" },
+      ],
+    });
+  });
+});
+
+describe("ruleChanged", () => {
+  it("asks no date for a program's first rule", () => {
+    expect(ruleChanged(fresh(), null)).toBe(false);
+  });
+
+  it("sees a rate or level change against the rule in force", () => {
+    const current = { rate: "0.1500", levels: null };
+
+    expect(ruleChanged(fresh(), current)).toBe(false);
+    expect(ruleChanged({ ...fresh(), ratePercent: "20" }, current)).toBe(true);
+    expect(
+      ruleChanged(
+        { ...fresh(), ruleMode: "levels", levels: DEFAULT_LEVEL_ROWS },
+        current,
+      ),
+    ).toBe(true);
+    expect(
+      ruleChanged(
+        { ...fresh(), ruleMode: "levels", levels: DEFAULT_LEVEL_ROWS },
+        {
+          rate: null,
+          levels: [
+            { from: 0, rate: 0.1 },
+            { from: 500, rate: 0.15 },
+            { from: 2000, rate: 0.2 },
+          ],
+        },
+      ),
+    ).toBe(false);
   });
 });
 

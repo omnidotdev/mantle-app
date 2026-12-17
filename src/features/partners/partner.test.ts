@@ -4,6 +4,7 @@ import {
   REVIEW_REASON_LABELS,
   agreementFields,
   agreementFileName,
+  customRateChanged,
   dateInput,
   emptyPartnerDraft,
   parseBuyerIds,
@@ -11,9 +12,11 @@ import {
   partnerDisplayName,
   partnerDraftFromRecord,
   partnerFields,
+  pauseReasonMissing,
   percentToRate,
   rateToPercent,
   removalEndDate,
+  statusFields,
   usedCodeIds,
   validatePartnerDraft,
 } from "./partner";
@@ -36,13 +39,13 @@ describe("partnerDisplayName", () => {
 });
 
 describe("removalEndDate", () => {
-  it("ends today, so sales from today on stop counting", () => {
+  it("ends today, their last day of sales", () => {
     expect(removalEndDate("2026-12-01", "2026-12-16")).toBe("2026-12-16");
   });
 
-  it("ends the day after the start when they started today or later", () => {
-    expect(removalEndDate("2026-12-16", "2026-12-16")).toBe("2026-12-17");
-    expect(removalEndDate("2026-12-31", "2026-12-16")).toBe("2027-01-01");
+  it("never ends before they started", () => {
+    expect(removalEndDate("2026-12-16", "2026-12-16")).toBe("2026-12-16");
+    expect(removalEndDate("2026-12-31", "2026-12-16")).toBe("2026-12-31");
   });
 });
 
@@ -126,16 +129,62 @@ describe("validatePartnerDraft", () => {
     ).toBe("Choose a start date");
     expect(
       validatePartnerDraft(
-        { ...draft, endedOn: "2026-12-16" },
+        { ...draft, endedOn: "2026-12-15" },
         { mode: "edit" },
       ),
-    ).toBe("The end date must be after the start date");
+    ).toBe("The last day sales count cannot be before the start date");
+    // The last day of sales may be their first: sales that day still earn
+    expect(
+      validatePartnerDraft(
+        { ...draft, endedOn: draft.startedOn },
+        { mode: "edit" },
+      ),
+    ).toBeNull();
     expect(
       validatePartnerDraft(
         { ...draft, customRatePercent: "150" },
         { mode: "edit" },
       ),
     ).toBe("Enter a custom rate above 0% and at most 100%");
+  });
+
+  it("needs a reason to pause a partner", () => {
+    expect(
+      validatePartnerDraft(
+        { ...draft, status: "paused", pauseReason: "  " },
+        { mode: "edit" },
+      ),
+    ).toBe("Say why you are pausing this partner. You tell them the reason");
+    expect(
+      validatePartnerDraft(
+        { ...draft, status: "paused", pauseReason: "Post without #ad" },
+        { mode: "edit" },
+      ),
+    ).toBeNull();
+  });
+
+  it("needs today or later for a change to a custom deal", () => {
+    const changed = { ...draft, customRatePercent: "20" };
+
+    expect(
+      validatePartnerDraft(
+        { ...changed, customRateEffectiveOn: "2026-12-01" },
+        { mode: "edit", currentCustomRate: "0.1500", today: "2026-12-17" },
+      ),
+    ).toBe("The new rate can take effect today or later");
+    expect(
+      validatePartnerDraft(
+        { ...changed, customRateEffectiveOn: "2026-12-17" },
+        { mode: "edit", currentCustomRate: "0.1500", today: "2026-12-17" },
+      ),
+    ).toBeNull();
+    // An unchanged deal asks for no date
+    expect(
+      validatePartnerDraft(
+        { ...changed, customRateEffectiveOn: "" },
+        { mode: "edit", currentCustomRate: "0.2000", today: "2026-12-17" },
+      ),
+    ).toBeNull();
   });
 
   it("does not ask for a contact or code when editing", () => {
@@ -145,6 +194,42 @@ describe("validatePartnerDraft", () => {
         { mode: "edit" },
       ),
     ).toBeNull();
+  });
+});
+
+describe("customRateChanged", () => {
+  it("sees a deal added, changed, or removed", () => {
+    expect(customRateChanged("20", null)).toBe(true);
+    expect(customRateChanged("20", "0.1500")).toBe(true);
+    expect(customRateChanged("", "0.1500")).toBe(true);
+  });
+
+  it("ignores a deal left as it is", () => {
+    expect(customRateChanged("15", "0.1500")).toBe(false);
+    expect(customRateChanged("", null)).toBe(false);
+  });
+});
+
+describe("statusFields", () => {
+  it("sends a pause with its reason, and clears it otherwise", () => {
+    expect(
+      statusFields({ status: "paused", pauseReason: " Coupon site post " }),
+    ).toEqual({ status: "paused", pauseReason: "Coupon site post" });
+    expect(statusFields({ status: "approved", pauseReason: "Old" })).toEqual({
+      status: "approved",
+      pauseReason: null,
+    });
+  });
+});
+
+describe("pauseReasonMissing", () => {
+  it("only matters while paused", () => {
+    expect(pauseReasonMissing({ status: "paused", pauseReason: "" })).toBe(
+      true,
+    );
+    expect(pauseReasonMissing({ status: "approved", pauseReason: "" })).toBe(
+      false,
+    );
   });
 });
 
@@ -178,12 +263,17 @@ describe("partnerDraftFromRecord", () => {
         taxFormStatus: "received",
         ownBuyerIds: ["123", null, "456"],
         notes: null,
+        pauseReason: "Posts without #ad",
       },
       "0.2000",
+      "2026-12-17",
     );
 
     expect(draft).toMatchObject({
       status: "paused",
+      pauseReason: "Posts without #ad",
+      // A change to their deal takes effect after the agreement's notice
+      customRateEffectiveOn: "2027-01-16",
       startedOn: "2026-12-07",
       endedOn: "",
       payoutMethod: "PayPal",

@@ -4,6 +4,7 @@ import {
 } from "@/features/partners/agreement";
 import { validateLevels } from "@/features/partners/levels";
 import { percentToRate, rateToPercent } from "@/features/partners/partner";
+import { sameTerms } from "@/features/partners/rules";
 
 import type { AgreementRule } from "@/features/partners/agreement";
 import type { Level } from "@/features/partners/levels";
@@ -227,3 +228,30 @@ export const ruleInput = (draft: ProgramDraft) => {
     ? { rate: percentToRate(draft.ratePercent), levels: null }
     : { rate: null, levels: rule.levels };
 };
+
+/**
+ * The program's default rule as `setCommissionRule` takes it: a rate, or
+ * levels with amounts and rates as decimal strings
+ */
+export const setRuleTerms = (draft: ProgramDraft) => {
+  const rule = ruleInput(draft);
+
+  return rule.levels
+    ? {
+        levels: rule.levels.map((level) => ({
+          from: String(level.from),
+          rate: String(level.rate),
+        })),
+      }
+    : { rate: rule.rate };
+};
+
+/**
+ * Whether the draft changes the program's rule in force, which then takes
+ * effect from a chosen day. A program without a rule yet gets its first one
+ * from today
+ */
+export const ruleChanged = (
+  draft: ProgramDraft,
+  current: { rate: string | null; levels: Level[] | null } | null,
+): boolean => !!current && !sameTerms(ruleInput(draft), current);
