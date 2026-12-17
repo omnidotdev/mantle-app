@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import { agreementView } from "@/features/partners/agreement";
+import AgreementText from "@/features/partners/components/AgreementText";
 import { downloadText } from "@/features/partners/download";
 import { agreementFileName } from "@/features/partners/partner";
 
@@ -84,9 +85,7 @@ const AgreementCard = ({
         <p className="mb-3 text-sm text-warning">{note}</p>
       )}
       {agreement ? (
-        <pre className="max-h-96 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">
-          {agreement}
-        </pre>
+        <AgreementText text={agreement} />
       ) : (
         <p className="text-sm text-muted-foreground">
           The program has no agreement yet. Add one in the program settings.
