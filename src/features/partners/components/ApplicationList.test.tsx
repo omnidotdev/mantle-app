@@ -71,7 +71,8 @@ describe("ApplicationList", () => {
     expect(html).toContain("Approve</button>");
     expect(html).toContain("Decline</button>");
     expect(html).toContain("Delete the application from Audrey Hale");
-    expect(html).toContain("Admin only");
+    // The label sits on the section title, not beside each row's buttons
+    expect(html).not.toContain("Admin only");
   });
 
   test("members only read", () => {

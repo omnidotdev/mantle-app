@@ -32,15 +32,13 @@ const DispatchCard = ({
   return (
     <SectionCard
       title="Welcome"
+      badge={canDispatch && <AdminOnly />}
       action={
         canDispatch && (
-          <>
-            <AdminOnly />
-            <Button size="sm" onClick={onDispatch} disabled={!!blocker}>
-              <SendIcon />
-              Dispatch
-            </Button>
-          </>
+          <Button size="sm" onClick={onDispatch} disabled={!!blocker}>
+            <SendIcon />
+            Dispatch
+          </Button>
         )
       }
     >

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { heraldOutreachUrl } from "@/features/herald/heraldLinks";
+import { AdminOnly } from "@/features/partners/components/Labels";
 import { PROSPECT_TAG } from "@/features/partners/prospects";
 import {
   useEmailSendingQuery,
@@ -75,6 +76,7 @@ const InviteProspects = ({
         open={open}
         onOpenChange={setOpen}
         title="Invite partner prospects from Herald?"
+        badge={<AdminOnly />}
         description={`Tag the contacts you want to invite "${PROSPECT_TAG}" on People. This readies a Partner prospects audience and a Partner invite template in Herald, then opens Herald.`}
         confirmLabel="Open Herald"
         variant="default"

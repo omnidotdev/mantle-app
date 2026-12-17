@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /** Beside the title, e.g. an "Admin only" label */
+  badge?: ReactNode;
   description: string;
   onConfirm: () => void;
   confirmLabel?: string;
@@ -55,6 +57,7 @@ const ConfirmDialog = ({
   open,
   onOpenChange,
   title,
+  badge,
   description,
   onConfirm,
   confirmLabel = "Delete",
@@ -87,7 +90,14 @@ const ConfirmDialog = ({
       <DialogPositioner>
         <DialogContent className={cn("max-w-sm", className)}>
           <div className="flex flex-col gap-1.5">
-            <DialogTitle>{title}</DialogTitle>
+            {badge ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle>{title}</DialogTitle>
+                {badge}
+              </div>
+            ) : (
+              <DialogTitle>{title}</DialogTitle>
+            )}
             <DialogDescription>{description}</DialogDescription>
           </div>
           {children}
