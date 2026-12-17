@@ -6,6 +6,9 @@ fragment WorkspaceProfileFields on OrganizationSetting {
   contactName
   contactTitle
   signerTitle
+  stateOfFormation
+  entityType
+  privacyUrl
   email
   phone
   website

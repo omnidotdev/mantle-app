@@ -67,6 +67,7 @@ const PartnersListPage = () => {
             partnerNodes(partnersData),
             statementsData?.partnerStatements ?? [],
             program.rowId,
+            program.termsVersion,
           )
         : [],
     [program, partnersData, statementsData],

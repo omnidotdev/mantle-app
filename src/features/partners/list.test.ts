@@ -59,7 +59,34 @@ describe("partnerListRows", () => {
         payNow: true,
         finalPayment: false,
         reviewCount: 0,
+        agreementVersion: null,
+        agreementOutdated: false,
       },
+    ]);
+  });
+
+  it("shows the agreement version each partner was sent, flagging older ones", () => {
+    const rows = partnerListRows(
+      [
+        { ...partner("a", "Ava"), agreementTermsVersion: 1 },
+        { ...partner("b", "Ben"), agreementTermsVersion: 2 },
+        partner("c", "Cy"),
+      ],
+      [],
+      "p1",
+      2,
+    );
+
+    expect(
+      rows.map((row) => [
+        row.name,
+        row.agreementVersion,
+        row.agreementOutdated,
+      ]),
+    ).toEqual([
+      ["Ava", 1, true],
+      ["Ben", 2, false],
+      ["Cy", null, false],
     ]);
   });
 

@@ -9,8 +9,12 @@ import {
   localDateKey,
   nextId,
 } from "@/features/demo/fixtures";
+import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
+import { shortCompanyName } from "@/features/partners/agreement";
+import { formatRate } from "@/features/partners/levels";
 import { normalizeCode } from "@/features/partners/links";
 import {
+  customDeal,
   followsDefault,
   noticeDate,
   scopeRules,
@@ -231,6 +235,9 @@ const COLUMNS: Record<Table, string[]> = {
     "contactName",
     "contactTitle",
     "signerTitle",
+    "stateOfFormation",
+    "entityType",
+    "privacyUrl",
     "email",
     "phone",
     "website",
@@ -618,8 +625,103 @@ const demoModule = ([id, label, mode]: (typeof DEMO_MODULES)[number]) => ({
   unavailableReason: null,
 });
 
+/** A blank in an agreement, e.g. [CODE]; a markdown link's text is not one */
+const AGREEMENT_BLANK = /\[[A-Z0-9][A-Z0-9 ]*\](?!\()/g;
+
+/**
+ * The sample partner's agreement filled in the way the API fills it (the
+ * workspace settings, the program and the partner), with the blanks left
+ */
+const demoAgreementDraft = (partner: Row) => {
+  const db = getDb();
+  const program = db.partnerPrograms.find(
+    (row) => row.rowId === partner.programId,
+  );
+  const terms = typeof program?.terms === "string" ? program.terms : "";
+  if (!program || !terms.trim()) return null;
+
+  const settings = db.organizationSettings[0] ?? {};
+  const text = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : null;
+  const company = text(settings.companyName);
+  const brand = (company && shortCompanyName(company)) || text(program.name);
+  const shop = text(program.etsyShop)?.toLowerCase() ?? null;
+  const code =
+    text(
+      db.referralCodes.find(
+        (row) => row.partnerId === partner.rowId && row.active,
+      )?.code,
+    ) ?? null;
+  const person = db.people.find((row) => row.rowId === partner.personId);
+  const name = [person?.firstName, person?.middleName, person?.lastName]
+    .map(text)
+    .filter(Boolean)
+    .join(" ");
+  const views = demoRuleViews(program.rowId);
+  const today = localDateKey();
+  const own = customDeal(
+    scopeRules(
+      views.filter((rule) => rule.partnerId === partner.rowId),
+      today,
+    ).current,
+  );
+  const rule =
+    own ??
+    scopeRules(
+      views.filter((rule) => !rule.partnerId),
+      today,
+      { coversEarlier: true },
+    ).current;
+  const discount =
+    program.buyerDiscountPercent == null
+      ? null
+      : String(program.buyerDiscountPercent);
+  const minimum = Number(program.minimumPayout ?? 0);
+
+  const values: Record<string, string | null> = {
+    "[BRAND]": brand,
+    "[COMPANY NAME]": company,
+    "[STATE OF FORMATION]": text(settings.stateOfFormation),
+    "[ENTITY TYPE]": text(settings.entityType),
+    "[PARTNER NAME]": name || null,
+    "[START DATE]": text(partner.startedOn)
+      ? formatDate(String(partner.startedOn))
+      : null,
+    "[CODE]": code,
+    "[DISCOUNT]": discount && `${discount}%`,
+    "[SHOP]": brand && `the ${brand}${shop ? " Etsy" : ""} shop`,
+    "[LINK]":
+      shop && code ? `\`https://${shop}.etsy.com?coupon=${code}\`` : null,
+    "[RATE]": rule?.rate
+      ? formatRate(rule.rate)
+      : rule?.levels?.[0]
+        ? `${formatRate(rule.levels[0].rate)} and up`
+        : null,
+    "[HOLD DAYS]": program.holdDays == null ? null : String(program.holdDays),
+    "[PAYMENT METHOD]": text(partner.payoutMethod),
+    "[MINIMUM]": Number.isInteger(minimum)
+      ? `$${minimum}`
+      : formatCurrency(minimum.toFixed(2)),
+    "[PRIVACY URL]": text(settings.privacyUrl),
+    "[VERSION]": program.termsVersionDate
+      ? `${program.termsVersion} (${formatDate(String(program.termsVersionDate))})`
+      : null,
+    "[10]": discount,
+  };
+  const filled = Object.entries(values).reduce(
+    (acc, [blank, value]) => (value ? acc.replaceAll(blank, value) : acc),
+    terms,
+  );
+
+  return {
+    text: filled,
+    blanks: [...new Set(filled.match(AGREEMENT_BLANK) ?? [])],
+  };
+};
+
 const partnerView = (partner: Row) => ({
   ...partner,
+  agreementDraft: demoAgreementDraft(partner),
   person: personRef(partner.personId),
   company: companyRef(partner.companyId),
   referralCodes: nodes(

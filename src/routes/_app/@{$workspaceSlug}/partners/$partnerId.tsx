@@ -27,7 +27,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
-import { fillAgreement, withCustomRate } from "@/features/partners/agreement";
+import { agreementVersionStatus } from "@/features/partners/agreement";
 import AgreementCard from "@/features/partners/components/AgreementCard";
 import DispatchCard from "@/features/partners/components/DispatchCard";
 import DispatchDialog from "@/features/partners/components/DispatchDialog";
@@ -326,38 +326,23 @@ const PartnerPage = () => {
   const next = nextLevel(levels, Number(partner.levelSales));
   const rate = statement?.currentRate ?? customRule?.rate ?? defaultRule?.rate;
 
-  // A custom deal's rate goes into the agreement in place of the program's
-  const programRule = defaultRule?.levels
-    ? { levels: defaultRule.levels }
-    : defaultRule?.rate
-      ? { rate: Number(defaultRule.rate) }
-      : null;
-  const customTerms =
-    program?.terms && customRule?.rate && programRule
-      ? withCustomRate(program.terms, {
-          programRule,
-          customRate: Number(customRule.rate),
-        })
-      : null;
-  const terms = customTerms?.terms ?? program?.terms;
-
-  const agreement = terms
-    ? fillAgreement(terms, {
-        partnerName: name,
-        code: activeCode?.code,
-        startDate: partner.startedOn,
-        paymentMethod: partner.payoutMethod,
-        discountPercent: program.buyerDiscountPercent,
-      })
-    : null;
-
-  const customDealUnstated = !!customRule && !customTerms?.replaced;
+  // The agreement exactly as Send onboarding would send it, filled in by the
+  // API. Its [RATE] states a custom deal; an agreement without it cannot
+  const agreement = partner.agreementDraft?.text ?? null;
+  const agreementBlanks = partner.agreementDraft?.blanks ?? [];
+  const customDealUnstated =
+    !!customRule && !!program?.terms && !program.terms.includes("[RATE]");
+  const versionStatus = agreementVersionStatus(
+    partner.agreementTermsVersion,
+    program?.termsVersion,
+  );
   const email = partnerEmail(partner);
   const onboarding = onboardingState(partner);
   const onboardingBlocked = onboardingBlocker({
     removed,
     email,
     hasAgreement: !!agreement,
+    blanks: agreementBlanks,
   });
 
   const pendingCode =
@@ -548,7 +533,7 @@ const PartnerPage = () => {
     setBusy(true);
     try {
       await sendOnboarding.mutateAsync({
-        input: { partnerId: partner.rowId, agreement },
+        input: { partnerId: partner.rowId },
       });
       toast.success(`Onboarding sent to ${email}`);
       setOnboardingOpen(false);
@@ -917,9 +902,16 @@ const PartnerPage = () => {
             }
             signedOn={partner.agreementSignedOn}
             note={
-              customDealUnstated
-                ? `This partner has a custom deal of ${formatRate(customRule.rate ?? 0)}. Check that the commission line says so before sending.`
-                : undefined
+              [
+                versionStatus?.outdated && program
+                  ? `They were sent version ${partner.agreementTermsVersion}. The program's agreement is now version ${program.termsVersion}: give them the changes with the agreement's notice.`
+                  : null,
+                customDealUnstated && customRule
+                  ? `This partner has a custom deal of ${formatRate(customRule.rate ?? 0)}. Check that the commission line says so before sending.`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
             }
           />
         </div>

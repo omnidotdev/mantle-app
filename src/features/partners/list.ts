@@ -17,6 +17,10 @@ export interface PartnerListRow {
   /** An ended partner's final payment, paid even below the minimum */
   finalPayment: boolean;
   reviewCount: number;
+  /** The agreement version they were sent, when Mantle keeps their copy */
+  agreementVersion: number | null;
+  /** They were sent an older version than the program's */
+  agreementOutdated: boolean;
 }
 
 interface ListPartner {
@@ -30,6 +34,7 @@ interface ListPartner {
   } | null;
   company?: { name?: string | null } | null;
   referralCodes: { nodes: ({ code: string; active: boolean } | null)[] };
+  agreementTermsVersion?: number | null;
 }
 
 interface ListStatement {
@@ -53,6 +58,8 @@ export const partnerListRows = (
   partners: ListPartner[],
   statements: ListStatement[],
   programId: string,
+  /** The program's agreement version */
+  programVersion?: number | null,
 ): PartnerListRow[] => {
   const byPartner = new Map(statements.map((s) => [s.partnerId, s]));
 
@@ -77,6 +84,11 @@ export const partnerListRows = (
         payNow: s?.payNow ?? false,
         finalPayment: s?.finalPayment ?? false,
         reviewCount: s?.reviewCount ?? 0,
+        agreementVersion: partner.agreementTermsVersion ?? null,
+        agreementOutdated:
+          partner.agreementTermsVersion != null &&
+          programVersion != null &&
+          partner.agreementTermsVersion < programVersion,
       };
     })
     .sort(

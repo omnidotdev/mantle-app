@@ -69,15 +69,20 @@ export const onboardingBlocker = ({
   removed,
   email,
   hasAgreement,
+  blanks = [],
 }: {
   removed: boolean;
   email: string | null;
   hasAgreement: boolean;
+  /** Blanks in the agreement with nothing to fill them */
+  blanks?: readonly string[];
 }): string | null => {
   if (removed) return "Bring this partner back to send onboarding.";
   if (!email) return "Add an email to their contact to send onboarding.";
   if (!hasAgreement)
     return "Add an agreement in the program settings to send onboarding.";
+  if (blanks.length)
+    return `The agreement has blanks with nothing to fill them (${blanks.join(", ")}). Fill them in from Settings, the program or this partner to send onboarding.`;
 
   return null;
 };
