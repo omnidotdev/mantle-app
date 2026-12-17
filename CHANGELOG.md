@@ -1,5 +1,23 @@
 # @omnidotdev/mantle-app
 
+## 0.5.0
+
+### Minor Changes
+
+- [#135](https://github.com/omnidotdev/mantle-app/pull/135) [`f33a27d`](https://github.com/omnidotdev/mantle-app/commit/f33a27dcf414e56dabdf453691cc6a0070dc3187) Thanks [@coopbri](https://github.com/coopbri)! - Partners now shows coupon orders waiting to be imported, Etsy coupons to turn off, codes used after they stopped earning, and clawbacks and write-offs, and records when each partner signed their agreement. Commissions approve themselves daily, and a partner can be paid or emailed only once their agreement is signed.
+
+- [#134](https://github.com/omnidotdev/mantle-app/pull/134) [`1d05898`](https://github.com/omnidotdev/mantle-app/commit/1d05898d641303c67a7b0614d006e2aba421d27f) Thanks [@coopbri](https://github.com/coopbri)! - Add Partners (Beta), a module for running a partner program: give each partner a code and link, import Etsy orders to credit their sales, and record what you pay them. Owners and admins turn it on in Settings.
+
+### Patch Changes
+
+- [#132](https://github.com/omnidotdev/mantle-app/pull/132) [`a06e3aa`](https://github.com/omnidotdev/mantle-app/commit/a06e3aad4fc53007166b14e4d35ca8ed67977526) Thanks [@coopbri](https://github.com/coopbri)! - The app now serves its own robots.txt and sitemap.xml, so search engines find its public pages at their current address. The structured data in each page's head is now escaped safely.
+
+- [#128](https://github.com/omnidotdev/mantle-app/pull/128) [`15f9a2c`](https://github.com/omnidotdev/mantle-app/commit/15f9a2cd59bce5488f2edb638673a6fe3c3066df) Thanks [@coopbri](https://github.com/coopbri)! - Opening a Mantle link while signed out (an invoice or contact link in an email, say) now goes straight to sign-in and returns to that page afterwards, instead of landing on the home page.
+
+- [#136](https://github.com/omnidotdev/mantle-app/pull/136) [`909f124`](https://github.com/omnidotdev/mantle-app/commit/909f124b806ec3a5a1052014f4f661f70878b24d) Thanks [@coopbri](https://github.com/coopbri)! - Signing in now uses your existing Omni session instead of asking for your password again. Use "Switch account" or sign out to sign in as someone else.
+
+- [#137](https://github.com/omnidotdev/mantle-app/pull/137) [`9237c80`](https://github.com/omnidotdev/mantle-app/commit/9237c80d01b4168196642d9e9b302ddeb94b36aa) Thanks [@coopbri](https://github.com/coopbri)! - Stay signed in when you sign in to another Omni app.
+
 ## 0.4.0
 
 ### Minor Changes
