@@ -54,7 +54,10 @@ const useKeystonePeople = (organizationId: string | null | undefined) => {
     [organizationId, node?.rowId, create, update, queryClient],
   );
 
-  return { enabled, isLoading, setEnabled };
+  /** People a plan's contact limit kept out, counted by the API */
+  const skipped = node?.peopleFromKeystoneSkipped ?? 0;
+
+  return { enabled, skipped, isLoading, setEnabled };
 };
 
 export default useKeystonePeople;

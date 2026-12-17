@@ -7,6 +7,8 @@ query KeystonePeopleSettings($organizationId: String!) {
       rowId
       peopleFromKeystoneForms
       peopleFromKeystoneNewsletter
+      peopleFromKeystoneSkipped
+      peopleFromKeystoneSkippedAt
     }
   }
 }
@@ -39,11 +41,22 @@ query PersonActivities($personId: UUID!) {
   ) {
     nodes {
       rowId
-      kind
-      sourceName
+      source
       formName
-      message
       occurredAt
     }
+  }
+}
+
+query KeystoneFormMessage($organizationId: String!, $activityId: UUID!) {
+  keystoneFormMessage(
+    organizationId: $organizationId
+    activityId: $activityId
+  ) {
+    status
+    siteName
+    formName
+    submittedAt
+    message
   }
 }

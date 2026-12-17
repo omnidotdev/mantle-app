@@ -1529,7 +1529,7 @@ export type KeystonePeopleSettingsQueryVariables = Exact<{
 }>;
 
 
-export type KeystonePeopleSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null> } | null };
+export type KeystonePeopleSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean, peopleFromKeystoneSkipped: number, peopleFromKeystoneSkippedAt: string | null } | null> } | null };
 
 export type CreateKeystonePeopleSettingsMutationVariables = Exact<{
   input: CreateOrganizationSettingInput;
@@ -1550,7 +1550,15 @@ export type PersonActivitiesQueryVariables = Exact<{
 }>;
 
 
-export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, kind: string, sourceName: string | null, formName: string | null, message: string | null, occurredAt: string } | null> } | null };
+export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, source: string, formName: string | null, occurredAt: string } | null> } | null };
+
+export type KeystoneFormMessageQueryVariables = Exact<{
+  organizationId: string;
+  activityId: string;
+}>;
+
+
+export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
 
 export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null };
 
@@ -4662,6 +4670,8 @@ export const KeystonePeopleSettingsDocument = new TypedDocumentString(`
       rowId
       peopleFromKeystoneForms
       peopleFromKeystoneNewsletter
+      peopleFromKeystoneSkipped
+      peopleFromKeystoneSkippedAt
     }
   }
 }
@@ -4817,10 +4827,8 @@ export const PersonActivitiesDocument = new TypedDocumentString(`
   ) {
     nodes {
       rowId
-      kind
-      sourceName
+      source
       formName
-      message
       occurredAt
     }
   }
@@ -4907,6 +4915,99 @@ useSuspenseInfinitePersonActivitiesQuery.getKey = (variables: PersonActivitiesQu
 
 
 usePersonActivitiesQuery.fetcher = (variables: PersonActivitiesQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PersonActivitiesQuery, PersonActivitiesQueryVariables>(PersonActivitiesDocument, variables, options);
+
+export const KeystoneFormMessageDocument = new TypedDocumentString(`
+    query KeystoneFormMessage($organizationId: String!, $activityId: UUID!) {
+  keystoneFormMessage(organizationId: $organizationId, activityId: $activityId) {
+    status
+    siteName
+    formName
+    submittedAt
+    message
+  }
+}
+    `);
+
+export const useKeystoneFormMessageQuery = <
+      TData = KeystoneFormMessageQuery,
+      TError = unknown
+    >(
+      variables: KeystoneFormMessageQueryVariables,
+      options?: Omit<UseQueryOptions<KeystoneFormMessageQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<KeystoneFormMessageQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<KeystoneFormMessageQuery, TError, TData>(
+      {
+    queryKey: ['KeystoneFormMessage', variables],
+    queryFn: graphqlFetch<KeystoneFormMessageQuery, KeystoneFormMessageQueryVariables>(KeystoneFormMessageDocument, variables),
+    ...options
+  }
+    )};
+
+useKeystoneFormMessageQuery.getKey = (variables: KeystoneFormMessageQueryVariables) => ['KeystoneFormMessage', variables];
+
+export const useSuspenseKeystoneFormMessageQuery = <
+      TData = KeystoneFormMessageQuery,
+      TError = unknown
+    >(
+      variables: KeystoneFormMessageQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<KeystoneFormMessageQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<KeystoneFormMessageQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<KeystoneFormMessageQuery, TError, TData>(
+      {
+    queryKey: ['KeystoneFormMessage', variables],
+    queryFn: graphqlFetch<KeystoneFormMessageQuery, KeystoneFormMessageQueryVariables>(KeystoneFormMessageDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspenseKeystoneFormMessageQuery.getKey = (variables: KeystoneFormMessageQueryVariables) => ['KeystoneFormMessage', variables];
+
+export const useInfiniteKeystoneFormMessageQuery = <
+      TData = InfiniteData<KeystoneFormMessageQuery>,
+      TError = unknown
+    >(
+      variables: KeystoneFormMessageQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<KeystoneFormMessageQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<KeystoneFormMessageQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<KeystoneFormMessageQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['KeystoneFormMessage.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<KeystoneFormMessageQuery, KeystoneFormMessageQueryVariables>(KeystoneFormMessageDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfiniteKeystoneFormMessageQuery.getKey = (variables: KeystoneFormMessageQueryVariables) => ['KeystoneFormMessage.infinite', variables];
+
+export const useSuspenseInfiniteKeystoneFormMessageQuery = <
+      TData = InfiniteData<KeystoneFormMessageQuery>,
+      TError = unknown
+    >(
+      variables: KeystoneFormMessageQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<KeystoneFormMessageQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<KeystoneFormMessageQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<KeystoneFormMessageQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['KeystoneFormMessage.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<KeystoneFormMessageQuery, KeystoneFormMessageQueryVariables>(KeystoneFormMessageDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfiniteKeystoneFormMessageQuery.getKey = (variables: KeystoneFormMessageQueryVariables) => ['KeystoneFormMessage.infinite', variables];
+
+
+useKeystoneFormMessageQuery.fetcher = (variables: KeystoneFormMessageQueryVariables, options?: RequestInit['headers']) => graphqlFetch<KeystoneFormMessageQuery, KeystoneFormMessageQueryVariables>(KeystoneFormMessageDocument, variables, options);
 
 export const PartnerProgramsDocument = new TypedDocumentString(`
     query PartnerPrograms($organizationId: String!) {

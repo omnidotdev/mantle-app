@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import LoadingState from "@/components/core/LoadingState";
 import SectionCard from "@/components/core/SectionCard";
+import { skippedNotice } from "@/features/people/keystonePeople";
 import useKeystonePeople from "@/features/people/useKeystonePeople";
 import { KEYSTONE_APP_URL } from "@/lib/config/env.config";
 
@@ -27,7 +28,7 @@ const SOURCES: {
     source: "forms",
     label: "Site form messages",
     description:
-      "Tagged website, with their message. A message is not consent to email.",
+      "Tagged website. Their message stays in the site's inbox and shows on the contact. A message is not consent to email.",
   },
   {
     source: "newsletter",
@@ -48,7 +49,8 @@ const KeystonePeopleSettings = ({
   organizationId: string;
   canManage: boolean;
 }) => {
-  const { enabled, isLoading, setEnabled } = useKeystonePeople(organizationId);
+  const { enabled, skipped, isLoading, setEnabled } =
+    useKeystonePeople(organizationId);
   const [pending, setPending] = useState<KeystonePeopleSource | null>(null);
 
   const toggle = async (source: KeystonePeopleSource, on: boolean) => {
@@ -104,6 +106,17 @@ const KeystonePeopleSettings = ({
                 </p>
               </div>
             ))}
+            {skipped > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {skippedNotice(skipped)}{" "}
+                <a
+                  href="/pricing"
+                  className="font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-300"
+                >
+                  Compare plans
+                </a>
+              </p>
+            )}
           </div>
         )}
       </SectionCard>

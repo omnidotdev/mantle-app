@@ -410,7 +410,10 @@ const ContactPage = () => {
             )}
           </SectionCard>
 
-          <ContactSources personId={person.id} />
+          <ContactSources
+            personId={person.id}
+            organizationId={organizationId ?? ""}
+          />
 
           {referred.length > 0 && (
             <SectionCard

@@ -1529,7 +1529,7 @@ export type KeystonePeopleSettingsQueryVariables = Exact<{
 }>;
 
 
-export type KeystonePeopleSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null> } | null };
+export type KeystonePeopleSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean, peopleFromKeystoneSkipped: number, peopleFromKeystoneSkippedAt: string | null } | null> } | null };
 
 export type CreateKeystonePeopleSettingsMutationVariables = Exact<{
   input: CreateOrganizationSettingInput;
@@ -1550,7 +1550,15 @@ export type PersonActivitiesQueryVariables = Exact<{
 }>;
 
 
-export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, kind: string, sourceName: string | null, formName: string | null, message: string | null, occurredAt: string } | null> } | null };
+export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, source: string, formName: string | null, occurredAt: string } | null> } | null };
+
+export type KeystoneFormMessageQueryVariables = Exact<{
+  organizationId: string;
+  activityId: string;
+}>;
+
+
+export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
 
 export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null };
 
@@ -2767,6 +2775,8 @@ export const KeystonePeopleSettingsDocument = gql`
       rowId
       peopleFromKeystoneForms
       peopleFromKeystoneNewsletter
+      peopleFromKeystoneSkipped
+      peopleFromKeystoneSkippedAt
     }
   }
 }
@@ -2802,12 +2812,21 @@ export const PersonActivitiesDocument = gql`
   ) {
     nodes {
       rowId
-      kind
-      sourceName
+      source
       formName
-      message
       occurredAt
     }
+  }
+}
+    `;
+export const KeystoneFormMessageDocument = gql`
+    query KeystoneFormMessage($organizationId: String!, $activityId: UUID!) {
+  keystoneFormMessage(organizationId: $organizationId, activityId: $activityId) {
+    status
+    siteName
+    formName
+    submittedAt
+    message
   }
 }
     `;
@@ -3782,6 +3801,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     PersonActivities(variables: PersonActivitiesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PersonActivitiesQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PersonActivitiesQuery>({ document: PersonActivitiesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PersonActivities', 'query', variables);
+    },
+    KeystoneFormMessage(variables: KeystoneFormMessageQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<KeystoneFormMessageQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<KeystoneFormMessageQuery>({ document: KeystoneFormMessageDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'KeystoneFormMessage', 'query', variables);
     },
     PartnerPrograms(variables: PartnerProgramsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerProgramsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PartnerProgramsQuery>({ document: PartnerProgramsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerPrograms', 'query', variables);
