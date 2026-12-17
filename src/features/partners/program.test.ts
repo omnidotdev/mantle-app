@@ -8,6 +8,7 @@ import {
   programDraftFromRecord,
   programInput,
   ruleInput,
+  unknownWelcomeBlanks,
   validateProgramDraft,
 } from "./program";
 
@@ -130,6 +131,21 @@ describe("programInput and ruleInput", () => {
       holdDays: 30,
       minimumPayout: "25.00",
       terms: draft.terms,
+      partnerSenderEmail: null,
+      welcomeSubject: null,
+      welcomeMessage: null,
+    });
+    expect(
+      programInput({
+        ...draft,
+        partnerSenderEmail: " Partners@NorthwindGoods.com ",
+        welcomeSubject: "  Welcome, [NAME]  ",
+        welcomeMessage: "Hey [NAME]",
+      }),
+    ).toMatchObject({
+      partnerSenderEmail: "partners@northwindgoods.com",
+      welcomeSubject: "Welcome, [NAME]",
+      welcomeMessage: "Hey [NAME]",
     });
     expect(ruleInput(draft)).toEqual({ rate: "0.1500", levels: null });
     expect(
@@ -142,6 +158,60 @@ describe("programInput and ruleInput", () => {
         { from: 2000, rate: 0.2 },
       ],
     });
+  });
+});
+
+describe("partner emails", () => {
+  it("needs the partner sender to be an email address", () => {
+    expect(
+      validateProgramDraft({ ...fresh(), partnerSenderEmail: "partners" }),
+    ).toBe(
+      "Enter the partner sender as an email address, e.g. partners@yourshop.com",
+    );
+    expect(
+      validateProgramDraft({
+        ...fresh(),
+        partnerSenderEmail: "partners@northwindgoods.com",
+      }),
+    ).toBeNull();
+  });
+
+  it("keeps the welcome subject short", () => {
+    expect(
+      validateProgramDraft({ ...fresh(), welcomeSubject: "x".repeat(201) }),
+    ).toBe("Keep the welcome subject to 200 characters or fewer");
+  });
+
+  it("finds blanks Mantle cannot fill", () => {
+    const blanks = ["[NAME]", "[CODE]", "[LINK]"];
+
+    expect(
+      unknownWelcomeBlanks("Hey [NAME], use [CODE] at [LNK]. [LNK]", blanks),
+    ).toEqual(["[LNK]"]);
+    expect(unknownWelcomeBlanks("Hey [name]", blanks)).toEqual([]);
+  });
+
+  it("reads a saved program's partner emails back, empty when unset", () => {
+    const base = {
+      name: "Northwind Partners",
+      etsyShop: null,
+      buyerDiscountPercent: 10,
+      holdDays: 30,
+      minimumPayout: "25.00",
+      terms: null,
+    };
+
+    expect(programDraftFromRecord(base, null)).toMatchObject({
+      partnerSenderEmail: "",
+      welcomeSubject: "",
+      welcomeMessage: "",
+    });
+    expect(
+      programDraftFromRecord(
+        { ...base, partnerSenderEmail: "p@n.co", welcomeSubject: "Hi" },
+        null,
+      ),
+    ).toMatchObject({ partnerSenderEmail: "p@n.co", welcomeSubject: "Hi" });
   });
 });
 

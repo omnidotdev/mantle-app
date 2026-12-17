@@ -110,6 +110,8 @@ const ApplicationsPage = () => {
         `${name} is now a partner with the code ${approved?.code ?? ""}`.trim(),
         partnerId
           ? {
+              description:
+                "Nothing was sent to them. Dispatch them from their page when you are ready.",
               action: {
                 label: "Open partner",
                 onClick: () => openPartner(partnerId),

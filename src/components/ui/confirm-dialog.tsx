@@ -39,6 +39,11 @@ interface ConfirmDialogProps {
   children?: ReactNode;
   /** Widen the dialog for fields, e.g. `max-w-md` */
   className?: string;
+  /**
+   * A second, explicit way to confirm (e.g. "Mark live" beside "Mark live
+   * and send"), shown as an outline button before the main one
+   */
+  secondaryAction?: { label: string; onClick: () => void };
 }
 
 /**
@@ -60,6 +65,7 @@ const ConfirmDialog = ({
   confirmDisabled = false,
   children,
   className,
+  secondaryAction,
 }: ConfirmDialogProps) => (
   <DialogRoot
     open={open}
@@ -89,6 +95,18 @@ const ConfirmDialog = ({
             >
               Cancel
             </Button>
+            {secondaryAction && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  secondaryAction.onClick();
+                  if (closeOnConfirm) onOpenChange(false);
+                }}
+                disabled={loading}
+              >
+                {secondaryAction.label}
+              </Button>
+            )}
             <Button
               variant={variant === "danger" ? "destructive" : "solid"}
               onClick={() => {

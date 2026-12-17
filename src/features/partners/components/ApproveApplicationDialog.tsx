@@ -19,8 +19,8 @@ interface ApproveApplicationDialogProps {
 
 /**
  * Confirm approving an application, with an optional code. Approving adds
- * them as a partner and sends them nothing; onboarding goes out from their
- * partner page when the owner is ready
+ * them as a partner and sends them nothing; their welcome and agreement go
+ * out when the owner dispatches them from their partner page
  */
 const ApproveApplicationDialog = ({
   applicantName,
@@ -54,7 +54,7 @@ const ApproveApplicationDialog = ({
       open={!!applicantName}
       onOpenChange={onOpenChange}
       title={`Approve ${applicantName ?? ""} as a partner?`}
-      description="They join your program with their own code. Nothing is sent to them yet: when you are ready, send them their onboarding from their partner page."
+      description="They join your program with their own code. Nothing is sent to them yet: when you are ready, dispatch them from their partner page to send their welcome email and agreement."
       confirmLabel="Approve"
       variant="default"
       closeOnConfirm={false}

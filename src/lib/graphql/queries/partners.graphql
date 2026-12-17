@@ -9,6 +9,9 @@ fragment PartnerProgramFields on PartnerProgram {
   etsyShop
   buyerDiscountPercent
   terms
+  partnerSenderEmail
+  welcomeSubject
+  welcomeMessage
   createdAt
 }
 
@@ -150,6 +153,8 @@ query Partner($rowId: UUID!) {
     onboardingSignUrl
     taxFormReceivedOn
     taxFormUrl
+    welcomeSentOn
+    dispatchHeldOn
     person {
       rowId
       emails
@@ -585,5 +590,64 @@ mutation DeclinePartnerApplication($input: DeclinePartnerApplicationInput!) {
 mutation DeletePartnerApplication($input: DeletePartnerApplicationInput!) {
   deletePartnerApplication(input: $input) {
     deletedPartnerApplicationId
+  }
+}
+
+# Dispatch: a partner's welcome email and onboarding, sent together
+
+query DefaultPartnerWelcome {
+  defaultPartnerWelcome {
+    subject
+    message
+    blanks
+  }
+}
+
+fragment PartnerDispatchFields on PartnerDispatch {
+  status
+  code
+  welcomeSent
+  onboardingSent
+}
+
+mutation DispatchPartner($input: DispatchPartnerInput!) {
+  dispatchPartner(input: $input) {
+    partner {
+      rowId
+      welcomeSentOn
+      dispatchHeldOn
+      onboardingSentOn
+    }
+    dispatch {
+      ...PartnerDispatchFields
+    }
+  }
+}
+
+mutation ConfirmEtsyCoupon($input: ConfirmEtsyCouponInput!) {
+  confirmEtsyCoupon(input: $input) {
+    referralCode {
+      rowId
+      code
+      etsyCouponPending
+    }
+    partner {
+      rowId
+      welcomeSentOn
+      dispatchHeldOn
+    }
+    dispatch {
+      ...PartnerDispatchFields
+    }
+  }
+}
+
+# Ready the Partner prospects view, its Herald audience and the invite template
+mutation PreparePartnerInvite($organizationId: String!) {
+  preparePartnerInvite(organizationId: $organizationId) {
+    savedViewId
+    audienceId
+    templateId
+    templateCreated
   }
 }
