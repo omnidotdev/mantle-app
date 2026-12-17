@@ -1,0 +1,87 @@
+import { describe, expect, it } from "bun:test";
+
+import {
+  onboardingBlocker,
+  onboardingConfirmText,
+  onboardingLabel,
+  onboardingState,
+  partnerEmail,
+} from "./onboarding";
+
+describe("onboardingState", () => {
+  it("is signed once the agreement is signed, however it was recorded", () => {
+    const state = onboardingState({
+      agreementSignedOn: "2026-12-14",
+      onboardingDocumentId: "doc-1",
+      onboardingSentOn: "2026-12-10",
+    });
+
+    expect(state).toEqual({ kind: "signed", on: "2026-12-14" });
+    expect(onboardingLabel(state)).toBe("Signed on December 14, 2026");
+  });
+
+  it("is sent while a Signet request is out", () => {
+    const state = onboardingState({
+      agreementSignedOn: null,
+      onboardingDocumentId: "doc-1",
+      onboardingSentOn: "2026-12-10",
+    });
+
+    expect(state).toEqual({ kind: "sent", on: "2026-12-10" });
+    expect(onboardingLabel(state)).toBe("Sent on December 10, 2026");
+  });
+
+  it("is not sent without a request", () => {
+    // A send still in flight has no document yet
+    const state = onboardingState({ onboardingSentOn: "2026-12-10" });
+
+    expect(state).toEqual({ kind: "not_sent" });
+    expect(onboardingLabel(state)).toBe("Not sent");
+  });
+});
+
+describe("partnerEmail", () => {
+  it("takes the contact's first email, else the company's", () => {
+    expect(
+      partnerEmail({
+        person: { emails: ["", " jane@example.com "] },
+        company: { email: "team@example.com" },
+      }),
+    ).toBe("jane@example.com");
+    expect(
+      partnerEmail({
+        person: { emails: null },
+        company: { email: "team@example.com" },
+      }),
+    ).toBe("team@example.com");
+    expect(partnerEmail({ person: null, company: null })).toBeNull();
+  });
+});
+
+describe("onboardingBlocker", () => {
+  const ready = {
+    removed: false,
+    email: "jane@example.com",
+    hasAgreement: true,
+  };
+
+  it("allows a partner with an email and a program agreement", () => {
+    expect(onboardingBlocker(ready)).toBeNull();
+  });
+
+  it("says what is missing", () => {
+    expect(onboardingBlocker({ ...ready, removed: true })).toContain("Bring");
+    expect(onboardingBlocker({ ...ready, email: null })).toContain("email");
+    expect(onboardingBlocker({ ...ready, hasAgreement: false })).toContain(
+      "agreement",
+    );
+  });
+});
+
+describe("onboardingConfirmText", () => {
+  it("names the partner and their email", () => {
+    expect(onboardingConfirmText("Jane Doe", "jane@example.com")).toBe(
+      "Signet will email Jane Doe at jane@example.com the partner agreement and a W-9 to sign.",
+    );
+  });
+});

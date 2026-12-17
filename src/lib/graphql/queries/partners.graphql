@@ -143,6 +143,18 @@ query Partners($organizationId: String!, $first: Int, $after: Cursor) {
 query Partner($rowId: UUID!) {
   partner(rowId: $rowId) {
     ...PartnerFields
+    onboardingDocumentId
+    onboardingSentOn
+    taxFormReceivedOn
+    taxFormUrl
+    person {
+      rowId
+      emails
+    }
+    company {
+      rowId
+      email
+    }
   }
 }
 
@@ -437,6 +449,17 @@ mutation RecordPartnerPayout($input: RecordPartnerPayoutInput!) {
     payout {
       rowId
       amount
+    }
+  }
+}
+
+mutation SendPartnerOnboarding($input: SendPartnerOnboardingInput!) {
+  sendPartnerOnboarding(input: $input) {
+    partner {
+      rowId
+      onboardingDocumentId
+      onboardingSentOn
+      taxFormStatus
     }
   }
 }
