@@ -834,3 +834,129 @@ describe("demo partner applications", () => {
     ).toBe(false);
   });
 });
+
+describe("demo partner dispatch", () => {
+  type PartnerRow = {
+    rowId: string;
+    person: { firstName: string } | null;
+    welcomeSentOn: string | null;
+    dispatchHeldOn: string | null;
+    onboardingSentOn: string | null;
+  };
+  type Dispatch = {
+    status: string;
+    code: string;
+    welcomeSent: boolean;
+    onboardingSent: boolean;
+  };
+  const partner = async (firstName: string) => {
+    const { partners } = await resolveDemoOperation<{
+      partners: { nodes: PartnerRow[] };
+    }>("query Partners($organizationId: String!) { x }", {
+      organizationId: "demo",
+    });
+    const found = partners.nodes.find((p) => p.person?.firstName === firstName);
+    if (!found) throw new Error(`missing partner ${firstName}`);
+    return found;
+  };
+  const dispatch = (partnerId: string, code?: string) =>
+    resolveDemoOperation<{ dispatchPartner: { dispatch: Dispatch } }>(
+      "mutation DispatchPartner($input: X!) { x }",
+      { input: { partnerId, ...(code ? { code } : {}) } },
+    );
+
+  it("sends a partner with a live code their welcome and agreement", async () => {
+    const felix = await partner("Felix");
+    expect(felix.welcomeSentOn).toBeNull();
+
+    const { dispatchPartner } = await dispatch(felix.rowId);
+    // An earlier test recorded Felix's signed agreement, so only the welcome goes
+    expect(dispatchPartner.dispatch).toEqual({
+      status: "sent",
+      code: "FELIX",
+      welcomeSent: true,
+      onboardingSent: false,
+    });
+    expect((await partner("Felix")).welcomeSentOn).not.toBeNull();
+    await expect(dispatch(felix.rowId)).rejects.toThrow("already dispatched");
+  });
+
+  it("refuses a removed partner", async () => {
+    const iris = await partner("Iris");
+    await expect(dispatch(iris.rowId)).rejects.toThrow("Bring them back");
+  });
+
+  it("holds a new Etsy code, then sends with Mark live and send", async () => {
+    const { partnerPrograms } = await resolveDemoOperation<{
+      partnerPrograms: { nodes: { rowId: string }[] };
+    }>("query PartnerPrograms($organizationId: String!) { x }", {
+      organizationId: "demo",
+    });
+    const { createPerson } = await resolveDemoOperation<{
+      createPerson: { person: { rowId: string } };
+    }>("mutation CreatePerson($input: X!) { x }", {
+      input: {
+        person: {
+          organizationId: "demo",
+          firstName: "Juno",
+          lastName: "Reyes",
+          emails: ["juno@example.com"],
+        },
+      },
+    });
+    const { createPartner } = await resolveDemoOperation<{
+      createPartner: { partner: { rowId: string } };
+    }>("mutation CreatePartner($input: X!) { x }", {
+      input: {
+        partner: {
+          organizationId: "demo",
+          programId: partnerPrograms.nodes[0]?.rowId,
+          personId: createPerson.person.rowId,
+        },
+      },
+    });
+    const junoId = createPartner.partner.rowId;
+
+    const { dispatchPartner } = await dispatch(junoId, "juno5");
+    expect(dispatchPartner.dispatch).toMatchObject({
+      status: "held",
+      code: "JUNO5",
+      welcomeSent: false,
+    });
+    expect((await partner("Juno")).dispatchHeldOn).not.toBeNull();
+
+    const { partnerCodeAlerts } = await resolveDemoOperation<{
+      partnerCodeAlerts: {
+        couponsToCreate: { referralCodeId: string; code: string }[];
+      };
+    }>("query PartnerCodeAlerts($organizationId: String!) { x }", {
+      organizationId: "demo",
+    });
+    const pending = partnerCodeAlerts.couponsToCreate.find(
+      (c) => c.code === "JUNO5",
+    );
+    if (!pending) throw new Error("missing code to create");
+
+    const { confirmEtsyCoupon } = await resolveDemoOperation<{
+      confirmEtsyCoupon: { dispatch: Dispatch | null };
+    }>("mutation ConfirmEtsyCoupon($input: X!) { x }", {
+      input: { referralCodeId: pending.referralCodeId, dispatch: true },
+    });
+    expect(confirmEtsyCoupon.dispatch).toMatchObject({
+      status: "sent",
+      welcomeSent: true,
+    });
+
+    const juno = await partner("Juno");
+    expect(juno.dispatchHeldOn).toBeNull();
+    expect(juno.welcomeSentOn).not.toBeNull();
+  });
+
+  it("gives Mantle's default welcome and its blanks", async () => {
+    const { defaultPartnerWelcome } = await resolveDemoOperation<{
+      defaultPartnerWelcome: { subject: string; blanks: string[] };
+    }>("query DefaultPartnerWelcome { x }");
+    expect(defaultPartnerWelcome.subject).toContain("[BRAND]");
+    expect(defaultPartnerWelcome.blanks).toContain("[CODE]");
+  });
+});

@@ -1135,6 +1135,9 @@ const createPartnerData = (people: Row[]) => {
     minimumPayout: "25.00",
     etsyShop: "basaltstudio",
     buyerDiscountPercent: 10,
+    partnerSenderEmail: null,
+    welcomeSubject: null,
+    welcomeMessage: null,
     terms: defaultAgreement({
       companyName: "Basalt Studio",
       etsyShop: "basaltstudio",
@@ -1207,6 +1210,11 @@ const createPartnerData = (people: Row[]) => {
         endedOn: removedOn ? d(removedOn) : null,
         pausedOn: null,
         agreementSignedOn: agreementSigned ? d(agreementSigned) : null,
+        onboardingDocumentId: null,
+        onboardingSentOn: null,
+        // Partners with a signed agreement got their welcome when they joined
+        welcomeSentOn: agreementSigned ? d(started) : null,
+        dispatchHeldOn: null,
         payoutMethod: method,
         taxFormStatus: taxForm,
         ownBuyerIds: [],

@@ -29,6 +29,8 @@ import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
 import { fillAgreement, withCustomRate } from "@/features/partners/agreement";
 import AgreementCard from "@/features/partners/components/AgreementCard";
+import DispatchCard from "@/features/partners/components/DispatchCard";
+import DispatchDialog from "@/features/partners/components/DispatchDialog";
 import EtsyCodeCard from "@/features/partners/components/EtsyCodeCard";
 import {
   BetaBadge,
@@ -42,6 +44,13 @@ import {
 } from "@/features/partners/components/PartnerActivity";
 import PartnerCodes from "@/features/partners/components/PartnerCodes";
 import PartnerForm from "@/features/partners/components/PartnerForm";
+import {
+  dispatchBlocker,
+  dispatchItems,
+  dispatchResultMessage,
+  dispatchState,
+  welcomeLabel,
+} from "@/features/partners/dispatch";
 import { formatRate, nextLevel } from "@/features/partners/levels";
 import {
   onboardingBlocker,
@@ -81,6 +90,7 @@ import {
   useDeleteCommissionRuleMutation,
   useDeletePartnerMutation,
   useDeleteReferralCodeMutation,
+  useDispatchPartnerMutation,
   usePartnerQuery,
   usePartnerStatementsQuery,
   usePartnersQuery,
@@ -89,6 +99,7 @@ import {
   useUpdateCommissionRuleMutation,
   useUpdatePartnerMutation,
   useUpdateReferralCodeMutation,
+  useWorkspaceProfileQuery,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
 
@@ -132,6 +143,7 @@ const PartnerPage = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [dispatchOpen, setDispatchOpen] = useState(false);
   const [reversing, setReversing] = useState<ConversionRow | null>(null);
   const [reversal, setReversal] = useState({
     reason: PartnerCommissionReversalReason.Fraud,
@@ -148,6 +160,13 @@ const PartnerPage = () => {
   const deleteRule = useDeleteCommissionRuleMutation();
   const reverseCommission = useReversePartnerCommissionMutation();
   const sendOnboarding = useSendPartnerOnboardingMutation();
+  const dispatchPartner = useDispatchPartnerMutation();
+
+  // The welcome comes from the program's partner sender, else the workspace email
+  const { data: profileData } = useWorkspaceProfileQuery(
+    { organizationId: organizationId ?? "" },
+    { enabled: !!organizationId && canManage, staleTime: 60_000 },
+  );
 
   // Owners and admins reverse a commission by hand, or review a held order
   const renderActions = useCallback(
@@ -245,6 +264,7 @@ const PartnerPage = () => {
         queryKey: useCommissionRulesQuery.getKey(variables),
       }),
       queryClient.invalidateQueries({ queryKey: ["PartnerStatements"] }),
+      queryClient.invalidateQueries({ queryKey: ["PartnerCodeAlerts"] }),
     ]);
   };
 
@@ -320,6 +340,15 @@ const PartnerPage = () => {
     email,
     hasAgreement: !!agreement,
   });
+
+  const pendingCode =
+    codes.find((c) => c.active && c.etsyCouponPending)?.code ?? null;
+  const dispatch = dispatchState(partner, pendingCode);
+  const dispatchBlocked = dispatchBlocker({ status: partner.status, email });
+  const welcomeSender =
+    program?.partnerSenderEmail?.trim() ||
+    profileData?.organizationSettings?.nodes[0]?.email?.trim() ||
+    null;
 
   const canDelete = conversions.length === 0 && payouts.length === 0;
   const blocks = partnerBlocks(partner);
@@ -482,6 +511,30 @@ const PartnerPage = () => {
     }
   };
 
+  const handleDispatch = async (code: string | null) => {
+    if (!email) return;
+    setBusy(true);
+    try {
+      const result = await dispatchPartner.mutateAsync({
+        input: { partnerId: partner.rowId, ...(code ? { code } : {}) },
+      });
+      const sent = result.dispatchPartner?.dispatch;
+      if (sent) {
+        const message = dispatchResultMessage(sent, email);
+        if (sent.status === "held") toast.info(message);
+        else toast.success(message);
+      }
+      setDispatchOpen(false);
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not dispatch the partner. Try again."),
+      );
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  };
+
   const handleReverse = async () => {
     const commissionId = reversing?.commission?.rowId;
     if (!commissionId) return;
@@ -630,6 +683,14 @@ const PartnerPage = () => {
               send a W-9, others a W-8BEN.
             </Notice>
           )}
+
+          <DispatchCard
+            state={dispatch}
+            welcome={welcomeLabel(partner, pendingCode)}
+            canManage={canManage}
+            blocker={dispatchBlocked}
+            onDispatch={() => setDispatchOpen(true)}
+          />
 
           <OnboardingCard
             state={onboarding}
@@ -869,6 +930,19 @@ const PartnerPage = () => {
           </p>
         )}
       </ConfirmDialog>
+
+      <DispatchDialog
+        open={dispatchOpen}
+        onOpenChange={setDispatchOpen}
+        name={name}
+        email={email ?? ""}
+        items={dispatchItems({ partner, sender: welcomeSender })}
+        needsCode={!codes.some((c) => c.active)}
+        pendingCode={pendingCode}
+        etsyProgram={!!program?.etsyShop}
+        busy={busy}
+        onDispatch={handleDispatch}
+      />
 
       <ConfirmDialog
         open={deleteOpen}

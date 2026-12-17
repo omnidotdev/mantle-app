@@ -13,6 +13,9 @@ import SectionCard from "@/components/core/SectionCard";
 import { PhoneInput } from "@/components/ui/phone-input";
 import CustomFieldInputs from "@/features/customFields/components/CustomFieldInputs";
 import HeraldLink from "@/features/herald/components/HeraldLink";
+import { withProspectTag } from "@/features/partners/prospects";
+import { useWorkspaceModulesQuery } from "@/generated/graphql";
+import app from "@/lib/config/app.config";
 import { useAllPeople } from "@/lib/graphql/listQueries";
 import ContactPicker from "./ContactPicker";
 import EmailList from "./EmailList";
@@ -51,6 +54,19 @@ const ContactForm = ({
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId && !hidden.has("tags") },
   );
+  // With Partners on, "partner prospect" is offered so prospects are one click
+  const { data: modulesData } = useWorkspaceModulesQuery(
+    { organizationId: organizationId ?? "" },
+    {
+      enabled:
+        !!organizationId && !hidden.has("tags") && app.modules.partners.enabled,
+      staleTime: 60_000,
+    },
+  );
+  const partnersOn = !!modulesData?.workspaceModules.some(
+    (m) => m.id === "partners" && m.enabled,
+  );
+
   const tagSuggestions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const node of peopleData?.people?.nodes ?? []) {
@@ -58,10 +74,11 @@ const ContactForm = ({
         counts.set(tag, (counts.get(tag) ?? 0) + 1);
       }
     }
-    return [...counts.entries()]
+    const used = [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([tag]) => tag);
-  }, [peopleData]);
+    return withProspectTag(used, partnersOn);
+  }, [peopleData, partnersOn]);
 
   const handleChange = (
     field: keyof Person,

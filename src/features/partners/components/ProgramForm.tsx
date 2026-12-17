@@ -6,7 +6,10 @@ import { PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import { etsyCouponLink } from "@/features/partners/links";
-import { DEFAULT_LEVEL_ROWS } from "@/features/partners/program";
+import {
+  DEFAULT_LEVEL_ROWS,
+  unknownWelcomeBlanks,
+} from "@/features/partners/program";
 
 import type { FormEvent, ReactNode } from "react";
 import type { LevelRow, ProgramDraft } from "@/features/partners/program";
@@ -40,19 +43,26 @@ interface ProgramFormProps {
   onDraftChange: (draft: ProgramDraft) => void;
   /** Put the standard agreement back, for the current settings */
   onResetTerms: () => void;
+  /** Mantle's welcome email and the blanks it may hold, once loaded */
+  welcomeDefault?: {
+    subject: string;
+    message: string;
+    blanks: string[];
+  } | null;
   onSubmit: () => void;
   /** Members see the program without changing it */
   readOnly?: boolean;
 }
 
 /**
- * Partner program settings: the program, how partners earn, and the agreement
- * partners sign. The page owns the Save action
+ * Partner program settings: the program, how partners earn, the agreement
+ * partners sign, and the emails they get. The page owns the Save action
  */
 const ProgramForm = ({
   draft,
   onDraftChange,
   onResetTerms,
+  welcomeDefault,
   onSubmit,
   readOnly = false,
 }: ProgramFormProps) => {
@@ -71,6 +81,17 @@ const ProgramForm = ({
   };
 
   const sampleLink = etsyCouponLink(draft.etsyShop, "JANE");
+
+  const blanks = welcomeDefault?.blanks ?? [];
+  const unknownBlanks = blanks.length
+    ? unknownWelcomeBlanks(
+        `${draft.welcomeSubject}\n${draft.welcomeMessage}`,
+        blanks,
+      )
+    : [];
+  const customWelcome = !!(
+    draft.welcomeSubject.trim() || draft.welcomeMessage.trim()
+  );
 
   return (
     <form
@@ -324,6 +345,94 @@ const ProgramForm = ({
               [PAYMENT METHOD], and [10] (the buyer discount). The commission
               line follows the rate above unless you rewrite it.
             </p>
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Partner emails"
+          action={
+            !readOnly &&
+            customWelcome && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  onDraftChange({
+                    ...draft,
+                    welcomeSubject: "",
+                    welcomeMessage: "",
+                  })
+                }
+              >
+                <RotateCcwIcon />
+                Use Mantle's default
+              </Button>
+            )
+          }
+        >
+          <div className="space-y-4">
+            <Field
+              id="program-partner-sender"
+              label="Partner sender"
+              hint="Welcome emails and payment statements come from this address. It must be on a domain verified in Herald. Leave it empty to use the workspace email."
+            >
+              <Input
+                id="program-partner-sender"
+                type="email"
+                value={draft.partnerSenderEmail}
+                onChange={(e) => set("partnerSenderEmail", e.target.value)}
+                placeholder="partners@yourshop.com"
+                autoComplete="off"
+              />
+            </Field>
+
+            <Field id="program-welcome-subject" label="Welcome subject">
+              <Input
+                id="program-welcome-subject"
+                value={draft.welcomeSubject}
+                onChange={(e) => set("welcomeSubject", e.target.value)}
+                placeholder={welcomeDefault?.subject}
+                maxLength={200}
+                autoComplete="off"
+              />
+            </Field>
+
+            <Field
+              id="program-welcome-message"
+              label="Welcome message"
+              hint="Dispatching a partner sends this with their agreement. Leave both empty to use Mantle's welcome, shown in grey."
+            >
+              <Textarea
+                id="program-welcome-message"
+                value={draft.welcomeMessage}
+                onChange={(e) => set("welcomeMessage", e.target.value)}
+                placeholder={welcomeDefault?.message}
+                rows={14}
+                className="text-sm leading-relaxed"
+              />
+            </Field>
+
+            {blanks.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Each partner's welcome fills in{" "}
+                {blanks.map((blank, index) => (
+                  <span key={blank}>
+                    {index > 0 &&
+                      (index === blanks.length - 1 ? ", and " : ", ")}
+                    <code className="font-mono">{blank}</code>
+                  </span>
+                ))}
+                .
+              </p>
+            )}
+
+            {unknownBlanks.length > 0 && (
+              <p className="text-xs text-destructive">
+                Mantle cannot fill {unknownBlanks.join(", ")}. Use only the
+                blanks listed above.
+              </p>
+            )}
           </div>
         </SectionCard>
       </fieldset>

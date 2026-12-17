@@ -20,9 +20,17 @@ import {
 } from "@/features/partners/alerts";
 import Notice from "@/features/partners/components/Notice";
 import {
+  dispatchResultMessage,
+  markLiveCopy,
+} from "@/features/partners/dispatch";
+import { partnerEmail } from "@/features/partners/onboarding";
+import { partnerDisplayName } from "@/features/partners/partner";
+import {
+  useConfirmEtsyCouponMutation,
   useEmailSendingQuery,
   usePartnerCodeAlertsQuery,
   usePartnerImportStatusQuery,
+  usePartnerQuery,
   useUpdateReferralCodeMutation,
   useWorkspaceProfileQuery,
 } from "@/generated/graphql";
@@ -43,6 +51,7 @@ const SENDER_COPY: Record<SenderProblem, string> = {
 interface CouponToConfirm {
   referralCodeId: string;
   code: string;
+  partnerId: string;
   partnerName: string;
 }
 
@@ -76,6 +85,7 @@ const PartnerAlerts = ({
   });
 
   const updateCode = useUpdateReferralCodeMutation();
+  const confirmCoupon = useConfirmEtsyCouponMutation();
   const [confirming, setConfirming] = useState<CouponToConfirm | null>(null);
   const [markingLive, setMarkingLive] = useState<CouponToConfirm | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,17 +122,32 @@ const PartnerAlerts = ({
       queryClient.invalidateQueries({ queryKey: ["Partners"] }),
     ]);
 
-  const handleMarkedLive = async () => {
+  // Whether the partner's dispatch waits on this code, and who it goes to
+  const { data: markingData, isLoading: markingLoading } = usePartnerQuery(
+    { rowId: markingLive?.partnerId ?? "" },
+    { enabled: !!markingLive },
+  );
+  const markingPartner = markingData?.partner ?? null;
+  const markingEmail = markingPartner ? partnerEmail(markingPartner) : null;
+  const heldFor =
+    markingPartner?.dispatchHeldOn && markingEmail
+      ? { name: partnerDisplayName(markingPartner), email: markingEmail }
+      : null;
+  const markLive = markingLive ? markLiveCopy(markingLive.code, heldFor) : null;
+
+  const handleMarkedLive = async (send: boolean) => {
     if (!markingLive) return;
     setBusy(true);
     try {
-      await updateCode.mutateAsync({
-        input: {
-          rowId: markingLive.referralCodeId,
-          patch: { etsyCouponPending: false },
-        },
+      const result = await confirmCoupon.mutateAsync({
+        input: { referralCodeId: markingLive.referralCodeId, dispatch: send },
       });
-      toast.success(`${markingLive.code} marked live in Etsy`);
+      const sent = result.confirmEtsyCoupon?.dispatch;
+      toast.success(
+        sent && heldFor
+          ? `${markingLive.code} marked live. ${dispatchResultMessage(sent, heldFor.email)}`
+          : `${markingLive.code} marked live in Etsy`,
+      );
       setMarkingLive(null);
     } catch (err) {
       toast.error(
@@ -234,13 +259,19 @@ const PartnerAlerts = ({
                           {partnerLink(coupon.partnerId, coupon.partnerName)}
                         </p>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setMarkingLive(coupon)}
-                      >
-                        Mark live
-                      </Button>
+                      {canManage ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setMarkingLive(coupon)}
+                        >
+                          Mark live
+                        </Button>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          An owner or admin marks it live
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -334,14 +365,24 @@ const PartnerAlerts = ({
         onOpenChange={(open) => {
           if (!open) setMarkingLive(null);
         }}
-        title={`Mark ${markingLive?.code ?? ""} live in Etsy?`}
-        description={`Only confirm once the coupon ${markingLive?.code ?? ""} exists in Etsy, or buyers using it get no discount. Mantle stops listing it once you confirm.`}
-        confirmLabel="Mark live"
+        title={markLive?.title ?? ""}
+        description={markLive?.description ?? ""}
+        confirmLabel={markLive?.confirmLabel ?? "Mark live"}
         variant="default"
         closeOnConfirm={false}
         loading={busy}
         loadingLabel="Saving"
-        onConfirm={handleMarkedLive}
+        confirmDisabled={markingLoading}
+        onConfirm={() => handleMarkedLive(!!heldFor)}
+        secondaryAction={
+          markLive?.markOnlyLabel
+            ? {
+                label: markLive.markOnlyLabel,
+                onClick: () => handleMarkedLive(false),
+              }
+            : undefined
+        }
+        className={heldFor ? "max-w-lg" : undefined}
       />
     </div>
   );

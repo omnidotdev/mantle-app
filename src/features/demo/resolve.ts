@@ -59,6 +59,9 @@ const DATE_COLUMNS = new Set([
   "holdUntil",
   "pausedOn",
   "agreementSignedOn",
+  "onboardingSentOn",
+  "welcomeSentOn",
+  "dispatchHeldOn",
 ]);
 
 /**
@@ -298,6 +301,9 @@ const COLUMNS: Record<Table, string[]> = {
     "etsyShop",
     "buyerDiscountPercent",
     "terms",
+    "partnerSenderEmail",
+    "welcomeSubject",
+    "welcomeMessage",
   ],
   commissionRules: [
     "organizationId",
@@ -322,6 +328,10 @@ const COLUMNS: Record<Table, string[]> = {
     "notes",
     "pausedOn",
     "agreementSignedOn",
+    "onboardingDocumentId",
+    "onboardingSentOn",
+    "welcomeSentOn",
+    "dispatchHeldOn",
   ],
   referralCodes: [
     "organizationId",
@@ -1139,6 +1149,199 @@ const demoPartnerName = (partnerId: unknown) => {
   return person ? `${person.firstName} ${person.lastName ?? ""}`.trim() : "";
 };
 
+/** Mantle's welcome email, as the API gives it */
+const DEMO_WELCOME = {
+  subject: "Welcome to the [BRAND] partner program",
+  message: `Hey [NAME]!
+
+I'd love to have you as a [BRAND] partner.
+
+Your code [CODE] gets your people [DISCOUNT] off anything in the shop, and you earn [RATE] of every order that uses it. Here's the link with the code already applied: [LINK]
+
+You get paid monthly once you're past [MINIMUM] (each order waits [HOLD DAYS] days in case of returns).
+
+I just sent you the agreement and a W-9 through a secure signing link. It takes a few minutes.
+
+[SENDER]
+[BRAND]`,
+  blanks: [
+    "[NAME]",
+    "[FULL NAME]",
+    "[CODE]",
+    "[LINK]",
+    "[DISCOUNT]",
+    "[RATE]",
+    "[MINIMUM]",
+    "[HOLD DAYS]",
+    "[BRAND]",
+    "[SENDER]",
+  ],
+};
+
+/** A code typed in a request, normalized, or null when none was given */
+const askedDemoCode = (value: unknown): string | null => {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const typed = normalizeCode(value);
+  if (typed.error) {
+    throw demoError(
+      "A code is 1 to 20 letters and digits, e.g. AUDREY.",
+      "INVALID_CODE",
+    );
+  }
+
+  return typed.code;
+};
+
+/**
+ * A partner's active code, else a new one named after them (or the one
+ * asked for). On an Etsy program a new code waits to be created in Etsy
+ */
+const ensureDemoCode = (
+  partner: Row,
+  name: string,
+  asked: string | null,
+): { code: string; pending: boolean } => {
+  const db = getDb();
+  const held = db.referralCodes.find(
+    (row) => row.partnerId === partner.rowId && row.active,
+  );
+  if (held)
+    return { code: String(held.code), pending: !!held.etsyCouponPending };
+
+  const base = (
+    name
+      .split(/\s+/)[0]
+      ?.toUpperCase()
+      .replace(/[^A-Z0-9]/g, "") || "PARTNER"
+  ).slice(0, 18);
+  const taken = (candidate: string) =>
+    db.referralCodes.some((row) => row.code === candidate);
+  const candidates = asked
+    ? [asked]
+    : [base, ...Array.from({ length: 8 }, (_, i) => `${base}${i + 2}`)];
+
+  const code = candidates.find((candidate) => !taken(candidate));
+  if (!code) {
+    throw demoError(
+      asked
+        ? `${asked} is already another partner's code. Choose another code`
+        : "No code named after them is free. Choose a code of your own.",
+      "CODE_TAKEN",
+    );
+  }
+
+  const pending = !!find("partnerPrograms", partner.programId)?.etsyShop;
+  insert("referralCodes", {
+    organizationId: partner.organizationId,
+    partnerId: partner.rowId,
+    code,
+    etsyCouponPending: pending,
+  });
+
+  return { code, pending };
+};
+
+/**
+ * Send a partner's welcome and onboarding in the demo: nothing leaves the
+ * browser, the partner is only marked the way a real send marks them
+ */
+const sendDemoDispatch = (partner: Row, code: string) => {
+  const today = localDateKey();
+  const onboardingSent = !(
+    partner.agreementSignedOn || partner.onboardingDocumentId
+  );
+  const welcomeSent = !partner.welcomeSentOn;
+
+  update("partners", partner.rowId, {
+    ...(onboardingSent
+      ? {
+          onboardingDocumentId: `demo-${partner.rowId}`,
+          onboardingSentOn: today,
+        }
+      : {}),
+    ...(welcomeSent ? { welcomeSentOn: today } : {}),
+    dispatchHeldOn: null,
+  });
+
+  return { status: "sent", code, welcomeSent, onboardingSent };
+};
+
+/**
+ * Dispatch a partner the way the API does: refused for an inactive partner,
+ * one with no email, or one already dispatched; held while their Etsy code is
+ * not live
+ */
+const dispatchDemoPartner = (values: Record<string, unknown>) => {
+  const partner = find("partners", values.partnerId);
+  if (!partner) throw demoError("Partner not found", "NOT_FOUND");
+  if (partner.status === "removed" || partner.status === "paused") {
+    throw demoError(
+      `This partner is ${partner.status}. Bring them back before dispatching.`,
+      "PARTNER_INACTIVE",
+    );
+  }
+  const person = find("people", partner.personId);
+  if (!((person?.emails ?? []) as string[]).length) {
+    throw demoError(
+      "Add an email to their contact before dispatching.",
+      "PARTNER_NO_EMAIL",
+    );
+  }
+  if (
+    partner.welcomeSentOn &&
+    (partner.agreementSignedOn || partner.onboardingDocumentId)
+  ) {
+    throw demoError(
+      "They were already dispatched: the welcome and the agreement went out.",
+      "ALREADY_DISPATCHED",
+    );
+  }
+
+  const { code, pending } = ensureDemoCode(
+    partner,
+    demoPartnerName(partner.rowId),
+    askedDemoCode(values.code),
+  );
+
+  const dispatch = pending
+    ? (() => {
+        update("partners", partner.rowId, {
+          dispatchHeldOn: partner.dispatchHeldOn ?? localDateKey(),
+        });
+        return {
+          status: "held",
+          code,
+          welcomeSent: false,
+          onboardingSent: false,
+        };
+      })()
+    : sendDemoDispatch(partner, code);
+
+  return {
+    dispatchPartner: { partner: find("partners", partner.rowId), dispatch },
+  };
+};
+
+/** Mark a code live in Etsy, and send its partner's held dispatch if asked */
+const confirmDemoCoupon = (values: Record<string, unknown>) => {
+  const referralCode = update("referralCodes", values.referralCodeId, {
+    etsyCouponPending: false,
+  });
+  const partner = find("partners", referralCode.partnerId);
+  const dispatch =
+    values.dispatch && partner?.dispatchHeldOn
+      ? sendDemoDispatch(partner, String(referralCode.code))
+      : null;
+
+  return {
+    confirmEtsyCoupon: {
+      referralCode,
+      partner: partner ? find("partners", partner.rowId) : null,
+      dispatch,
+    },
+  };
+};
+
 /**
  * Approve an application the way the API does: their contact (by email, else
  * a new one), their partner record in the program, and a code named after
@@ -1154,22 +1357,11 @@ const approveDemoApplication = (values: Record<string, unknown>) => {
     );
   }
 
-  let asked: string | null = null;
-  if (typeof values.code === "string" && values.code.trim()) {
-    const typed = normalizeCode(values.code);
-    if (typed.error) {
-      throw demoError(
-        "A code is 1 to 20 letters and digits, e.g. AUDREY.",
-        "INVALID_CODE",
-      );
-    }
-    asked = typed.code;
-  }
+  const asked = askedDemoCode(values.code);
 
   const db = getDb();
   const name = String(application.name);
   const email = String(application.email).toLowerCase();
-  const program = find("partnerPrograms", application.programId);
 
   const person =
     db.people.find((row) =>
@@ -1196,40 +1388,7 @@ const approveDemoApplication = (values: Record<string, unknown>) => {
       startedOn: localDateKey(),
     });
 
-  let code = db.referralCodes.find(
-    (row) => row.partnerId === partner.rowId && row.active,
-  )?.code as string | undefined;
-
-  if (!code) {
-    const base = (
-      name
-        .split(/\s+/)[0]
-        ?.toUpperCase()
-        .replace(/[^A-Z0-9]/g, "") || "PARTNER"
-    ).slice(0, 18);
-    const taken = (candidate: string) =>
-      db.referralCodes.some((row) => row.code === candidate);
-    const candidates = asked
-      ? [asked]
-      : [base, ...Array.from({ length: 8 }, (_, i) => `${base}${i + 2}`)];
-
-    code = candidates.find((candidate) => !taken(candidate));
-    if (!code) {
-      throw demoError(
-        asked
-          ? `${asked} is already another partner's code. Choose another code`
-          : "No code named after them is free. Approve again with a code of your choice.",
-        "CODE_TAKEN",
-      );
-    }
-
-    insert("referralCodes", {
-      organizationId: application.organizationId,
-      partnerId: partner.rowId,
-      code,
-      etsyCouponPending: !!program?.etsyShop,
-    });
-  }
+  const { code } = ensureDemoCode(partner, name, asked);
 
   return {
     approvePartnerApplication: {
@@ -1691,6 +1850,9 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     partnerApplications: nodes(getDb().partnerApplications),
   }),
   ApprovePartnerApplication: (vars) => approveDemoApplication(input(vars)),
+  DispatchPartner: (vars) => dispatchDemoPartner(input(vars)),
+  ConfirmEtsyCoupon: (vars) => confirmDemoCoupon(input(vars)),
+  DefaultPartnerWelcome: () => ({ defaultPartnerWelcome: DEMO_WELCOME }),
   // Sends nothing, as the API does; an approved one stays approved
   DeclinePartnerApplication: (vars) => {
     const { applicationId } = input(vars);

@@ -109,6 +109,15 @@ export type CompanyPatch = {
   website?: string | null | undefined;
 };
 
+export type ConfirmEtsyCouponInput = {
+  /**
+   * Also send the partner's held dispatch (welcome and onboarding), if
+   * one is waiting on this code
+   */
+  dispatch?: boolean | null | undefined;
+  referralCodeId: string;
+};
+
 export type ConnectHeraldInput = {
   apiKey: string;
   organizationId: string;
@@ -511,6 +520,12 @@ export type DeleteSavedViewInput = {
    */
   clientMutationId?: string | null | undefined;
   rowId: string;
+};
+
+export type DispatchPartnerInput = {
+  /** The code to give them when they have none; one named after them when omitted */
+  code?: string | null | undefined;
+  partnerId: string;
 };
 
 /** An input for mutations affecting `DocumentNumberingConfig` */
@@ -1598,7 +1613,7 @@ export type KeystoneFormMessageQueryVariables = Exact<{
 
 export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
 
-export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null };
+export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null };
 
 export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown };
 
@@ -1611,21 +1626,21 @@ export type PartnerProgramsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null> } | null };
+export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null> } | null };
 
 export type CreatePartnerProgramMutationVariables = Exact<{
   input: CreatePartnerProgramInput;
 }>;
 
 
-export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null } | null };
+export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null } | null };
 
 export type UpdatePartnerProgramMutationVariables = Exact<{
   input: UpdatePartnerProgramInput;
 }>;
 
 
-export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, createdAt: string | null } | null } | null };
+export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null } | null } | null };
 
 export type CommissionRulesQueryVariables = Exact<{
   organizationId: string;
@@ -1671,7 +1686,7 @@ export type PartnerQueryVariables = Exact<{
 }>;
 
 
-export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
+export type PartnerQuery = { partner: { onboardingDocumentId: string | null, onboardingSentOn: string | null, onboardingPartnerSignedOn: string | null, onboardingSignUrl: string | null, taxFormReceivedOn: string | null, taxFormUrl: string | null, welcomeSentOn: string | null, dispatchHeldOn: string | null, rowId: string, organizationId: string, programId: string, personId: string | null, companyId: string | null, status: string, startedOn: string, endedOn: string | null, payoutMethod: string | null, taxFormStatus: string, ownBuyerIds: Array<string | null>, levelSales: string, notes: string | null, pausedOn: string | null, agreementSignedOn: string | null, person: { rowId: string, emails: Array<string | null> | null, firstName: string, lastName: string } | null, company: { rowId: string, email: string | null, name: string } | null, referralCodes: { nodes: Array<{ rowId: string, partnerId: string, code: string, channel: string, active: boolean, etsyCouponOffAt: string | null, etsyCouponPending: boolean } | null> } } | null };
 
 export type ContactPartnersQueryVariables = Exact<{
   personId?: string | null | undefined;
@@ -1872,6 +1887,34 @@ export type DeletePartnerApplicationMutationVariables = Exact<{
 
 
 export type DeletePartnerApplicationMutation = { deletePartnerApplication: { deletedPartnerApplicationId: string | null } | null };
+
+export type DefaultPartnerWelcomeQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type DefaultPartnerWelcomeQuery = { defaultPartnerWelcome: { subject: string, message: string, blanks: Array<string> } };
+
+export type PartnerDispatchFieldsFragment = { status: string, code: string, welcomeSent: boolean, onboardingSent: boolean };
+
+export type DispatchPartnerMutationVariables = Exact<{
+  input: DispatchPartnerInput;
+}>;
+
+
+export type DispatchPartnerMutation = { dispatchPartner: { partner: { rowId: string, welcomeSentOn: string | null, dispatchHeldOn: string | null, onboardingSentOn: string | null } | null, dispatch: { status: string, code: string, welcomeSent: boolean, onboardingSent: boolean } | null } | null };
+
+export type ConfirmEtsyCouponMutationVariables = Exact<{
+  input: ConfirmEtsyCouponInput;
+}>;
+
+
+export type ConfirmEtsyCouponMutation = { confirmEtsyCoupon: { referralCode: { rowId: string, code: string, etsyCouponPending: boolean } | null, partner: { rowId: string, welcomeSentOn: string | null, dispatchHeldOn: string | null } | null, dispatch: { status: string, code: string, welcomeSent: boolean, onboardingSent: boolean } | null } | null };
+
+export type PreparePartnerInviteMutationVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type PreparePartnerInviteMutation = { preparePartnerInvite: { savedViewId: string, audienceId: string, templateId: string, templateCreated: boolean } };
 
 export type AllPeopleQueryVariables = Exact<{
   organizationId: string;
@@ -2109,6 +2152,9 @@ export const PartnerProgramFieldsFragmentDoc = gql`
   etsyShop
   buyerDiscountPercent
   terms
+  partnerSenderEmail
+  welcomeSubject
+  welcomeMessage
   createdAt
 }
     `;
@@ -2181,6 +2227,14 @@ export const PartnerApplicationFieldsFragmentDoc = gql`
   partnerId
   reviewedAt
   createdAt
+}
+    `;
+export const PartnerDispatchFieldsFragmentDoc = gql`
+    fragment PartnerDispatchFields on PartnerDispatch {
+  status
+  code
+  welcomeSent
+  onboardingSent
 }
     `;
 export const WorkspaceProfileFieldsFragmentDoc = gql`
@@ -3022,6 +3076,8 @@ export const PartnerDocument = gql`
     onboardingSignUrl
     taxFormReceivedOn
     taxFormUrl
+    welcomeSentOn
+    dispatchHeldOn
     person {
       rowId
       emails
@@ -3442,6 +3498,59 @@ export const DeletePartnerApplicationDocument = gql`
     mutation DeletePartnerApplication($input: DeletePartnerApplicationInput!) {
   deletePartnerApplication(input: $input) {
     deletedPartnerApplicationId
+  }
+}
+    `;
+export const DefaultPartnerWelcomeDocument = gql`
+    query DefaultPartnerWelcome {
+  defaultPartnerWelcome {
+    subject
+    message
+    blanks
+  }
+}
+    `;
+export const DispatchPartnerDocument = gql`
+    mutation DispatchPartner($input: DispatchPartnerInput!) {
+  dispatchPartner(input: $input) {
+    partner {
+      rowId
+      welcomeSentOn
+      dispatchHeldOn
+      onboardingSentOn
+    }
+    dispatch {
+      ...PartnerDispatchFields
+    }
+  }
+}
+    ${PartnerDispatchFieldsFragmentDoc}`;
+export const ConfirmEtsyCouponDocument = gql`
+    mutation ConfirmEtsyCoupon($input: ConfirmEtsyCouponInput!) {
+  confirmEtsyCoupon(input: $input) {
+    referralCode {
+      rowId
+      code
+      etsyCouponPending
+    }
+    partner {
+      rowId
+      welcomeSentOn
+      dispatchHeldOn
+    }
+    dispatch {
+      ...PartnerDispatchFields
+    }
+  }
+}
+    ${PartnerDispatchFieldsFragmentDoc}`;
+export const PreparePartnerInviteDocument = gql`
+    mutation PreparePartnerInvite($organizationId: String!) {
+  preparePartnerInvite(organizationId: $organizationId) {
+    savedViewId
+    audienceId
+    templateId
+    templateCreated
   }
 }
     `;
@@ -4085,6 +4194,18 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     DeletePartnerApplication(variables: DeletePartnerApplicationMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeletePartnerApplicationMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<DeletePartnerApplicationMutation>({ document: DeletePartnerApplicationDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeletePartnerApplication', 'mutation', variables);
+    },
+    DefaultPartnerWelcome(variables?: DefaultPartnerWelcomeQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DefaultPartnerWelcomeQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DefaultPartnerWelcomeQuery>({ document: DefaultPartnerWelcomeDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DefaultPartnerWelcome', 'query', variables);
+    },
+    DispatchPartner(variables: DispatchPartnerMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DispatchPartnerMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DispatchPartnerMutation>({ document: DispatchPartnerDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DispatchPartner', 'mutation', variables);
+    },
+    ConfirmEtsyCoupon(variables: ConfirmEtsyCouponMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ConfirmEtsyCouponMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<ConfirmEtsyCouponMutation>({ document: ConfirmEtsyCouponDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ConfirmEtsyCoupon', 'mutation', variables);
+    },
+    PreparePartnerInvite(variables: PreparePartnerInviteMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PreparePartnerInviteMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PreparePartnerInviteMutation>({ document: PreparePartnerInviteDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PreparePartnerInvite', 'mutation', variables);
     },
     AllPeople(variables: AllPeopleQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllPeopleQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllPeopleQuery>({ document: AllPeopleDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllPeople', 'query', variables);

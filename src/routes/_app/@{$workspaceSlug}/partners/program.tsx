@@ -23,6 +23,7 @@ import {
   programDraftFromRecord,
   programInput,
   ruleInput,
+  unknownWelcomeBlanks,
   validateProgramDraft,
 } from "@/features/partners/program";
 import {
@@ -34,6 +35,7 @@ import {
   useCommissionRulesQuery,
   useCreateCommissionRuleMutation,
   useCreatePartnerProgramMutation,
+  useDefaultPartnerWelcomeQuery,
   usePartnerProgramsQuery,
   useUpdateCommissionRuleMutation,
   useUpdatePartnerProgramMutation,
@@ -57,6 +59,11 @@ const ProgramPage = () => {
   const workspaceName =
     session?.organizations?.find((org) => org.id === organizationId)?.name ??
     "";
+
+  const { data: welcomeData } = useDefaultPartnerWelcomeQuery(undefined, {
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const welcomeDefault = welcomeData?.defaultPartnerWelcome ?? null;
 
   const [draft, setDraft] = useState<ProgramDraft | null>(null);
   // A new program's agreement follows its settings until the terms are edited
@@ -131,7 +138,17 @@ const ProgramPage = () => {
   const handleSave = async () => {
     if (!draft || saving || !organizationId) return;
 
-    const problem = validateProgramDraft(draft);
+    const unknownBlanks = welcomeDefault
+      ? unknownWelcomeBlanks(
+          `${draft.welcomeSubject}\n${draft.welcomeMessage}`,
+          welcomeDefault.blanks,
+        )
+      : [];
+    const problem =
+      validateProgramDraft(draft) ??
+      (unknownBlanks.length
+        ? `The welcome email has blanks Mantle cannot fill: ${unknownBlanks.join(", ")}`
+        : null);
     if (problem) {
       toast.error(problem);
       return;
@@ -254,7 +271,7 @@ const ProgramPage = () => {
         badge={<BetaBadge />}
         description={
           program
-            ? "How partners earn, when they are paid, and the agreement they sign"
+            ? "How partners earn, when they are paid, the agreement they sign, and the emails they get"
             : "Partners earn a commission on the sales their code brings. Start from these settings and change any of them."
         }
         actions={
@@ -298,6 +315,7 @@ const ProgramPage = () => {
         draft={draft}
         onDraftChange={handleDraftChange}
         onResetTerms={handleResetTerms}
+        welcomeDefault={welcomeDefault}
         onSubmit={handleSave}
         readOnly={!canManage}
       />

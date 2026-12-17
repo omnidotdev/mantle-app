@@ -26,7 +26,16 @@ export interface ProgramDraft {
   ratePercent: string;
   levels: LevelRow[];
   terms: string;
+  /** Where partner emails come from; the workspace email when empty */
+  partnerSenderEmail: string;
+  /** The welcome a dispatched partner gets; Mantle's default when empty */
+  welcomeSubject: string;
+  welcomeMessage: string;
 }
+
+/** Longest welcome subject and message the API accepts */
+const MAX_WELCOME_SUBJECT = 200;
+const MAX_WELCOME_MESSAGE = 20_000;
 
 /** Levels offered when a program switches from one rate to levels */
 export const DEFAULT_LEVEL_ROWS: LevelRow[] = [
@@ -85,6 +94,9 @@ export const defaultProgramDraft = ({
     ratePercent: DEFAULT_RATE_PERCENT,
     levels: DEFAULT_LEVEL_ROWS,
     terms: "",
+    partnerSenderEmail: "",
+    welcomeSubject: "",
+    welcomeMessage: "",
   };
 
   return { ...draft, terms: draftAgreement(draft, companyName) };
@@ -99,6 +111,9 @@ export const programDraftFromRecord = (
     holdDays: number;
     minimumPayout: string;
     terms: string | null;
+    partnerSenderEmail?: string | null;
+    welcomeSubject?: string | null;
+    welcomeMessage?: string | null;
   },
   rule: { rate: string | null; levels: Level[] | null } | null,
 ): ProgramDraft => {
@@ -119,7 +134,24 @@ export const programDraftFromRecord = (
         }))
       : DEFAULT_LEVEL_ROWS,
     terms: program.terms ?? "",
+    partnerSenderEmail: program.partnerSenderEmail ?? "",
+    welcomeSubject: program.welcomeSubject ?? "",
+    welcomeMessage: program.welcomeMessage ?? "",
   };
+};
+
+/**
+ * Blanks in the welcome that Mantle cannot fill, e.g. a typo like [NMAE].
+ * Anything in square brackets that is not one of `blanks` counts
+ */
+export const unknownWelcomeBlanks = (
+  text: string,
+  blanks: readonly string[],
+): string[] => {
+  const known = new Set(blanks.map((blank) => blank.toUpperCase()));
+  const found = text.match(/\[[^[\]\n]{1,40}\]/g) ?? [];
+
+  return [...new Set(found)].filter((blank) => !known.has(blank.toUpperCase()));
 };
 
 const isWhole = (value: string) => /^\d+$/.test(value.trim());
@@ -149,6 +181,19 @@ export const validateProgramDraft = (draft: ProgramDraft): string | null => {
     return "The minimum payment must be an amount, 0 or more";
   }
 
+  const sender = draft.partnerSenderEmail.trim();
+  if (sender && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender)) {
+    return "Enter the partner sender as an email address, e.g. partners@yourshop.com";
+  }
+
+  if (draft.welcomeSubject.trim().length > MAX_WELCOME_SUBJECT) {
+    return `Keep the welcome subject to ${MAX_WELCOME_SUBJECT} characters or fewer`;
+  }
+
+  if (draft.welcomeMessage.trim().length > MAX_WELCOME_MESSAGE) {
+    return "The welcome message is too long. Shorten it and try again";
+  }
+
   if (draft.ruleMode === "flat") {
     const rate = Number(draft.ratePercent);
     if (!draft.ratePercent.trim() || !(rate > 0 && rate <= 100)) {
@@ -169,6 +214,9 @@ export const programInput = (draft: ProgramDraft) => ({
   holdDays: Number(draft.holdDays),
   minimumPayout: Number(draft.minimumPayout).toFixed(2),
   terms: draft.terms.trim() ? draft.terms : null,
+  partnerSenderEmail: draft.partnerSenderEmail.trim().toLowerCase() || null,
+  welcomeSubject: draft.welcomeSubject.trim() || null,
+  welcomeMessage: draft.welcomeMessage.trim() ? draft.welcomeMessage : null,
 });
 
 /** The program's default rule as the API stores it: a rate or levels */

@@ -18,7 +18,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency } from "@/features/invoices/types/invoice";
 import { applicationNodes, countNew } from "@/features/partners/applications";
-import { BetaBadge } from "@/features/partners/components/Labels";
+import InviteProspects from "@/features/partners/components/InviteProspects";
+import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
 import PartnerAlerts from "@/features/partners/components/PartnerAlerts";
 import PartnerTable from "@/features/partners/components/PartnerTable";
 import { partnerListRows } from "@/features/partners/list";
@@ -151,6 +152,15 @@ const PartnersListPage = () => {
         }
         actions={
           <>
+            {canManage && organizationId && (
+              <span className="inline-flex items-center gap-2">
+                <AdminOnly />
+                <InviteProspects
+                  organizationId={organizationId}
+                  workspaceSlug={workspaceSlug}
+                />
+              </span>
+            )}
             {programLink}
             <Link
               to="/@{$workspaceSlug}/partners/applications"
