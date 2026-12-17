@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   BanknoteIcon,
   HandshakeIcon,
+  InboxIcon,
   PlusIcon,
   SettingsIcon,
   UploadIcon,
@@ -16,12 +17,14 @@ import SectionCard from "@/components/core/SectionCard";
 import { buttonVariants } from "@/components/ui/button";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency } from "@/features/invoices/types/invoice";
+import { applicationNodes, countNew } from "@/features/partners/applications";
 import { BetaBadge } from "@/features/partners/components/Labels";
 import PartnerAlerts from "@/features/partners/components/PartnerAlerts";
 import PartnerTable from "@/features/partners/components/PartnerTable";
 import { partnerListRows } from "@/features/partners/list";
 import {
   partnerNodes,
+  useAllPartnerApplications,
   useAllPartners,
   useCanManagePartners,
   usePartnerProgram,
@@ -43,6 +46,12 @@ const PartnersListPage = () => {
     { organizationId: organizationId ?? "" },
     { enabled: !!organizationId },
   );
+
+  const { data: applicationsData } = useAllPartnerApplications(
+    { organizationId: organizationId ?? "" },
+    { enabled: !!organizationId },
+  );
+  const newApplications = countNew(applicationNodes(applicationsData));
 
   const { data: statementsData, isLoading: statementsLoading } =
     usePartnerStatementsQuery(
@@ -143,6 +152,20 @@ const PartnersListPage = () => {
         actions={
           <>
             {programLink}
+            <Link
+              to="/@{$workspaceSlug}/partners/applications"
+              params={{ workspaceSlug }}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <InboxIcon />
+              Applications
+              {newApplications > 0 && (
+                <span className="tabular rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground">
+                  {newApplications}
+                  <span className="sr-only"> new</span>
+                </span>
+              )}
+            </Link>
             <Link
               to="/@{$workspaceSlug}/partners/import"
               params={{ workspaceSlug }}

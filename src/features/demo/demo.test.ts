@@ -725,3 +725,112 @@ describe("demo partner alerts", () => {
     );
   });
 });
+
+describe("demo partner applications", () => {
+  type Application = {
+    rowId: string;
+    name: string;
+    status: string;
+    partnerId: string | null;
+  };
+  const applications = async () =>
+    (
+      await resolveDemoOperation<{
+        partnerApplications: { nodes: Application[] };
+      }>("query PartnerApplications($organizationId: String!) { x }", {
+        organizationId: "demo",
+      })
+    ).partnerApplications.nodes;
+  const byName = async (name: string) => {
+    const found = (await applications()).find((a) => a.name === name);
+    if (!found) throw new Error(`missing application from ${name}`);
+    return found;
+  };
+  const toCreate = async () =>
+    (
+      await resolveDemoOperation<{
+        partnerCodeAlerts: {
+          couponsToCreate: {
+            referralCodeId: string;
+            code: string;
+            partnerName: string;
+          }[];
+        };
+      }>("query PartnerCodeAlerts($organizationId: String!) { x }", {
+        organizationId: "demo",
+      })
+    ).partnerCodeAlerts.couponsToCreate;
+
+  it("approves an application into a partner whose code waits for Etsy", async () => {
+    const audrey = await byName("Audrey Hale");
+    expect(audrey.status).toBe("new");
+
+    const { approvePartnerApplication } = await resolveDemoOperation<{
+      approvePartnerApplication: {
+        code: string;
+        partner: { rowId: string };
+        partnerApplication: Application;
+      };
+    }>("mutation ApprovePartnerApplication($input: X!) { x }", {
+      input: { applicationId: audrey.rowId },
+    });
+
+    expect(approvePartnerApplication.code).toBe("AUDREY");
+    expect(approvePartnerApplication.partnerApplication).toMatchObject({
+      status: "approved",
+      partnerId: approvePartnerApplication.partner.rowId,
+    });
+
+    const pending = (await toCreate()).find((c) => c.code === "AUDREY");
+    expect(pending).toMatchObject({ partnerName: "Audrey Hale" });
+    if (!pending) throw new Error("missing code to create");
+
+    await resolveDemoOperation(
+      "mutation UpdateReferralCode($input: X!) { x }",
+      {
+        input: {
+          rowId: pending.referralCodeId,
+          patch: { etsyCouponPending: false },
+        },
+      },
+    );
+    expect((await toCreate()).some((c) => c.code === "AUDREY")).toBe(false);
+  });
+
+  it("refuses a taken code, then approves with another", async () => {
+    const theo = await byName("Theo Brandt");
+
+    await expect(
+      resolveDemoOperation(
+        "mutation ApprovePartnerApplication($input: X!) { x }",
+        { input: { applicationId: theo.rowId, code: "NORA" } },
+      ),
+    ).rejects.toThrow("already another partner's code");
+
+    const { approvePartnerApplication } = await resolveDemoOperation<{
+      approvePartnerApplication: { code: string };
+    }>("mutation ApprovePartnerApplication($input: X!) { x }", {
+      input: { applicationId: theo.rowId, code: "theo10" },
+    });
+    expect(approvePartnerApplication.code).toBe("THEO10");
+  });
+
+  it("declines and deletes, and never approves a declined application", async () => {
+    const spam = await byName("Best Deals Online");
+
+    await expect(
+      resolveDemoOperation(
+        "mutation ApprovePartnerApplication($input: X!) { x }",
+        { input: { applicationId: spam.rowId } },
+      ),
+    ).rejects.toThrow("was declined");
+
+    await resolveDemoOperation(
+      "mutation DeletePartnerApplication($input: X!) { x }",
+      { input: { rowId: spam.rowId } },
+    );
+    expect(
+      (await applications()).some((a) => a.name === "Best Deals Online"),
+    ).toBe(false);
+  });
+});

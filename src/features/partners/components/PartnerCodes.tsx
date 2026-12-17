@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import EmptyValue from "@/components/core/EmptyValue";
 import SectionCard from "@/components/core/SectionCard";
+import StatusBadge from "@/components/core/StatusBadge";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { etsyCouponLink, normalizeCode } from "@/features/partners/links";
@@ -23,6 +24,8 @@ interface Code {
   code: string;
   active: boolean;
   etsyCouponOffAt: string | null;
+  /** Made by Mantle for an Etsy program; its Etsy coupon is not live yet */
+  etsyCouponPending: boolean;
 }
 
 interface PartnerCodesProps {
@@ -103,9 +106,24 @@ const PartnerCodes = ({
                   className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="font-mono text-sm font-semibold">
-                      {code.code}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-mono text-sm font-semibold">
+                        {code.code}
+                      </p>
+                      {code.etsyCouponPending && (
+                        <StatusBadge
+                          status="pending"
+                          label="Create in Etsy"
+                          tone="warning"
+                        />
+                      )}
+                    </div>
+                    {code.etsyCouponPending && (
+                      <p className="text-xs text-muted-foreground">
+                        Create this coupon in Etsy, then mark it live on the
+                        Partners page
+                      </p>
+                    )}
                     {link ? (
                       <p className="truncate text-xs text-muted-foreground">
                         {link}

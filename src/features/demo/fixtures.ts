@@ -36,6 +36,7 @@ export interface DemoDb {
   commissionRules: Row[];
   partners: Row[];
   referralCodes: Row[];
+  partnerApplications: Row[];
   conversions: Row[];
   commissions: Row[];
   payouts: Row[];
@@ -1069,6 +1070,45 @@ const conversionRows: [
   [2, "3528846613", "2026-09-19", 60, "excluded", null, "reversed"],
 ];
 
+// [name, email, channels, audience, message, status, applied on]
+const applicationRows: [
+  string,
+  string,
+  string[],
+  string | null,
+  string | null,
+  "new" | "declined",
+  string,
+][] = [
+  [
+    "Audrey Hale",
+    "audrey@halehomestudio.co",
+    ["instagram.com/halehomestudio", "youtube.com/@halehomestudio"],
+    "12k on Instagram",
+    "I post weekly desk and studio tours, and your planters are in most of them already.",
+    "new",
+    "2026-11-22",
+  ],
+  [
+    "Theo Brandt",
+    "theo@brandtmakes.co",
+    ["tiktok.com/@brandtmakes"],
+    "4k on TikTok",
+    null,
+    "new",
+    "2026-11-19",
+  ],
+  [
+    "Best Deals Online",
+    "promo@bestdeals.example",
+    [],
+    null,
+    "Buy followers now",
+    "declined",
+    "2026-11-10",
+  ],
+];
+
 /** When the sample shop last imported Etsy's Orders CSV, and coupon orders synced since */
 export const demoImportStatus = () => ({
   lastImportAt: ts("2026-11-20"),
@@ -1185,6 +1225,7 @@ const createPartnerData = (people: Row[]) => {
         channel: "etsy",
         active: true,
         etsyCouponOffAt: null,
+        etsyCouponPending: false,
         lateUses: Object.fromEntries(
           Object.entries(lateUses ?? {}).map(([order, day]) => [order, d(day)]),
         ),
@@ -1296,11 +1337,33 @@ const createPartnerData = (people: Row[]) => {
     });
   }
 
+  // Applications from the shop's site: two waiting for review, one declined
+  const partnerApplications: Row[] = applicationRows.map(
+    ([name, email, channels, audienceSize, message, status, applied]) => ({
+      rowId: nextId("77e1"),
+      organizationId: ORG,
+      programId: program.rowId,
+      name,
+      email,
+      channels,
+      audienceSize,
+      message,
+      source: "basaltstudio.co",
+      status,
+      partnerId: null,
+      reviewedAt: status === "new" ? null : ts(applied),
+      reviewedBy: null,
+      createdAt: ts(applied),
+      updatedAt: ts(applied),
+    }),
+  );
+
   return {
     partnerPrograms: [program],
     commissionRules: [rule],
     partners,
     referralCodes,
+    partnerApplications,
     conversions,
     commissions,
     payouts: [payout, irisPayout],

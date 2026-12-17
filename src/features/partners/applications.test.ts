@@ -1,0 +1,113 @@
+import { describe, expect, it } from "bun:test";
+
+import {
+  applicationCounts,
+  applicationNodes,
+  channelLink,
+  countNew,
+  toApplicationFilter,
+  visibleApplications,
+} from "./applications";
+
+const app = (
+  rowId: string,
+  status: string,
+  createdAt: string | null,
+): { rowId: string; status: string; createdAt: string | null } => ({
+  rowId,
+  status,
+  createdAt,
+});
+
+const sample = [
+  app("declined-old", "declined", "2026-12-01T10:00:00.000Z"),
+  app("new-old", "new", "2026-12-02T10:00:00.000Z"),
+  app("approved-new", "approved", "2026-12-16T10:00:00.000Z"),
+  app("new-recent", "new", "2026-12-15T10:00:00.000Z"),
+];
+
+describe("visibleApplications", () => {
+  it("lists new applications first, then newest first", () => {
+    expect(visibleApplications(sample, "all").map((a) => a.rowId)).toEqual([
+      "new-recent",
+      "new-old",
+      "approved-new",
+      "declined-old",
+    ]);
+  });
+
+  it("shows only the chosen status", () => {
+    expect(visibleApplications(sample, "new").map((a) => a.rowId)).toEqual([
+      "new-recent",
+      "new-old",
+    ]);
+    expect(visibleApplications(sample, "declined").map((a) => a.rowId)).toEqual(
+      ["declined-old"],
+    );
+  });
+
+  it("leaves the list it was given untouched", () => {
+    const before = sample.map((a) => a.rowId);
+    visibleApplications(sample, "all");
+    expect(sample.map((a) => a.rowId)).toEqual(before);
+  });
+});
+
+describe("applicationCounts", () => {
+  it("counts each status and the total", () => {
+    expect(applicationCounts(sample)).toEqual({
+      new: 2,
+      approved: 1,
+      declined: 1,
+      all: 4,
+    });
+    expect(countNew(sample)).toBe(2);
+    expect(countNew([])).toBe(0);
+  });
+});
+
+describe("applicationNodes", () => {
+  it("drops the gaps a connection may hold", () => {
+    expect(applicationNodes(undefined)).toEqual([]);
+    expect(
+      applicationNodes({
+        partnerApplications: {
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [null],
+        },
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("channelLink", () => {
+  it("links web addresses, adding https when left off", () => {
+    expect(channelLink("https://www.instagram.com/audreyhale/")).toEqual({
+      href: "https://www.instagram.com/audreyhale/",
+      label: "instagram.com/audreyhale",
+    });
+    expect(channelLink("youtube.com/@audrey")).toEqual({
+      href: "https://youtube.com/@audrey",
+      label: "youtube.com/@audrey",
+    });
+    expect(channelLink("  tiktok.com  ")?.href).toBe("https://tiktok.com/");
+  });
+
+  it("never links anything that is not a web address", () => {
+    expect(channelLink("javascript:alert(1)")).toBeNull();
+    expect(channelLink("data:text/html,hi")).toBeNull();
+    expect(channelLink("mailto:a@b.co")).toBeNull();
+    expect(channelLink("@audreyhale")).toBeNull();
+    expect(channelLink("my channel")).toBeNull();
+    expect(channelLink("")).toBeNull();
+  });
+});
+
+describe("toApplicationFilter", () => {
+  it("reads a known filter and falls back to New", () => {
+    expect(toApplicationFilter("declined")).toBe("declined");
+    expect(toApplicationFilter("all")).toBe("all");
+    expect(toApplicationFilter("spam")).toBe("new");
+    expect(toApplicationFilter(undefined)).toBe("new");
+  });
+});
