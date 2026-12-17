@@ -13,6 +13,7 @@ const render = (patch: Partial<ComponentProps<typeof OnboardingCard>> = {}) =>
       taxFormStatus="missing"
       taxFormReceivedOn={null}
       taxFormUrl={null}
+      signUrl={null}
       canManage
       blocker={null}
       onSend={() => {}}
@@ -38,6 +39,19 @@ describe("OnboardingCard", () => {
     });
     expect(html).toContain("Add an email to their contact");
     expect(html).toMatch(/<button[^>]*disabled/);
+  });
+
+  test("while it waits for the countersignature, links the sender to sign in Signet", () => {
+    const html = render({
+      state: { kind: "countersign", on: "2026-12-12" },
+      taxFormStatus: "requested",
+      signUrl: "https://signet.test/documents/doc-1/sign",
+    });
+
+    expect(html).toContain("Waiting for your countersignature");
+    expect(html).toContain('href="https://signet.test/documents/doc-1/sign"');
+    expect(html).toContain("Countersign in Signet");
+    expect(html).not.toContain("Send onboarding</button>");
   });
 
   test("once signed, shows the date and links the W-9 on file", () => {

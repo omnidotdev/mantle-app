@@ -1,11 +1,14 @@
 import { formatDate } from "@/features/invoices/types/invoice";
 
 /**
- * Where a partner's onboarding stands: the agreement signed (through Signet
- * or recorded by hand), a Signet request out for signing, or nothing sent
+ * Where a partner's onboarding stands: the agreement signed (through Signet,
+ * countersigned, or recorded by hand), signed by the partner and waiting for
+ * the owner's countersignature, a Signet request out for the partner to sign,
+ * or nothing sent
  */
 export type OnboardingState =
   | { kind: "signed"; on: string }
+  | { kind: "countersign"; on: string }
   | { kind: "sent"; on: string }
   | { kind: "not_sent" };
 
@@ -13,23 +16,38 @@ export const onboardingState = ({
   agreementSignedOn,
   onboardingDocumentId,
   onboardingSentOn,
+  onboardingPartnerSignedOn,
 }: {
   agreementSignedOn?: string | null;
   onboardingDocumentId?: string | null;
   onboardingSentOn?: string | null;
+  onboardingPartnerSignedOn?: string | null;
 }): OnboardingState => {
   if (agreementSignedOn) return { kind: "signed", on: agreementSignedOn };
+  if (onboardingDocumentId && onboardingPartnerSignedOn)
+    return { kind: "countersign", on: onboardingPartnerSignedOn };
   if (onboardingDocumentId && onboardingSentOn)
     return { kind: "sent", on: onboardingSentOn };
 
   return { kind: "not_sent" };
 };
 
-/** "Not sent", "Sent on <date>" or "Signed on <date>" */
-export const onboardingLabel = (state: OnboardingState): string =>
-  state.kind === "not_sent"
-    ? "Not sent"
-    : `${state.kind === "signed" ? "Signed" : "Sent"} on ${formatDate(state.on)}`;
+/**
+ * "Not sent", "Sent on <date>", "Waiting for your countersignature" or
+ * "Signed on <date>"
+ */
+export const onboardingLabel = (state: OnboardingState): string => {
+  switch (state.kind) {
+    case "not_sent":
+      return "Not sent";
+    case "sent":
+      return `Sent on ${formatDate(state.on)}`;
+    case "countersign":
+      return "Waiting for your countersignature";
+    case "signed":
+      return `Signed on ${formatDate(state.on)}`;
+  }
+};
 
 /** The address Signet emails: the contact's first email, else the company's */
 export const partnerEmail = ({
@@ -66,4 +84,4 @@ export const onboardingBlocker = ({
 
 /** What the confirmation says will happen */
 export const onboardingConfirmText = (name: string, email: string): string =>
-  `Signet will email ${name} at ${email} the partner agreement and a W-9 to sign.`;
+  `Signet will email ${name} at ${email} the partner agreement and a W-9 to sign. Once they sign, Signet emails you to countersign the agreement.`;

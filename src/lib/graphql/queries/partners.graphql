@@ -145,6 +145,8 @@ query Partner($rowId: UUID!) {
     ...PartnerFields
     onboardingDocumentId
     onboardingSentOn
+    onboardingPartnerSignedOn
+    onboardingSignUrl
     taxFormReceivedOn
     taxFormUrl
     person {

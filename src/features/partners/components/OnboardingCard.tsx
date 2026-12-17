@@ -1,7 +1,7 @@
-import { ExternalLinkIcon, SendIcon } from "lucide-react";
+import { ExternalLinkIcon, FileSignatureIcon, SendIcon } from "lucide-react";
 
 import SectionCard from "@/components/core/SectionCard";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/features/invoices/types/invoice";
 import { onboardingLabel } from "@/features/partners/onboarding";
 import { TAX_FORM_LABELS } from "@/features/partners/partner";
@@ -10,14 +10,16 @@ import type { OnboardingState } from "@/features/partners/onboarding";
 
 /**
  * Where a partner's onboarding stands (the agreement and a W-9, sent through
- * Signet in one signing request), with Send onboarding for owners and admins
- * until it is signed
+ * Signet in one signing request that the sender countersigns once the
+ * partner has signed), with Send onboarding for owners and admins until it is
+ * signed, and a link to countersign in Signet while it waits for that
  */
 const OnboardingCard = ({
   state,
   taxFormStatus,
   taxFormReceivedOn,
   taxFormUrl,
+  signUrl,
   canManage,
   blocker,
   onSend,
@@ -27,6 +29,8 @@ const OnboardingCard = ({
   taxFormReceivedOn: string | null;
   /** The signed form in Signet, for workspace members */
   taxFormUrl: string | null;
+  /** Where the sender countersigns in Signet, while it waits for them */
+  signUrl: string | null;
   canManage: boolean;
   /** Why it cannot be sent yet */
   blocker: string | null;
@@ -39,11 +43,24 @@ const OnboardingCard = ({
     <SectionCard
       title="Onboarding"
       action={
-        canSend && (
+        canSend ? (
           <Button size="sm" onClick={onSend} disabled={!!blocker}>
             <SendIcon />
             Send onboarding
           </Button>
+        ) : (
+          state.kind === "countersign" &&
+          signUrl && (
+            <a
+              href={signUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "sm" })}
+            >
+              <FileSignatureIcon />
+              Countersign in Signet
+            </a>
+          )
         )
       }
       flush
@@ -82,13 +99,15 @@ const OnboardingCard = ({
       </dl>
       <p className="px-4 pt-3 pb-4 text-sm text-muted-foreground sm:px-5">
         {state.kind === "sent"
-          ? "Waiting for their signature. Once they finish, the agreement is recorded as signed and the W-9 as on file."
-          : state.kind === "signed"
-            ? "Their tax ID stays in Signet and is never stored in Mantle."
-            : canManage
-              ? (blocker ??
-                "Send onboarding emails them the agreement below and a W-9 to sign in one request, through Signet. Nothing is sent until you confirm.")
-              : "An owner or admin can send them the agreement and a W-9 to sign through Signet."}
+          ? "Waiting for their signature. Once they sign, Signet emails the sender to countersign the agreement."
+          : state.kind === "countersign"
+            ? `They signed the agreement and the W-9 on ${formatDate(state.on)}. Once the sender countersigns the agreement in Signet, it is recorded as signed and the W-9 as on file.`
+            : state.kind === "signed"
+              ? "Their tax ID stays in Signet and is never stored in Mantle."
+              : canManage
+                ? (blocker ??
+                  "Send onboarding emails them the agreement below and a W-9 to sign in one request, through Signet. Nothing is sent until you confirm.")
+                : "An owner or admin can send them the agreement and a W-9 to sign through Signet."}
       </p>
     </SectionCard>
   );
