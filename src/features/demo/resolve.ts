@@ -711,6 +711,8 @@ const demoAgreementDraft = (partner: Row) => {
           .filter(Boolean)
           .join(", ")
       : null,
+    "[SIGNER NAME]": text(settings.contactName),
+    "[SIGNER TITLE]": text(settings.signerTitle),
     "[10]": discount,
   };
   const filled = Object.entries(values).reduce(

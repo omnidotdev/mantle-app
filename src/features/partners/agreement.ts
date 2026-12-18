@@ -30,7 +30,7 @@ const commissionLine = (rule: AgreementRule) =>
 export const DEFAULT_AGREEMENT = [
   "# [BRAND] Partner Agreement",
   "",
-  'This agreement is between **[COMPANY NAME]**, a [STATE OF FORMATION] [ENTITY TYPE] ("[BRAND]", "we" or "us"), and **[PARTNER NAME]** ("you"). It starts on [START DATE]. If you\'re signing for a business, "you" means that business, and you confirm you\'re allowed to sign for it.',
+  "This agreement is between **[COMPANY NAME]**, a [STATE OF FORMATION] [ENTITY TYPE] (\"[BRAND]\", \"we\" or \"us\"), and **[PARTNER NAME]** (\"you\"). It starts on [START DATE]. If you're signing for a business, \"you\" means that business, and you confirm you're allowed to sign for it.",
   "",
   "## 1. Your code and commission",
   "",
@@ -52,7 +52,7 @@ export const DEFAULT_AGREEMENT = [
   "",
   "## 3. Posting about [BRAND]",
   "",
-  'Anything you post about us (posts, videos, stories, livestreams) has to say clearly that you earn a commission or got free product. Put it in the post itself where people see it right away, without tapping "more". In a video or livestream, also say it out loud or show it on screen. When the platform has a paid-partnership label, turn it on. "#ad" works, and so does "I earn from purchases with my code". The FTC\'s Endorsement Guides (16 CFR Part 255) require this, even when the post doesn\'t include your code.',
+  "Anything you post about us (posts, videos, stories, livestreams) has to say clearly that you earn a commission or got free product. Put it in the post itself where people see it right away, without tapping \"more\". In a video or livestream, also say it out loud or show it on screen. When the platform has a paid-partnership label, turn it on. \"#ad\" works, and so does \"I earn from purchases with my code\". The FTC's Endorsement Guides (16 CFR Part 255) require this, even when the post doesn't include your code.",
   "",
   "Only say true things about our products, and only about pieces you've actually used. Don't make claims about our products that we don't make ourselves, especially about health or safety. Follow the rules of the platforms you post on and of the marketplaces where we sell. Ask us before running a giveaway or contest with our products. Don't leave reviews of our shop or pieces on Etsy or anywhere else.",
   "",
@@ -87,9 +87,13 @@ export const DEFAULT_AGREEMENT = [
   "- Electronic signatures count as originals.",
   "- [STATE OF FORMATION] law governs this agreement, and any lawsuit goes to the state or federal courts in [STATE OF FORMATION]. If there's a dispute, both sides try to work it out by talking first.",
   "",
-  "**[SIGNER], [COMPANY NAME]**: ____________________  Date: __________",
+  "____________________  Date: __________\\",
+  "[SIGNER NAME]\\",
+  "[SIGNER TITLE]\\",
+  "[COMPANY NAME]",
   "",
-  "**[PARTNER NAME]**: ____________________  Date: __________",
+  "____________________  Date: __________\\",
+  "[PARTNER NAME]",
   "",
 ].join("\n");
 
@@ -100,11 +104,19 @@ export const DEFAULT_AGREEMENT = [
 const SIGNATURE_BLANK = /^[^\n:]+:\s*_{3,}\s+Date:\s*_{3,}[ \t]*$/gim;
 
 /**
+ * A stacked signature block: a line of blanks and `Date: ______`, then the
+ * signer's lines under it (name, title, company) up to the next blank line
+ */
+const SIGNATURE_BLOCK =
+  /^_{3,}[ \t]+Date:[ \t]*_{3,}[ \t]*\\?[ \t]*(?:\n(?![ \t]*\n)[^\n]*)*/gm;
+
+/**
  * An agreement as Signet receives it (without its signature blanks), the
  * form a partner's sent agreement is kept in, so the two can be compared
  */
 export const coverText = (agreement: string): string =>
   `${agreement
+    .replace(SIGNATURE_BLOCK, "")
     .replace(SIGNATURE_BLANK, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim()}\n`;
