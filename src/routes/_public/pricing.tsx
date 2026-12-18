@@ -19,6 +19,7 @@ import cn from "@/lib/utils";
 
 import type { BillingInterval, Plan } from "@/features/pricing/plans";
 
+// catalog-snapshot: mantle monthlyPrice (omni-api planConfigs.ts)
 export const Route = createFileRoute("/_public/pricing")({
   head: () => ({
     meta: createMetaTags({
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/_public/pricing")({
   component: PricingPage,
 });
 
+// catalog-snapshot: mantle max_contacts max_invoices_per_month (omni-api planConfigs.ts)
 const FAQ: { question: string; answer: string }[] = [
   {
     question: "Do I pay per person?",

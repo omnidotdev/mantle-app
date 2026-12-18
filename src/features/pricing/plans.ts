@@ -22,6 +22,7 @@ export interface Plan {
   recommended?: boolean;
 }
 
+// catalog-snapshot: mantle monthlyPrice yearlyPrice description features (omni-api planConfigs.ts)
 export const PLANS: Plan[] = [
   {
     tier: "free",

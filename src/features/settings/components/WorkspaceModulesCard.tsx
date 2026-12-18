@@ -22,6 +22,7 @@ import { moduleErrorMessage } from "@/lib/graphql/errors";
 import type { WorkspaceModuleFieldsFragment } from "@/generated/graphql";
 
 /** What each optional module does, and which plan allows how much of it */
+// catalog-snapshot: mantle max_partner_programs max_partners (omni-api planConfigs.ts)
 const MODULE_COPY: Record<string, { description: string; plans: string }> = {
   partners: {
     description: "Run a partner program: codes, commissions, and payouts",
