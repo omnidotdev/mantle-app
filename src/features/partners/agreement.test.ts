@@ -50,7 +50,8 @@ describe("DEFAULT_AGREEMENT", () => {
     const cover = coverText(DEFAULT_AGREEMENT);
 
     expect(cover).not.toContain("____");
-    expect(cover.endsWith("Version [VERSION]\n")).toBe(true);
+    expect(cover.endsWith("by talking first.\n")).toBe(true);
+    expect(cover).toContain("Partner Agreement\n\nVersion [VERSION]\n");
   });
 });
 
