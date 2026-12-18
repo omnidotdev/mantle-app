@@ -128,7 +128,7 @@ const AgreementText = ({
       className,
     )}
   >
-    <div className="max-w-prose text-sm leading-relaxed break-words text-foreground">
+    <div className="text-sm leading-relaxed break-words text-foreground">
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         allowedElements={ALLOWED_ELEMENTS}
