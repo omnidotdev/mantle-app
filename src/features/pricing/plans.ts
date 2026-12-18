@@ -34,6 +34,7 @@ export const PLANS: Plan[] = [
       "Up to 100 contacts",
       "Up to 10 invoices per month",
       "Quotes, contracts, and inventory",
+      "1 partner program, up to 5 partners",
     ],
   },
   {
@@ -46,16 +47,17 @@ export const PLANS: Plan[] = [
       "Everything in Free",
       "Unlimited contacts",
       "Unlimited invoices",
+      "Unlimited partners",
     ],
     recommended: true,
   },
   {
     tier: "team",
     name: "Team",
-    description: "Unlimited business operations with priority support",
+    description: "Unlimited business operations for larger teams",
     monthlyPrice: 2000,
     yearlyPrice: 20000,
-    features: ["Everything in Pro", "Priority support"],
+    features: ["Everything in Pro", "Unlimited partner programs"],
   },
 ];
 
