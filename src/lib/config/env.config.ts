@@ -35,6 +35,10 @@ export const ACCOUNT_URL = env.VITE_ACCOUNT_URL;
 export const HERALD_APP_URL =
   env.VITE_HERALD_APP_URL || "https://herald.omni.dev";
 
+/** Signet, where partner agreements and tax forms are signed and kept */
+export const SIGNET_APP_URL =
+  env.VITE_SIGNET_APP_URL || "https://signet.omni.dev";
+
 /** Keystone, where the workspace's sites are built and published */
 export const KEYSTONE_APP_URL =
   env.VITE_KEYSTONE_APP_URL || "https://keystone.omni.dev";

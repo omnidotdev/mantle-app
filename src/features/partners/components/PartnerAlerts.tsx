@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import SectionCard from "@/components/core/SectionCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import {
   TURN_OFF_REASON_LABELS,
   importReminder,
@@ -36,15 +37,31 @@ import {
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
 
+import type { ReactNode } from "react";
 import type { SenderProblem } from "@/features/partners/alerts";
 
-const SENDER_COPY: Record<SenderProblem, string> = {
-  not_connected:
-    "Connect Herald in Settings. Until then the monthly digest and partner payment statements are not sent.",
-  no_email:
-    "Add the workspace email in Settings, on a domain verified in Herald. Until then the monthly digest and partner payment statements are not sent.",
-  unverified_domain:
-    "The workspace email in Settings is not on a domain verified in Herald, so the monthly digest and partner payment statements are not sent. Verify its domain in Herald, or use an address on a verified one.",
+const SENDER_COPY: Record<SenderProblem, ReactNode> = {
+  not_connected: (
+    <>
+      Connect <HeraldLink /> in Settings. Until then the monthly digest and
+      partner payment statements are not sent.
+    </>
+  ),
+  no_email: (
+    <>
+      Add the workspace email in Settings, on a domain verified in{" "}
+      <HeraldLink page="domains" />. Until then the monthly digest and partner
+      payment statements are not sent.
+    </>
+  ),
+  unverified_domain: (
+    <>
+      The workspace email in Settings is not on a domain verified in{" "}
+      <HeraldLink page="domains" />, so the monthly digest and partner payment
+      statements are not sent. Verify its domain there, or use an address on a
+      verified one.
+    </>
+  ),
 };
 
 /** A code the owner confirms by hand: created in Etsy, or turned off there */
