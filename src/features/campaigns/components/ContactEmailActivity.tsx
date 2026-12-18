@@ -97,8 +97,7 @@ const ContactEmailActivity = ({
     <SectionCard title="Email activity" flush>
       {!!herald.error && (
         <p className="px-4 pt-3 text-xs text-muted-foreground sm:px-5">
-          Couldn't load email sent from <HeraldLink />. Refresh to try
-          again.
+          Couldn't load email sent from <HeraldLink />. Refresh to try again.
         </p>
       )}
       {isLoading ? null : rows.length === 0 ? (
