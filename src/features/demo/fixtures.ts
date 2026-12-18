@@ -955,6 +955,7 @@ export const createDemoDb = (): DemoDb => {
       companyName: "Basalt Studio",
       contactName: "Orin",
       contactTitle: "Studio director",
+      signerTitle: "Owner",
       stateOfFormation: "Texas",
       entityType: "limited liability company",
       privacyUrl: "basaltstudio.co/privacy",

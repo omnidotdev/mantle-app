@@ -38,6 +38,7 @@ describe("DEFAULT_AGREEMENT", () => {
       "[MINIMUM]",
       "[PRIVACY URL]",
       "[VERSION]",
+      "[SIGNER]",
     ])
       expect(DEFAULT_AGREEMENT).toContain(blank);
   });
