@@ -24,8 +24,9 @@ const AppTopBar = () => {
   const workspaceCtx = useWorkspace();
 
   const workspaceName =
-    workspaceCtx?.workspaces?.find((ws) => ws.slug === workspaceSlug)?.name ??
-    `@${workspaceSlug}`;
+    workspaceCtx?.workspaces?.find(
+      (ws) => ws.slug.toLowerCase() === workspaceSlug?.toLowerCase(),
+    )?.name ?? `@${workspaceSlug}`;
 
   // Pages without a title (e.g. not found) show just the workspace
   const title = [...matches].reverse().find((match) => match.staticData?.title)

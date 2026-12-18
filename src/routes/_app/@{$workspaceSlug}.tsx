@@ -1,3 +1,4 @@
+import { createLowercaseRedirect } from "@omnidotdev/providers/seo";
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Toaster } from "sonner";
@@ -23,15 +24,24 @@ import { setLastOrgCookie } from "@/server/functions/lastWorkspace";
  * The public demo (`/demo/...`) is this same layout on the sample workspace.
  * It renders in the browser only, where its sample data lives
  */
+// `/@Acme/Quotes` moves to `/@acme/quotes` for good: the handle is stored
+// lowercase, and every page under it is a fixed lowercase name
+const toLowercase = createLowercaseRedirect({ redirect, segments: [0, 1] });
+
 export const Route = createFileRoute("/_app/@{$workspaceSlug}")({
   ssr: ({ location }) => (isDemoHref(location.publicHref) ? false : undefined),
-  beforeLoad: async ({
-    context: { session },
-    location,
-    params: { workspaceSlug },
-  }) => {
+  beforeLoad: async (ctx) => {
+    toLowercase(ctx);
+    const {
+      context: { session },
+      location,
+      params: { workspaceSlug },
+    } = ctx;
     const organizations = session?.organizations ?? [];
-    const active = organizations.find((org) => org.slug === workspaceSlug);
+    // a workspace made before handles were lowercase may still carry capitals
+    const active = organizations.find(
+      (org) => org.slug.toLowerCase() === workspaceSlug.toLowerCase(),
+    );
 
     // Unknown handle for this user: send them to their default workspace, or
     // back to the public entry if they belong to none

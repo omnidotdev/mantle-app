@@ -65,8 +65,9 @@ const DashboardPage = () => {
   const workspaceCtx = useWorkspace();
 
   const workspaceName =
-    workspaceCtx?.workspaces?.find((ws) => ws.slug === workspaceSlug)?.name ??
-    `@${workspaceSlug}`;
+    workspaceCtx?.workspaces?.find(
+      (ws) => ws.slug.toLowerCase() === workspaceSlug.toLowerCase(),
+    )?.name ?? `@${workspaceSlug}`;
 
   const queryVars = { organizationId: organizationId ?? "" };
   const queryOptions = { enabled: !!organizationId };
