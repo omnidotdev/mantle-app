@@ -408,9 +408,10 @@ const ProgramForm = ({
               Each partner's agreement fills its blanks from your workspace
               settings ([COMPANY NAME], [BRAND], [STATE OF FORMATION], [ENTITY
               TYPE], [PRIVACY URL]), this program ([DISCOUNT], [RATE], [HOLD
-              DAYS], [MINIMUM], [SHOP], [LINK], [VERSION]) and the partner
-              ([PARTNER NAME], [CODE], [START DATE], [PAYMENT METHOD]). It is
-              never sent with a blank left.
+              DAYS], [MINIMUM], [SHOP], [LINK], [VERSION]), the partner
+              ([PARTNER NAME], [CODE], [START DATE], [PAYMENT METHOD]) and
+              whoever sends it ([SIGNER]: their name and signer title, who
+              countersigns for the company). It is never sent with a blank left.
             </p>
             <p className="text-xs text-muted-foreground">
               The standard agreement is a starting point, not legal advice.

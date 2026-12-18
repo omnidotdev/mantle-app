@@ -706,6 +706,11 @@ const demoAgreementDraft = (partner: Row) => {
     "[VERSION]": program.termsVersionDate
       ? `${program.termsVersion} (${formatDate(String(program.termsVersionDate))})`
       : null,
+    "[SIGNER]": text(settings.contactName)
+      ? [text(settings.contactName), text(settings.signerTitle)]
+          .filter(Boolean)
+          .join(", ")
+      : null,
     "[10]": discount,
   };
   const filled = Object.entries(values).reduce(
