@@ -4,6 +4,7 @@ import SectionCard from "@/components/core/SectionCard";
 import { RecipientStateBadge } from "@/features/campaigns/components/RecipientsTable";
 import { heraldCopyStatus } from "@/features/campaigns/recipients";
 import { formatDateTime } from "@/features/campaigns/types";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import {
   useEmailRecipientsByPersonQuery,
   useHeraldEmailActivityQuery,
@@ -96,7 +97,8 @@ const ContactEmailActivity = ({
     <SectionCard title="Email activity" flush>
       {!!herald.error && (
         <p className="px-4 pt-3 text-xs text-muted-foreground sm:px-5">
-          Couldn't load email sent from Herald. Refresh to try again.
+          Couldn't load email sent from <HeraldLink />. Refresh to try
+          again.
         </p>
       )}
       {isLoading ? null : rows.length === 0 ? (

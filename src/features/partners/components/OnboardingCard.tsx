@@ -1,5 +1,6 @@
 import { ExternalLinkIcon, FileSignatureIcon, SendIcon } from "lucide-react";
 
+import ProductLink from "@/components/core/ProductLink";
 import SectionCard from "@/components/core/SectionCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/features/invoices/types/invoice";
@@ -98,16 +99,38 @@ const OnboardingCard = ({
         </div>
       </dl>
       <p className="px-4 pt-3 pb-4 text-sm text-muted-foreground sm:px-5">
-        {state.kind === "sent"
-          ? "Waiting for their signature. Once they sign, Signet emails the sender to countersign the agreement."
-          : state.kind === "countersign"
-            ? `They signed the agreement and the W-9 on ${formatDate(state.on)}. Once the sender countersigns the agreement in Signet, it is recorded as signed and the W-9 as on file.`
-            : state.kind === "signed"
-              ? "Their tax ID stays in Signet and is never stored in Mantle."
-              : canManage
-                ? (blocker ??
-                  "Send onboarding emails them the agreement below and a W-9 to sign in one request, through Signet. Nothing is sent until you confirm.")
-                : "An owner or admin can send them the agreement and a W-9 to sign through Signet."}
+        {state.kind === "sent" ? (
+          <>
+            Waiting for their signature. Once they sign,{" "}
+            <ProductLink product="signet" /> emails the sender to countersign
+            the agreement.
+          </>
+        ) : state.kind === "countersign" ? (
+          <>
+            They signed the agreement and the W-9 on {formatDate(state.on)}.
+            Once the sender countersigns the agreement in{" "}
+            <ProductLink product="signet" />, it is recorded as signed and the
+            W-9 as on file.
+          </>
+        ) : state.kind === "signed" ? (
+          <>
+            Their tax ID stays in <ProductLink product="signet" /> and is never
+            stored in Mantle.
+          </>
+        ) : canManage ? (
+          (blocker ?? (
+            <>
+              Send onboarding emails them the agreement below and a W-9 to sign
+              in one request, through <ProductLink product="signet" />. Nothing
+              is sent until you confirm.
+            </>
+          ))
+        ) : (
+          <>
+            An owner or admin can send them the agreement and a W-9 to sign
+            through <ProductLink product="signet" />.
+          </>
+        )}
       </p>
     </SectionCard>
   );

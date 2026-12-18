@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import { heraldOutreachUrl } from "@/features/herald/heraldLinks";
 import { AdminOnly } from "@/features/partners/components/Labels";
 import { PROSPECT_TAG } from "@/features/partners/prospects";
@@ -88,9 +89,16 @@ const InviteProspects = ({
         className="max-w-md"
       >
         <p className="text-sm text-muted-foreground">
-          {notConnected
-            ? "Connect Herald in Settings first."
-            : "Nothing is sent from Mantle: you write and send the campaign in Herald."}
+          {notConnected ? (
+            <>
+              Connect <HeraldLink page="settings" /> in Settings first.
+            </>
+          ) : (
+            <>
+              Nothing is sent from Mantle: you write and send the campaign in{" "}
+              <HeraldLink page="broadcasts" />.
+            </>
+          )}
         </p>
       </ConfirmDialog>
     </>

@@ -208,7 +208,7 @@ const HeraldContacts = ({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium">
-          Mantle contacts available in Herald
+          Mantle contacts available in <HeraldLink page="audiences" />
         </p>
         <StatusBadge
           status={linked ? "active" : "inactive"}

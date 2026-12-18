@@ -7,6 +7,7 @@ import { useState } from "react";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import HeraldLink from "@/features/herald/components/HeraldLink";
 import AgreementText from "@/features/partners/components/AgreementText";
 import { etsyCouponLink } from "@/features/partners/links";
 import {
@@ -474,7 +475,14 @@ const ProgramForm = ({
             <Field
               id="program-partner-sender"
               label="Partner sender"
-              hint="Welcome emails and payment statements come from this address. It must be on a domain verified in Herald. Leave it empty to use the workspace email."
+              hint={
+                <>
+                  Welcome emails and payment statements come from this address.
+                  It must be on a domain verified in{" "}
+                  <HeraldLink page="domains" />. Leave it empty to use the
+                  workspace email.
+                </>
+              }
             >
               <Input
                 id="program-partner-sender"

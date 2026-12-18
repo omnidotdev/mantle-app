@@ -22,6 +22,7 @@ import LoadingState from "@/components/core/LoadingState";
 import MobileActionBar from "@/components/core/MobileActionBar";
 import PageContainer from "@/components/core/PageContainer";
 import PageHeader from "@/components/core/PageHeader";
+import ProductLink from "@/components/core/ProductLink";
 import StatCard from "@/components/core/StatCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
@@ -703,13 +704,22 @@ const PartnerPage = () => {
               icon={FileSignatureIcon}
               title="Agreement not signed: no emails and no payments until it is"
             >
-              {onboarding.kind === "sent"
-                ? "Onboarding was sent through Signet. Once they sign and it is countersigned, the date is recorded here."
-                : onboarding.kind === "countersign"
-                  ? "They signed through Signet. Once the agreement is countersigned, the date is recorded here."
-                  : canManage
-                    ? "Send onboarding below, or send the agreement yourself and record the date in Edit once they sign."
-                    : "An owner or admin sends them the agreement and records the date once they sign."}
+              {onboarding.kind === "sent" ? (
+                <>
+                  Onboarding was sent through <ProductLink product="signet" />.
+                  Once they sign and it is countersigned, the date is recorded
+                  here.
+                </>
+              ) : onboarding.kind === "countersign" ? (
+                <>
+                  They signed through <ProductLink product="signet" />. Once the
+                  agreement is countersigned, the date is recorded here.
+                </>
+              ) : canManage ? (
+                "Send onboarding below, or send the agreement yourself and record the date in Edit once they sign."
+              ) : (
+                "An owner or admin sends them the agreement and records the date once they sign."
+              )}
             </Notice>
           )}
 
@@ -1005,7 +1015,7 @@ const PartnerPage = () => {
       >
         <p className="text-sm text-muted-foreground">
           They sign the agreement exactly as shown below, then fill in the W-9.
-          Their tax ID stays in Signet.
+          Their tax ID stays in <ProductLink product="signet" />.
         </p>
         {customDealUnstated && (
           <p className="text-sm text-warning">
