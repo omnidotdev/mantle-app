@@ -37,7 +37,8 @@ describe("DEFAULT_AGREEMENT", () => {
       "[PAYMENT METHOD]",
       "[MINIMUM]",
       "[PRIVACY URL]",
-      "[SIGNER]",
+      "[SIGNER NAME]",
+      "[SIGNER TITLE]",
     ])
       expect(DEFAULT_AGREEMENT).toContain(blank);
   });

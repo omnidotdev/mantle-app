@@ -411,8 +411,7 @@ const ProgramForm = ({
               TYPE], [PRIVACY URL]), this program ([DISCOUNT], [RATE], [HOLD
               DAYS], [MINIMUM], [SHOP], [LINK], [VERSION]), the partner
               ([PARTNER NAME], [CODE], [START DATE], [PAYMENT METHOD]) and
-              whoever sends it ([SIGNER]: their name and signer title, who
-              countersigns for the company). It is never sent with a blank left.
+              whoever sends it ([SIGNER NAME], with [SIGNER TITLE] from your settings: who countersigns for the company). It is never sent with a blank left.
             </p>
             <p className="text-xs text-muted-foreground">
               The standard agreement is a starting point, not legal advice.
