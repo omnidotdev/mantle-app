@@ -37,7 +37,6 @@ describe("DEFAULT_AGREEMENT", () => {
       "[PAYMENT METHOD]",
       "[MINIMUM]",
       "[PRIVACY URL]",
-      "[VERSION]",
       "[SIGNER]",
     ])
       expect(DEFAULT_AGREEMENT).toContain(blank);
@@ -52,7 +51,7 @@ describe("DEFAULT_AGREEMENT", () => {
 
     expect(cover).not.toContain("____");
     expect(cover.endsWith("by talking first.\n")).toBe(true);
-    expect(cover).toContain("Partner Agreement\n\nVersion [VERSION]\n");
+    expect(cover).not.toContain("Version");
   });
 });
 

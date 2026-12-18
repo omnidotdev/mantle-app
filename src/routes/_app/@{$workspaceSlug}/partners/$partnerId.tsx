@@ -905,7 +905,11 @@ const PartnerPage = () => {
               partner.agreementText
                 ? {
                     text: partner.agreementText,
-                    version: partner.agreementVersion,
+                    version:
+                      partner.agreementVersion ??
+                      (partner.agreementTermsVersion != null
+                        ? String(partner.agreementTermsVersion)
+                        : null),
                     sentAt: partner.agreementSentAt,
                   }
                 : null
