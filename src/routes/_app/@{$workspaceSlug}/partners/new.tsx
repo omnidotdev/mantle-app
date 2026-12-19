@@ -20,7 +20,6 @@ import {
   emptyPartnerDraft,
   partnerFields,
   percentToRate,
-  todayKey,
   validatePartnerDraft,
 } from "@/features/partners/partner";
 import {
@@ -39,6 +38,7 @@ import {
   useSetCommissionRuleMutation,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { PartnerDraft } from "@/features/partners/partner";
 

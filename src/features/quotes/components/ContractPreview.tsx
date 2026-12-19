@@ -7,6 +7,7 @@ import {
 import { personName } from "@/features/people/types";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
 import { useAllCompanies, useAllPeople } from "@/lib/graphql/listQueries";
+import { todayKey } from "@/lib/util/dateKey";
 import ContractHeader from "./contract/ContractHeader";
 import ContractLegal from "./contract/ContractLegal";
 import ContractParties from "./contract/ContractParties";
@@ -34,7 +35,7 @@ const ContractPreview = ({
 }: ContractPreviewProps) => {
   const { profile: orgProfile } = useWorkspaceProfile(organizationId);
   const currency = quote.currency || "USD";
-  const date = quote.validUntil || new Date().toISOString().split("T")[0];
+  const date = quote.validUntil || todayKey();
 
   const accent = useMemo(
     () => getAccentVariants(orgProfile?.accentColor ?? DEFAULT_ACCENT),

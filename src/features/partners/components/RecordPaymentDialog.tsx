@@ -7,13 +7,13 @@ import { useState } from "react";
 
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { formatCurrency } from "@/features/invoices/types/invoice";
-import { todayKey } from "@/features/partners/partner";
 import {
   paidCommissionCount,
   payoutAmountProblem,
   payoutDialogCopy,
   paysAllOwed,
 } from "@/features/partners/payouts";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { ReactNode } from "react";
 import type { OwedRow } from "@/features/partners/payouts";

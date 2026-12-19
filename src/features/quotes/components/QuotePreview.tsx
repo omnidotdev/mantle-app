@@ -10,6 +10,7 @@ import DocumentBannerLogo from "@/features/settings/components/DocumentBannerLog
 import { resolveDocumentLogo } from "@/features/settings/documentBranding";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
 import { useAllCompanies, useAllPeople } from "@/lib/graphql/listQueries";
+import { todayKey } from "@/lib/util/dateKey";
 import cn from "@/lib/utils";
 import { formatProjectType } from "../lib/projectType";
 import { applyTermTokens } from "../types/quote";
@@ -133,9 +134,7 @@ const QuotePreview = ({
   const taxAmount = (subtotal * taxRate) / 100;
   const total = subtotal + taxAmount;
 
-  const displayDate = formatQuoteDate(
-    quote.createdAt || new Date().toISOString().split("T")[0],
-  );
+  const displayDate = formatQuoteDate(quote.createdAt || todayKey());
 
   // Split line items: first item is base cost, rest are additional features
   const validItems = lineItems.filter((li) => li.description?.trim());

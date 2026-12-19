@@ -25,6 +25,7 @@ import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfi
 import { useGenerateDocumentNumberMutation } from "@/generated/graphql";
 import { profileSaveErrorMessage } from "@/lib/graphql/errors";
 import { resolveRegion } from "@/lib/phone";
+import { todayKey } from "@/lib/util/dateKey";
 import cn, { formatStatus } from "@/lib/utils";
 
 import type {
@@ -77,7 +78,7 @@ const InvoiceForm = ({
   };
 
   const handleAddPayment = () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayKey();
     onPaymentsChange([
       ...payments,
       {

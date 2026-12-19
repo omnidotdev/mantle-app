@@ -1,6 +1,7 @@
 import { normalizeCode } from "@/features/partners/links";
 import { effectiveDateProblem, noticeDate } from "@/features/partners/rules";
 import { fullPersonName } from "@/features/people/types";
+import { todayKey } from "@/lib/util/dateKey";
 
 export const PARTNER_STATUSES = [
   "applied",
@@ -44,10 +45,6 @@ export const partnerDisplayName = ({
   (person && fullPersonName(person)) ||
   company?.name?.trim() ||
   "Unnamed partner";
-
-/** Today's local calendar date as `YYYY-MM-DD` */
-export const todayKey = (date = new Date()) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 /**
  * The end date for a partner removed today: their last day of sales, so

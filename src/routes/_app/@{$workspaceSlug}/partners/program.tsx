@@ -22,7 +22,7 @@ import ProgramForm, {
   PROGRAM_FORM_ID,
 } from "@/features/partners/components/ProgramForm";
 import ScheduledRuleChange from "@/features/partners/components/ScheduledRuleChange";
-import { dateInput, todayKey } from "@/features/partners/partner";
+import { dateInput } from "@/features/partners/partner";
 import {
   defaultProgramDraft,
   draftRule,
@@ -53,6 +53,7 @@ import {
   useUpdatePartnerProgramMutation,
 } from "@/generated/graphql";
 import { graphqlErrorCode, partnerErrorMessage } from "@/lib/graphql/errors";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { ProgramDraft } from "@/features/partners/program";
 
