@@ -72,7 +72,6 @@ import {
   percentToRate,
   removalEndDate,
   statusFields,
-  todayKey,
   usedCodeIds,
   validatePartnerDraft,
 } from "@/features/partners/partner";
@@ -111,6 +110,7 @@ import {
   useWorkspaceProfileQuery,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { ConversionRow } from "@/features/partners/components/PartnerActivity";
 import type { PartnerDraft } from "@/features/partners/partner";

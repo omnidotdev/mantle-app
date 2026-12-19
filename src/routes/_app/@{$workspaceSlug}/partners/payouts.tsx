@@ -56,6 +56,7 @@ import {
   useVoidPartnerPayoutMutation,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { PaymentInput } from "@/features/partners/components/RecordPaymentDialog";
 import type { OwedRow } from "@/features/partners/payouts";
@@ -321,7 +322,7 @@ const PayoutsPage = () => {
     const rows = approvedExportRows(approved, names);
     downloadText(
       approvedCsv(rows),
-      `approved-commissions-${utcToday()}.csv`,
+      `approved-commissions-${todayKey()}.csv`,
       "text/csv;charset=utf-8",
     );
   };

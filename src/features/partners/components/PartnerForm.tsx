@@ -12,10 +12,10 @@ import {
   TAX_FORM_LABELS,
   TAX_FORM_STATUSES,
   customRateChanged,
-  todayKey,
 } from "@/features/partners/partner";
 import { RULE_CHANGE_HINT } from "@/features/partners/rules";
 import ContactPicker from "@/features/people/components/ContactPicker";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { FormEvent, ReactNode } from "react";
 import type { PartnerDraft } from "@/features/partners/partner";

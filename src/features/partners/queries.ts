@@ -1,7 +1,6 @@
 import { useRouteContext } from "@tanstack/react-router";
 import { useMemo } from "react";
 
-import { todayKey } from "@/features/partners/partner";
 import { scopeRules, toRuleView } from "@/features/partners/rules";
 import {
   CommissionRulesDocument,
@@ -24,6 +23,7 @@ import {
 } from "@/generated/graphql";
 import { fetchAllPages } from "@/lib/graphql/fetchAllPages";
 import { graphqlFetch } from "@/lib/graphql/graphqlFetch";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { QueryClient, UseQueryOptions } from "@tanstack/react-query";
 import type { RuleView } from "@/features/partners/rules";

@@ -19,6 +19,7 @@ import {
   useCreateQuoteMutation,
   useGenerateDocumentNumberMutation,
 } from "@/generated/graphql";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type { Quote, QuoteLineItem } from "@/features/quotes/types/quote";
 
@@ -188,9 +189,7 @@ const NewQuotePage = () => {
             title: currentQuote.title ?? "",
             description: currentQuote.description,
             status: currentQuote.status ?? "draft",
-            validUntil: new Date(
-              currentQuote.validUntil || new Date().toISOString().split("T")[0],
-            ),
+            validUntil: new Date(currentQuote.validUntil || todayKey()),
             terms: currentQuote.terms,
             notes: currentQuote.notes,
             subtotal: currentQuote.subtotal,

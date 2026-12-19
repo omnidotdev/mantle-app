@@ -32,6 +32,7 @@ import {
   useGenerateDocumentNumberMutation,
 } from "@/generated/graphql";
 import { planLimitMessage } from "@/lib/graphql/errors";
+import { todayKey } from "@/lib/util/dateKey";
 
 import type {
   Invoice,
@@ -76,7 +77,7 @@ const NewInvoicePage = () => {
   const [saving, setSaving] = useState(false);
   const [generatingNumber, setGeneratingNumber] = useState(false);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayKey();
 
   const [currentInvoice, setCurrentInvoice] = useState<Partial<Invoice>>({
     ...defaultInvoice,
