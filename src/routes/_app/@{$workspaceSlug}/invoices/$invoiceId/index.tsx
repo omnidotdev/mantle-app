@@ -7,6 +7,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@omnidotdev/thornberry/menu";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   CopyIcon,
@@ -19,6 +20,7 @@ import {
   PrinterIcon,
   ReceiptIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -36,7 +38,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import InvoiceCreditPanel from "@/features/invoices/components/InvoiceCreditPanel";
 import InvoicePreview from "@/features/invoices/components/InvoicePreview";
+import RecordInvoicePaymentDialog from "@/features/invoices/components/RecordInvoicePaymentDialog";
 import useDeleteInvoice from "@/features/invoices/hooks/useDeleteInvoice";
+import { paidFieldsPatch } from "@/features/invoices/lib/recordPayment";
 import {
   appliedCredit,
   displayUrl,
@@ -52,21 +56,34 @@ import { findSourceQuote } from "@/features/quotes/lib/convertToInvoice";
 import {
   useAllInvoicesQuery,
   useAllQuotesQuery,
+  useDeletePaymentMutation,
+  useUpdateInvoiceMutation,
   useWorkspaceCreditsQuery,
 } from "@/generated/graphql";
+import { todayKey } from "@/lib/util/dateKey";
 import { formatStatus } from "@/lib/utils";
 
 import type {
   CreditTransactionKind,
   Invoice,
+  Payment,
 } from "@/features/invoices/types/invoice";
 
 const InvoicePreviewPage = () => {
   const { organizationId } = Route.useRouteContext();
   const { workspaceSlug, invoiceId } = Route.useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // Bumped on each open so the payment form starts fresh every time
+  const [recordKey, setRecordKey] = useState(0);
+  const [recordOpen, setRecordOpen] = useState(false);
+  const [paymentToRemove, setPaymentToRemove] = useState<Payment | null>(null);
+  const [removingPayment, setRemovingPayment] = useState(false);
+
+  const deletePayment = useDeletePaymentMutation();
+  const updateInvoice = useUpdateInvoiceMutation();
 
   const { data, isLoading } = useAllInvoicesQuery(
     { organizationId: organizationId ?? "" },
@@ -216,6 +233,56 @@ const InvoicePreviewPage = () => {
     }
   };
 
+  const openRecordPayment = () => {
+    setRecordKey((key) => key + 1);
+    setRecordOpen(true);
+  };
+
+  const handleRemovePayment = async () => {
+    if (!invoice || !paymentToRemove) return;
+
+    setRemovingPayment(true);
+    try {
+      await deletePayment.mutateAsync({
+        input: { rowId: paymentToRemove.id },
+      });
+
+      // A removed payment can leave a balance on a paid invoice
+      const patch = paidFieldsPatch({
+        total: invoice.total,
+        status: invoice.status,
+        paidAt: invoice.paidAt,
+        dueDate: invoice.dueDate,
+        today: todayKey(),
+        payments: invoice.payments.filter((p) => p.id !== paymentToRemove.id),
+        appliedCredit: creditApplied,
+      });
+      if (patch) {
+        await updateInvoice.mutateAsync({
+          input: {
+            rowId: invoice.id,
+            patch: {
+              status: patch.status,
+              paidAt: patch.paidAt ? new Date(patch.paidAt) : null,
+            },
+          },
+        });
+      }
+
+      toast.success("Payment removed");
+      setPaymentToRemove(null);
+    } catch {
+      toast.error("Could not remove the payment. Try again.");
+    } finally {
+      await queryClient.invalidateQueries({
+        queryKey: useAllInvoicesQuery.getKey({
+          organizationId: organizationId ?? "",
+        }),
+      });
+      setRemovingPayment(false);
+    }
+  };
+
   const handleDelete = async () => {
     try {
       await deleteInvoice(invoiceId);
@@ -289,6 +356,7 @@ const InvoicePreviewPage = () => {
   const paymentLink = isHttpsUrl(invoice.paymentLinkUrl)
     ? (invoice.paymentLinkUrl?.trim() ?? null)
     : null;
+  const canRecordPayment = balance > 0 && invoice.status !== "void";
 
   return (
     <PageContainer>
@@ -374,18 +442,11 @@ const InvoicePreviewPage = () => {
               paid
               {creditApplied > 0 && " (includes workspace credit)"}
             </p>
-            {balance > 0 && (
-              <Link
-                to="/@{$workspaceSlug}/invoices/$invoiceId/edit"
-                params={{ workspaceSlug, invoiceId }}
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "mt-4 w-full",
-                })}
-              >
+            {canRecordPayment && (
+              <Button className="mt-4 w-full" onClick={openRecordPayment}>
                 <PlusIcon />
                 Record payment
-              </Link>
+              </Button>
             )}
           </SectionCard>
 
@@ -413,9 +474,20 @@ const InvoicePreviewPage = () => {
                           .join(" · ")}
                       </p>
                     </div>
-                    <span className="tabular shrink-0 text-sm font-medium">
-                      {formatCurrency(payment.amount, currency)}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span className="tabular text-sm font-medium">
+                        {formatCurrency(payment.amount, currency)}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setPaymentToRemove(payment)}
+                        className="-mr-2 text-muted-foreground hover:text-destructive"
+                        aria-label={`Remove the ${formatCurrency(payment.amount, currency)} payment from ${formatShortDate(payment.paidAt)}`}
+                      >
+                        <XIcon />
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -496,6 +568,7 @@ const InvoicePreviewPage = () => {
         <MenuRoot
           positioning={{ placement: "top-start", gutter: 8 }}
           onSelect={({ value }) => {
+            if (value === "record-payment") openRecordPayment();
             if (value === "duplicate") handleDuplicate();
             if (value === "copy-link") handleCopyPaymentLink();
             if (value === "delete") setDeleteOpen(true);
@@ -510,6 +583,12 @@ const InvoicePreviewPage = () => {
           <Portal>
             <MenuPositioner>
               <MenuContent className="min-w-48">
+                {canRecordPayment && (
+                  <MenuItem value="record-payment">
+                    <PlusIcon />
+                    Record payment
+                  </MenuItem>
+                )}
                 <MenuItem value="duplicate">
                   <CopyIcon />
                   Duplicate
@@ -545,6 +624,34 @@ const InvoicePreviewPage = () => {
           Save PDF
         </Button>
       </MobileActionBar>
+
+      <RecordInvoicePaymentDialog
+        key={recordKey}
+        open={recordOpen}
+        onOpenChange={setRecordOpen}
+        invoice={invoice}
+        organizationId={organizationId}
+        balance={balance}
+        appliedCredit={creditApplied}
+      />
+
+      <ConfirmDialog
+        open={!!paymentToRemove}
+        onOpenChange={(open) => {
+          if (!open) setPaymentToRemove(null);
+        }}
+        title="Remove this payment?"
+        description={
+          paymentToRemove
+            ? `This removes the ${formatCurrency(paymentToRemove.amount, currency)} payment from ${formatShortDate(paymentToRemove.paidAt)} and adds it back to the balance due. This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Remove payment"
+        loadingLabel="Removing..."
+        closeOnConfirm={false}
+        loading={removingPayment}
+        onConfirm={handleRemovePayment}
+      />
 
       <ConfirmDialog
         open={deleteOpen}
