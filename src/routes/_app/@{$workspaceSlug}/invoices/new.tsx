@@ -32,7 +32,7 @@ import {
   useGenerateDocumentNumberMutation,
 } from "@/generated/graphql";
 import { planLimitMessage } from "@/lib/graphql/errors";
-import { todayKey } from "@/lib/util/dateKey";
+import { localTimeZone, todayKey } from "@/lib/util/dateKey";
 
 import type {
   Invoice,
@@ -118,7 +118,11 @@ const NewInvoicePage = () => {
       setGeneratingNumber(true);
       generateNumber
         .mutateAsync({
-          input: { organizationId, documentType: "invoice" },
+          input: {
+            organizationId,
+            documentType: "invoice",
+            timeZone: localTimeZone(),
+          },
         })
         .then((result) => {
           const num = result.generateDocumentNumber?.documentNumber;

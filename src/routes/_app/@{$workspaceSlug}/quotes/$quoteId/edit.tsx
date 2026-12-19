@@ -20,6 +20,7 @@ import {
   useGenerateDocumentNumberMutation,
   useUpdateQuoteMutation,
 } from "@/generated/graphql";
+import { localTimeZone } from "@/lib/util/dateKey";
 
 import type { Quote, QuoteLineItem } from "@/features/quotes/types/quote";
 
@@ -195,6 +196,7 @@ const EditQuotePage = () => {
         input: {
           organizationId,
           documentType: "quote",
+          timeZone: localTimeZone(),
           idStrategy: strategy,
           companyId: currentQuote.companyId ?? undefined,
         },

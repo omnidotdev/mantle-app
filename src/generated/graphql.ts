@@ -117,6 +117,11 @@ export type ConnectHeraldInput = {
 
 export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
+  /**
+   * The caller's IANA time zone (e.g. America/Chicago), for the invoice's
+   * issue date and number. Defaults to UTC
+   */
+  timeZone?: string | null | undefined;
 };
 
 /** All input for the create `Company` mutation. */
@@ -546,6 +551,11 @@ export type GenerateDocumentNumberInput = {
   documentType: string;
   idStrategy?: string | null | undefined;
   organizationId: string;
+  /**
+   * The caller's IANA time zone (e.g. America/Chicago), so the date in
+   * the number is the caller's day. Defaults to UTC
+   */
+  timeZone?: string | null | undefined;
 };
 
 export type ImportEtsyPartnerOrdersInput = {

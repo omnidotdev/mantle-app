@@ -19,7 +19,7 @@ import {
   useCreateQuoteMutation,
   useGenerateDocumentNumberMutation,
 } from "@/generated/graphql";
-import { todayKey } from "@/lib/util/dateKey";
+import { localTimeZone, todayKey } from "@/lib/util/dateKey";
 
 import type { Quote, QuoteLineItem } from "@/features/quotes/types/quote";
 
@@ -114,7 +114,11 @@ const NewQuotePage = () => {
       setGeneratingNumber(true);
       generateNumber
         .mutateAsync({
-          input: { organizationId, documentType: "quote" },
+          input: {
+            organizationId,
+            documentType: "quote",
+            timeZone: localTimeZone(),
+          },
         })
         .then((result) => {
           const num = result.generateDocumentNumber?.documentNumber;
@@ -136,6 +140,7 @@ const NewQuotePage = () => {
         input: {
           organizationId,
           documentType: "quote",
+          timeZone: localTimeZone(),
           idStrategy: strategy,
           companyId: currentQuote.companyId ?? undefined,
         },

@@ -25,6 +25,7 @@ import ContactPicker from "@/features/people/components/ContactPicker";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
 import { useGenerateDocumentNumberMutation } from "@/generated/graphql";
 import { profileSaveErrorMessage } from "@/lib/graphql/errors";
+import { localTimeZone } from "@/lib/util/dateKey";
 import cn, { formatStatus } from "@/lib/utils";
 import { QUOTE_STATUSES, SOW_DEFAULTS } from "../types/quote";
 import ListItemEditor from "./ListItemEditor";
@@ -80,7 +81,12 @@ const QuoteForm = ({
 
     if (autoNumberOnClientSelect && organizationId && companyId) {
       const result = await generateNumberMutation.mutateAsync({
-        input: { organizationId, documentType: "quote", companyId },
+        input: {
+          organizationId,
+          documentType: "quote",
+          companyId,
+          timeZone: localTimeZone(),
+        },
       });
       const number = result.generateDocumentNumber?.documentNumber;
       if (number) {
