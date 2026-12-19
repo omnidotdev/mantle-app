@@ -25,7 +25,7 @@ import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfi
 import { useGenerateDocumentNumberMutation } from "@/generated/graphql";
 import { profileSaveErrorMessage } from "@/lib/graphql/errors";
 import { resolveRegion } from "@/lib/phone";
-import { todayKey } from "@/lib/util/dateKey";
+import { localTimeZone, todayKey } from "@/lib/util/dateKey";
 import cn, { formatStatus } from "@/lib/utils";
 
 import type {
@@ -115,6 +115,7 @@ const InvoiceForm = ({
         organizationId,
         documentType: "invoice",
         companyId: invoice.companyId ?? undefined,
+        timeZone: localTimeZone(),
       },
     });
     const number = result.generateDocumentNumber?.documentNumber;
@@ -490,7 +491,12 @@ const InvoiceForm = ({
               // client fields are not lost by this second update
               if (autoNumberOnClientSelect && organizationId && companyId) {
                 const result = await generateNumberMutation.mutateAsync({
-                  input: { organizationId, documentType: "invoice", companyId },
+                  input: {
+                    organizationId,
+                    documentType: "invoice",
+                    companyId,
+                    timeZone: localTimeZone(),
+                  },
                 });
                 const number = result.generateDocumentNumber?.documentNumber;
                 if (number) {

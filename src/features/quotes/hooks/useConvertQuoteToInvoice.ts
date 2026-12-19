@@ -12,6 +12,7 @@ import {
   alreadyConvertedInvoiceId,
   planLimitMessage,
 } from "@/lib/graphql/errors";
+import { localTimeZone } from "@/lib/util/dateKey";
 
 import type { Quote } from "@/features/quotes/types/quote";
 
@@ -65,7 +66,7 @@ const useConvertQuoteToInvoice = ({
 
     try {
       const result = await convertQuote.mutateAsync({
-        input: { quoteId: quote.id },
+        input: { quoteId: quote.id, timeZone: localTimeZone() },
       });
       const converted = result.convertQuoteToInvoice;
       if (!converted) throw new Error("Invoice was not created");
