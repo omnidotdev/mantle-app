@@ -23,8 +23,18 @@ export const API_GRAPHQL_URL = `${API_URL}/graphql`;
 
 // Auth config
 const PORT = env.VITE_PORT ?? 3000;
+/**
+ * Public URL of this app. On the server a plain `BASE_URL` is read from
+ * `process.env` directly: Vite's own `import.meta.env.BASE_URL` (the asset
+ * base path, "/", which `bun test` also sets since Bun 1.5) would stand in for
+ * it in the merged env when it is unset. The browser keeps the merged value
+ * ("/" unless `VITE_BASE_URL` is set), which sign-in redirects use as a
+ * relative path
+ */
 export const BASE_URL =
-  env.VITE_BASE_URL || env.BASE_URL || `https://localhost:${PORT}`;
+  env.VITE_BASE_URL ||
+  (typeof window === "undefined" ? process.env.BASE_URL : env.BASE_URL) ||
+  `https://localhost:${PORT}`;
 export const AUTH_BASE_URL = env.AUTH_BASE_URL || env.VITE_AUTH_BASE_URL;
 export const AUTH_CLIENT_ID = env.AUTH_CLIENT_ID;
 
