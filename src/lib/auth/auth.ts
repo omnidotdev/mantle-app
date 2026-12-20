@@ -5,12 +5,12 @@ import { customSession, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import { authCache } from "@/lib/auth/authCache";
+import { betterAuthIpAddress } from "@/lib/auth/clientIp";
 import {
   AUTH_BASE_URL,
   AUTH_CLIENT_ID,
   AUTH_CLIENT_SECRET,
   BASE_URL,
-  TRUSTED_PROXIES,
 } from "@/lib/config/env.config";
 
 const { AUTH_SECRET } = process.env;
@@ -134,18 +134,13 @@ const auth = betterAuth({
     enabled: false,
   },
   advanced: {
-    // Resolve the real client IP so Better Auth rate-limit buckets are keyed
-    // per client. Behind Cloudflare that is `cf-connecting-ip`; without it
-    // (self-hosted, or a request that skipped Cloudflare) fall back to the
-    // proxy's `x-forwarded-for`, then `x-real-ip`. A multi-hop forwarded chain
-    // resolves only through TRUSTED_PROXIES (CIDRs of the proxies in front of
-    // the app). An unresolved IP collapses every request into one shared
-    // bucket, sharing the per-IP browser limits (e.g. /sign-in at 3/10s)
-    // across all users
-    ipAddress: {
-      ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for", "x-real-ip"],
-      ...(TRUSTED_PROXIES.length > 0 && { trustedProxies: TRUSTED_PROXIES }),
-    },
+    // Resolve the client IP for Better Auth's per-IP rate limits and session
+    // IPs. Provider headers such as `cf-connecting-ip` are believed only when
+    // TRUSTED_PROXY_HEADERS names them (by default only on Kubernetes, where
+    // the Fractal edge overwrites them), so a self-hosted install never keys a
+    // limit on an IP the client chose. Otherwise `x-forwarded-for` is read, a
+    // multi-hop chain only through TRUSTED_PROXIES (see lib/auth/clientIp)
+    ipAddress: betterAuthIpAddress(),
     // Use custom cookie prefix to avoid collision with IDP cookies
     cookiePrefix: "mantle",
   },
