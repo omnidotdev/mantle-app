@@ -19,7 +19,10 @@ export type ApprovePartnerApplicationInput = {
 };
 
 export type ApprovePartnerCommissionsInput = {
-  /** Approve what is past its hold on this day (UTC); today when omitted */
+  /**
+   * Approve what is past its hold on this day; the workspace's today, in
+   * its time zone, when omitted
+   */
   asOf?: Date | null | undefined;
   organizationId: string;
   programId: string;
@@ -119,7 +122,8 @@ export type ConvertQuoteToInvoiceInput = {
   quoteId: string;
   /**
    * The caller's IANA time zone (e.g. America/Chicago), for the invoice's
-   * issue date and number. Defaults to UTC
+   * issue date and number when the workspace has no time zone set.
+   * Defaults to UTC
    */
   timeZone?: string | null | undefined;
 };
@@ -553,7 +557,8 @@ export type GenerateDocumentNumberInput = {
   organizationId: string;
   /**
    * The caller's IANA time zone (e.g. America/Chicago), so the date in
-   * the number is the caller's day. Defaults to UTC
+   * the number is the caller's day when the workspace has no time zone
+   * set. Defaults to UTC
    */
   timeZone?: string | null | undefined;
 };
@@ -662,6 +667,7 @@ export type OrganizationSettingInput = {
   signerTitle?: string | null | undefined;
   state?: string | null | undefined;
   stateOfFormation?: string | null | undefined;
+  timezone?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
 };
@@ -691,6 +697,7 @@ export type OrganizationSettingPatch = {
   signerTitle?: string | null | undefined;
   state?: string | null | undefined;
   stateOfFormation?: string | null | undefined;
+  timezone?: string | null | undefined;
   updatedAt?: Date | null | undefined;
   website?: string | null | undefined;
 };
@@ -994,7 +1001,10 @@ export type RecordPartnerPayoutInput = {
   /** How it was paid; the partner's payout method when omitted */
   method?: string | null | undefined;
   note?: string | null | undefined;
-  /** The day it was paid (UTC); today when omitted */
+  /**
+   * The day it was paid; the workspace's today, in its time zone, when
+   * omitted
+   */
   paidOn?: Date | null | undefined;
   partnerId: string;
   /** The payment's reference, e.g. a transaction id */
@@ -1079,8 +1089,9 @@ export type SendPartnerOnboardingInput = {
 
 export type SetCommissionRuleInput = {
   /**
-   * First sale date the rule applies to (UTC). Today for a first rule,
-   * else 30 days from today, the notice the partner agreement gives
+   * First sale date the rule applies to. Today (the workspace's, in its
+   * time zone) for a first rule, else 30 days from today, the notice the
+   * partner agreement gives
    */
   effectiveOn?: Date | null | undefined;
   /** A partner's rule only: back to the program's default */
@@ -2081,28 +2092,28 @@ export type StartHeraldEmailMutationVariables = Exact<{
 
 export type StartHeraldEmailMutation = { startHeraldEmail: { audienceId: string, created: boolean } };
 
-export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
+export type WorkspaceProfileFieldsFragment = { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, timezone: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null };
 
 export type WorkspaceProfileQueryVariables = Exact<{
   organizationId: string;
 }>;
 
 
-export type WorkspaceProfileQuery = { organizationSettings: { nodes: Array<{ rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type WorkspaceProfileQuery = { organizationSettings: { nodes: Array<{ rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, timezone: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreateWorkspaceProfileMutationVariables = Exact<{
   input: CreateOrganizationSettingInput;
 }>;
 
 
-export type CreateWorkspaceProfileMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
+export type CreateWorkspaceProfileMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, timezone: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
 
 export type UpdateWorkspaceProfileMutationVariables = Exact<{
   input: UpdateOrganizationSettingInput;
 }>;
 
 
-export type UpdateWorkspaceProfileMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
+export type UpdateWorkspaceProfileMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, organizationId: string, accentColor: string | null, companyName: string | null, contactName: string | null, contactTitle: string | null, signerTitle: string | null, stateOfFormation: string | null, entityType: string | null, privacyUrl: string | null, timezone: string | null, email: string | null, phone: string | null, website: string | null, addressLine1: string | null, addressLine2: string | null, city: string | null, state: string | null, postalCode: string | null, country: string | null, logoUrl: string | null, registrationState: string | null, createdAt: string | null, updatedAt: string | null } | null } | null };
 
 export type WorkspacePlanQueryVariables = Exact<{
   organizationId: string;
@@ -2265,6 +2276,7 @@ export const WorkspaceProfileFieldsFragmentDoc = gql`
   stateOfFormation
   entityType
   privacyUrl
+  timezone
   email
   phone
   website

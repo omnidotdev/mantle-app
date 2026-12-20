@@ -13,6 +13,11 @@ type OrganizationProfile = {
   stateOfFormation: string | null;
   entityType: string | null;
   privacyUrl: string | null;
+  /**
+   * The workspace's IANA time zone (e.g. America/Chicago): the days it
+   * records, such as signed and paid days, are its days. UTC when null
+   */
+  timezone: string | null;
   email: string;
   phone: string | null;
   website: string | null;

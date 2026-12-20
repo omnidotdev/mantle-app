@@ -238,6 +238,7 @@ const COLUMNS: Record<Table, string[]> = {
     "stateOfFormation",
     "entityType",
     "privacyUrl",
+    "timezone",
     "email",
     "phone",
     "website",

@@ -959,6 +959,7 @@ export const createDemoDb = (): DemoDb => {
       stateOfFormation: "Texas",
       entityType: "limited liability company",
       privacyUrl: "basaltstudio.co/privacy",
+      timezone: "America/Chicago",
       email: "hello@basaltstudio.co",
       phone: "+15125550100",
       website: "https://basaltstudio.co",

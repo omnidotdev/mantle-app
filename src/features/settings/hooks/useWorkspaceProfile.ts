@@ -163,6 +163,7 @@ export const useWorkspaceProfile = (
           stateOfFormation: null,
           entityType: null,
           privacyUrl: null,
+          timezone: null,
           email: null,
           phone: null,
           website: null,
