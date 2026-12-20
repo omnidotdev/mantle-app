@@ -221,6 +221,7 @@ const COLUMNS: Record<Table, string[]> = {
     "currentQuantity",
     "lowStockThreshold",
     "isActive",
+    "collections",
   ],
   inventoryAdjustments: [
     "productId",
@@ -2161,6 +2162,13 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     };
   },
   PartnerImportStatus: () => ({ partnerImportStatus: getImportStatus() }),
+  // Featured products: the sample workspace has no Etsy listings to feature,
+  // and site keys are real credentials, so the demo shows the empty panel
+  PartnerProductPicks: () => ({ partnerProductPicks: { nodes: [] } }),
+  PartnerFeedPreview: () => ({
+    partnerFeed: { live: true, offReason: null, items: [] },
+  }),
+  PartnerSiteKeys: () => ({ apiKeys: { nodes: [] } }),
   PartnerConversions: ({ partnerId }) => ({
     conversions: nodes(
       getDb()

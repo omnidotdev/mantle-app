@@ -73,6 +73,7 @@ const EditProductPage = () => {
             currentQuantity: currentProduct.currentQuantity,
             lowStockThreshold: currentProduct.lowStockThreshold,
             isActive: currentProduct.isActive,
+            collections: currentProduct.collections,
           },
         },
       });

@@ -1,0 +1,81 @@
+# A partner's featured products: the picks (rules), the live preview of what
+# their site shows, and the site key it reads the feed with
+
+fragment PartnerProductPickFields on PartnerProductPick {
+  rowId
+  kind
+  value
+  productId
+  createdAt
+  product {
+    rowId
+    name
+    sku
+  }
+}
+
+query PartnerProductPicks($partnerId: UUID!) {
+  partnerProductPicks(condition: { partnerId: $partnerId }) {
+    nodes {
+      ...PartnerProductPickFields
+    }
+  }
+}
+
+mutation CreatePartnerProductPick($input: CreatePartnerProductPickInput!) {
+  createPartnerProductPick(input: $input) {
+    partnerProductPick {
+      ...PartnerProductPickFields
+    }
+  }
+}
+
+mutation DeletePartnerProductPick($input: DeletePartnerProductPickInput!) {
+  deletePartnerProductPick(input: $input) {
+    deletedPartnerProductPickId
+  }
+}
+
+query PartnerFeedPreview($partnerId: UUID!) {
+  partnerFeed(partnerId: $partnerId) {
+    live
+    offReason
+    items {
+      name
+      imageUrl
+      price
+      fromPrice
+      currency
+      etsyUrl
+      category
+      collections
+    }
+  }
+}
+
+query PartnerSiteKeys($partnerId: UUID!) {
+  apiKeys(condition: { partnerId: $partnerId }) {
+    nodes {
+      rowId
+      name
+      prefix
+      createdAt
+      lastUsedAt
+      revokedAt
+    }
+  }
+}
+
+mutation CreatePartnerSiteKey($input: CreatePartnerSiteKeyInput!) {
+  createPartnerSiteKey(input: $input) {
+    rowId
+    name
+    prefix
+    createdAt
+    secret
+  }
+}
+
+mutation RevokeApiKey($rowId: UUID!) {
+  revokeApiKey(rowId: $rowId)
+}

@@ -227,6 +227,17 @@ export type CreatePartnerInput = {
   partner: PartnerInput;
 };
 
+/** All input for the create `PartnerProductPick` mutation. */
+export type CreatePartnerProductPickInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `PartnerProductPick` to be created by this mutation. */
+  partnerProductPick: PartnerProductPickInput;
+};
+
 /** All input for the create `PartnerProgram` mutation. */
 export type CreatePartnerProgramInput = {
   /**
@@ -236,6 +247,10 @@ export type CreatePartnerProgramInput = {
   clientMutationId?: string | null | undefined;
   /** The `PartnerProgram` to be created by this mutation. */
   partnerProgram: PartnerProgramInput;
+};
+
+export type CreatePartnerSiteKeyInput = {
+  partnerId: string;
 };
 
 /** All input for the create `Payment` mutation. */
@@ -424,6 +439,16 @@ export type DeletePartnerApplicationInput = {
 
 /** All input for the `deletePartner` mutation. */
 export type DeletePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deletePartnerProductPick` mutation. */
+export type DeletePartnerProductPickInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
@@ -752,6 +777,17 @@ export type PartnerPatch = {
   updatedAt?: Date | null | undefined;
 };
 
+/** An input for mutations affecting `PartnerProductPick` */
+export type PartnerProductPickInput = {
+  createdAt?: Date | null | undefined;
+  kind: string;
+  organizationId: string;
+  partnerId: string;
+  productId?: string | null | undefined;
+  rowId?: string | null | undefined;
+  value?: string | null | undefined;
+};
+
 /** An input for mutations affecting `PartnerProgram` */
 export type PartnerProgramInput = {
   buyerDiscountPercent?: number | null | undefined;
@@ -847,6 +883,7 @@ export type ProductInput = {
   category1?: string | null | undefined;
   category2?: string | null | undefined;
   channels?: Array<string | null | undefined> | null | undefined;
+  collections?: Array<string | null | undefined> | null | undefined;
   costPrice?: string | null | undefined;
   createdAt?: Date | null | undefined;
   currentQuantity?: number | null | undefined;
@@ -879,6 +916,7 @@ export type ProductPatch = {
   category1?: string | null | undefined;
   category2?: string | null | undefined;
   channels?: Array<string | null | undefined> | null | undefined;
+  collections?: Array<string | null | undefined> | null | undefined;
   costPrice?: string | null | undefined;
   createdAt?: Date | null | undefined;
   currentQuantity?: number | null | undefined;
@@ -1632,6 +1670,57 @@ export type KeystoneFormMessageQueryVariables = Exact<{
 
 export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
 
+export type PartnerProductPickFieldsFragment = { rowId: string, kind: string, value: string | null, productId: string | null, createdAt: string | null, product: { rowId: string, name: string, sku: string | null } | null };
+
+export type PartnerProductPicksQueryVariables = Exact<{
+  partnerId: string;
+}>;
+
+
+export type PartnerProductPicksQuery = { partnerProductPicks: { nodes: Array<{ rowId: string, kind: string, value: string | null, productId: string | null, createdAt: string | null, product: { rowId: string, name: string, sku: string | null } | null } | null> } | null };
+
+export type CreatePartnerProductPickMutationVariables = Exact<{
+  input: CreatePartnerProductPickInput;
+}>;
+
+
+export type CreatePartnerProductPickMutation = { createPartnerProductPick: { partnerProductPick: { rowId: string, kind: string, value: string | null, productId: string | null, createdAt: string | null, product: { rowId: string, name: string, sku: string | null } | null } | null } | null };
+
+export type DeletePartnerProductPickMutationVariables = Exact<{
+  input: DeletePartnerProductPickInput;
+}>;
+
+
+export type DeletePartnerProductPickMutation = { deletePartnerProductPick: { deletedPartnerProductPickId: string | null } | null };
+
+export type PartnerFeedPreviewQueryVariables = Exact<{
+  partnerId: string;
+}>;
+
+
+export type PartnerFeedPreviewQuery = { partnerFeed: { live: boolean, offReason: string | null, items: Array<{ name: string, imageUrl: string | null, price: string | null, fromPrice: boolean, currency: string, etsyUrl: string, category: string | null, collections: Array<string> }> } };
+
+export type PartnerSiteKeysQueryVariables = Exact<{
+  partnerId: string;
+}>;
+
+
+export type PartnerSiteKeysQuery = { apiKeys: { nodes: Array<{ rowId: string, name: string, prefix: string, createdAt: string | null, lastUsedAt: string | null, revokedAt: string | null } | null> } | null };
+
+export type CreatePartnerSiteKeyMutationVariables = Exact<{
+  input: CreatePartnerSiteKeyInput;
+}>;
+
+
+export type CreatePartnerSiteKeyMutation = { createPartnerSiteKey: { rowId: string, name: string, prefix: string, createdAt: string, secret: string } };
+
+export type RevokeApiKeyMutationVariables = Exact<{
+  rowId: string;
+}>;
+
+
+export type RevokeApiKeyMutation = { revokeApiKey: boolean };
+
 export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, createdAt: string | null };
 
 export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown, effectiveOn: string | null, createdAt: string | null };
@@ -1970,7 +2059,7 @@ export type AllProductsQueryVariables = Exact<{
 }>;
 
 
-export type AllProductsQuery = { products: { nodes: Array<{ rowId: string, organizationId: string, name: string, description: string | null, sku: string | null, unitPrice: string | null, currentQuantity: number | null, lowStockThreshold: number | null, isActive: boolean | null, createdAt: string | null, updatedAt: string | null } | null> } | null };
+export type AllProductsQuery = { products: { nodes: Array<{ rowId: string, organizationId: string, name: string, description: string | null, sku: string | null, unitPrice: string | null, currentQuantity: number | null, lowStockThreshold: number | null, isActive: boolean | null, category1: string | null, category2: string | null, collections: Array<string | null>, createdAt: string | null, updatedAt: string | null } | null> } | null };
 
 export type CreateProductMutationVariables = Exact<{
   input: CreateProductInput;
@@ -2159,6 +2248,20 @@ export type SetWorkspaceModuleMutationVariables = Exact<{
 
 export type SetWorkspaceModuleMutation = { setWorkspaceModule: { module: { id: string, label: string, mode: string, enabled: boolean, available: boolean, unavailableReason: string | null } } | null };
 
+export const PartnerProductPickFieldsFragmentDoc = gql`
+    fragment PartnerProductPickFields on PartnerProductPick {
+  rowId
+  kind
+  value
+  productId
+  createdAt
+  product {
+    rowId
+    name
+    sku
+  }
+}
+    `;
 export const PartnerProgramFieldsFragmentDoc = gql`
     fragment PartnerProgramFields on PartnerProgram {
   rowId
@@ -3011,6 +3114,79 @@ export const KeystoneFormMessageDocument = gql`
   }
 }
     `;
+export const PartnerProductPicksDocument = gql`
+    query PartnerProductPicks($partnerId: UUID!) {
+  partnerProductPicks(condition: { partnerId: $partnerId }) {
+    nodes {
+      ...PartnerProductPickFields
+    }
+  }
+}
+    ${PartnerProductPickFieldsFragmentDoc}`;
+export const CreatePartnerProductPickDocument = gql`
+    mutation CreatePartnerProductPick($input: CreatePartnerProductPickInput!) {
+  createPartnerProductPick(input: $input) {
+    partnerProductPick {
+      ...PartnerProductPickFields
+    }
+  }
+}
+    ${PartnerProductPickFieldsFragmentDoc}`;
+export const DeletePartnerProductPickDocument = gql`
+    mutation DeletePartnerProductPick($input: DeletePartnerProductPickInput!) {
+  deletePartnerProductPick(input: $input) {
+    deletedPartnerProductPickId
+  }
+}
+    `;
+export const PartnerFeedPreviewDocument = gql`
+    query PartnerFeedPreview($partnerId: UUID!) {
+  partnerFeed(partnerId: $partnerId) {
+    live
+    offReason
+    items {
+      name
+      imageUrl
+      price
+      fromPrice
+      currency
+      etsyUrl
+      category
+      collections
+    }
+  }
+}
+    `;
+export const PartnerSiteKeysDocument = gql`
+    query PartnerSiteKeys($partnerId: UUID!) {
+  apiKeys(condition: { partnerId: $partnerId }) {
+    nodes {
+      rowId
+      name
+      prefix
+      createdAt
+      lastUsedAt
+      revokedAt
+    }
+  }
+}
+    `;
+export const CreatePartnerSiteKeyDocument = gql`
+    mutation CreatePartnerSiteKey($input: CreatePartnerSiteKeyInput!) {
+  createPartnerSiteKey(input: $input) {
+    rowId
+    name
+    prefix
+    createdAt
+    secret
+  }
+}
+    `;
+export const RevokeApiKeyDocument = gql`
+    mutation RevokeApiKey($rowId: UUID!) {
+  revokeApiKey(rowId: $rowId)
+}
+    `;
 export const PartnerProgramsDocument = gql`
     query PartnerPrograms($organizationId: String!) {
   partnerPrograms(condition: { organizationId: $organizationId }) {
@@ -3674,6 +3850,9 @@ export const AllProductsDocument = gql`
       currentQuantity
       lowStockThreshold
       isActive
+      category1
+      category2
+      collections
       createdAt
       updatedAt
     }
@@ -4136,6 +4315,27 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     KeystoneFormMessage(variables: KeystoneFormMessageQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<KeystoneFormMessageQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<KeystoneFormMessageQuery>({ document: KeystoneFormMessageDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'KeystoneFormMessage', 'query', variables);
+    },
+    PartnerProductPicks(variables: PartnerProductPicksQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerProductPicksQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerProductPicksQuery>({ document: PartnerProductPicksDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerProductPicks', 'query', variables);
+    },
+    CreatePartnerProductPick(variables: CreatePartnerProductPickMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreatePartnerProductPickMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreatePartnerProductPickMutation>({ document: CreatePartnerProductPickDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreatePartnerProductPick', 'mutation', variables);
+    },
+    DeletePartnerProductPick(variables: DeletePartnerProductPickMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeletePartnerProductPickMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DeletePartnerProductPickMutation>({ document: DeletePartnerProductPickDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeletePartnerProductPick', 'mutation', variables);
+    },
+    PartnerFeedPreview(variables: PartnerFeedPreviewQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerFeedPreviewQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerFeedPreviewQuery>({ document: PartnerFeedPreviewDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerFeedPreview', 'query', variables);
+    },
+    PartnerSiteKeys(variables: PartnerSiteKeysQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerSiteKeysQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerSiteKeysQuery>({ document: PartnerSiteKeysDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerSiteKeys', 'query', variables);
+    },
+    CreatePartnerSiteKey(variables: CreatePartnerSiteKeyMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreatePartnerSiteKeyMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreatePartnerSiteKeyMutation>({ document: CreatePartnerSiteKeyDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreatePartnerSiteKey', 'mutation', variables);
+    },
+    RevokeApiKey(variables: RevokeApiKeyMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<RevokeApiKeyMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<RevokeApiKeyMutation>({ document: RevokeApiKeyDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'RevokeApiKey', 'mutation', variables);
     },
     PartnerPrograms(variables: PartnerProgramsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerProgramsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PartnerProgramsQuery>({ document: PartnerProgramsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerPrograms', 'query', variables);
