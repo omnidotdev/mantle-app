@@ -9,6 +9,7 @@ fragment WorkspaceProfileFields on OrganizationSetting {
   stateOfFormation
   entityType
   privacyUrl
+  timezone
   email
   phone
   website

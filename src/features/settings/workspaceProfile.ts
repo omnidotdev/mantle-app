@@ -25,6 +25,7 @@ export const toProfile = (
   stateOfFormation: node.stateOfFormation,
   entityType: node.entityType,
   privacyUrl: node.privacyUrl,
+  timezone: node.timezone,
   email: node.email ?? "",
   phone: node.phone,
   website: node.website,

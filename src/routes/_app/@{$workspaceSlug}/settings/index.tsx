@@ -18,6 +18,7 @@ import { isDemoHref } from "@/features/demo/config";
 import BuiltInFieldSettings from "@/features/people/components/BuiltInFieldSettings";
 import KeystonePeopleSettings from "@/features/people/components/KeystonePeopleSettings";
 import DocumentNumberingSettings from "@/features/settings/components/DocumentNumberingSettings";
+import TimeZoneSelect from "@/features/settings/components/TimeZoneSelect";
 import WorkspaceModulesCard from "@/features/settings/components/WorkspaceModulesCard";
 import WorkspacePlanCard from "@/features/settings/components/WorkspacePlanCard";
 import { useWorkspaceProfile } from "@/features/settings/hooks/useWorkspaceProfile";
@@ -118,6 +119,7 @@ const SettingsPage = () => {
     stateOfFormation: null,
     entityType: null,
     privacyUrl: null,
+    timezone: null,
     email: "",
     phone: null,
     website: null,
@@ -152,6 +154,7 @@ const SettingsPage = () => {
         stateOfFormation: existing.stateOfFormation,
         entityType: existing.entityType,
         privacyUrl: existing.privacyUrl,
+        timezone: existing.timezone ?? null,
         email: existing.email,
         phone: existing.phone,
         website: existing.website,
@@ -361,6 +364,16 @@ const SettingsPage = () => {
                         placeholder="e.g. Minnesota"
                       />
                     </Field>
+
+                    <div className="sm:col-span-2">
+                      <TimeZoneSelect
+                        value={form.timezone}
+                        onValueChange={(timezone) =>
+                          handleChange("timezone", timezone)
+                        }
+                        disabled={!canEdit}
+                      />
+                    </div>
                   </div>
                 </div>
 
