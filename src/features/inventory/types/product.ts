@@ -13,9 +13,37 @@ export interface Product {
   currentQuantity: number;
   lowStockThreshold: number | null;
   isActive: boolean;
+  category1: string | null;
+  category2: string | null;
+  /**
+   * The workspace's own groupings (e.g. Zodiac), for picking products such
+   * as a partner's featured products. Never sent to a sales channel
+   */
+  collections: string[];
   createdAt: string;
   updatedAt: string;
 }
+
+/** Most characters in a collection name */
+export const MAX_COLLECTION_LENGTH = 80;
+
+/**
+ * Collection names typed as one comma-separated line: trimmed, empty ones
+ * dropped, and each name kept once (ignoring case), in the order typed
+ */
+export const parseCollections = (text: string): string[] => {
+  const seen = new Set<string>();
+
+  return text
+    .split(",")
+    .map((name) => name.trim().slice(0, MAX_COLLECTION_LENGTH).trim())
+    .filter((name) => {
+      const key = name.toLowerCase();
+      if (!name || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
 
 export interface InventoryAdjustment {
   id: string;
@@ -60,6 +88,11 @@ export const productsFromQuery = (data: AllProductsQuery | undefined) =>
         currentQuantity: node.currentQuantity ?? 0,
         lowStockThreshold: node.lowStockThreshold ?? null,
         isActive: node.isActive ?? true,
+        category1: node.category1 ?? null,
+        category2: node.category2 ?? null,
+        collections: (node.collections ?? []).flatMap((name) =>
+          name ? [name] : [],
+        ),
         createdAt: node.createdAt ?? "",
         updatedAt: node.updatedAt ?? "",
       },

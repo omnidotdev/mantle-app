@@ -65,6 +65,7 @@ const NewProductPage = () => {
             currentQuantity: currentProduct.currentQuantity ?? 0,
             lowStockThreshold: currentProduct.lowStockThreshold ?? null,
             isActive: currentProduct.isActive ?? true,
+            collections: currentProduct.collections ?? [],
           },
         },
       });

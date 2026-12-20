@@ -33,6 +33,7 @@ import AgreementCard from "@/features/partners/components/AgreementCard";
 import DispatchCard from "@/features/partners/components/DispatchCard";
 import DispatchDialog from "@/features/partners/components/DispatchDialog";
 import EtsyCodeCard from "@/features/partners/components/EtsyCodeCard";
+import FeaturedProducts from "@/features/partners/components/FeaturedProducts";
 import {
   BetaBadge,
   PartnerStatusBadge,
@@ -888,6 +889,16 @@ const PartnerPage = () => {
               discountPercent={program?.buyerDiscountPercent ?? 10}
             />
           </div>
+
+          {organizationId && (
+            <FeaturedProducts
+              organizationId={organizationId}
+              partnerId={partner.rowId}
+              partnerName={name}
+              canManage={canManage}
+              removed={removed}
+            />
+          )}
 
           <ConversionsTable
             rows={conversions}

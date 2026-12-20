@@ -10,6 +10,9 @@ query AllProducts($organizationId: String!) {
       currentQuantity
       lowStockThreshold
       isActive
+      category1
+      category2
+      collections
       createdAt
       updatedAt
     }

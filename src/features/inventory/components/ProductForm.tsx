@@ -7,8 +7,10 @@ import {
   SwitchThumb,
 } from "@omnidotdev/thornberry/switch";
 import { Textarea } from "@omnidotdev/thornberry/textarea";
+import { useState } from "react";
 
 import SectionCard from "@/components/core/SectionCard";
+import { parseCollections } from "@/features/inventory/types/product";
 
 import type { FormEvent } from "react";
 import type { Product } from "@/features/inventory/types/product";
@@ -28,9 +30,14 @@ const ProductForm = ({
   onProductChange,
   onSubmit,
 }: ProductFormProps) => {
+  // The line as typed; the product holds the parsed names
+  const [collectionsText, setCollectionsText] = useState(
+    (product.collections ?? []).join(", "),
+  );
+
   const handleChange = (
     field: keyof Product,
-    value: string | number | boolean | null,
+    value: string | number | boolean | string[] | null,
   ) => {
     onProductChange({ ...product, [field]: value });
   };
@@ -99,6 +106,27 @@ const ProductForm = ({
               placeholder="0.00"
             />
           </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Collections">
+        <div className="space-y-1.5">
+          <Label htmlFor="product-collections">Collections</Label>
+          <Input
+            id="product-collections"
+            value={collectionsText}
+            onChange={(e) => {
+              setCollectionsText(e.target.value);
+              handleChange("collections", parseCollections(e.target.value));
+            }}
+            placeholder="e.g. Zodiac, Gifts"
+            autoComplete="off"
+          />
+          <p className="text-xs text-muted-foreground">
+            Your own groupings, separated by commas. Feature a whole collection
+            on a partner's site from Partners. Collections stay in Mantle and
+            never change your sales channel listings
+          </p>
         </div>
       </SectionCard>
 
