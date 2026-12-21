@@ -46,6 +46,7 @@ import {
 } from "@/features/partners/components/PartnerActivity";
 import PartnerCodes from "@/features/partners/components/PartnerCodes";
 import PartnerForm from "@/features/partners/components/PartnerForm";
+import ReferralLinkCard from "@/features/partners/components/ReferralLinkCard";
 import ScheduledRuleChange from "@/features/partners/components/ScheduledRuleChange";
 import {
   dispatchBlocker,
@@ -242,6 +243,7 @@ const PartnerPage = () => {
         return [
           {
             rowId: node.rowId,
+            channel: node.channel,
             externalOrderId: node.externalOrderId,
             occurredOn: node.occurredOn,
             baseAmount: node.baseAmount,
@@ -884,10 +886,17 @@ const PartnerPage = () => {
               }}
             />
 
-            <EtsyCodeCard
-              code={activeCode?.code ?? "CODE"}
-              discountPercent={program?.buyerDiscountPercent ?? 10}
-            />
+            {program?.linkSite ? (
+              <ReferralLinkCard
+                site={program.linkSite}
+                code={codes.find((c) => c.active)?.code ?? null}
+              />
+            ) : (
+              <EtsyCodeCard
+                code={activeCode?.code ?? "CODE"}
+                discountPercent={program?.buyerDiscountPercent ?? 10}
+              />
+            )}
           </div>
 
           {organizationId && (
@@ -903,6 +912,11 @@ const PartnerPage = () => {
           <ConversionsTable
             rows={conversions}
             renderActions={canManage ? renderActions : undefined}
+            emptyDescription={
+              program?.linkSite
+                ? "Payments from customers who signed up through their links show here."
+                : undefined
+            }
           />
           <PayoutsTable
             rows={payouts}

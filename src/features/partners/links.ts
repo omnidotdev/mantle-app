@@ -59,3 +59,39 @@ export const normalizeCode = (
 
   return { code, error: null };
 };
+
+/**
+ * A partner's link to a page on the program's site, e.g.
+ * `https://omni.dev/pricing?ref=jane`: the path (or a full link on the site)
+ * with their code, lowercased, as `ref`, replacing any other. Null without a
+ * site or code, or for a link to another site
+ */
+export const referralLink = (
+  site: string | null | undefined,
+  path: string,
+  code: string | null | undefined,
+): string | null => {
+  const ref = code?.trim().toLowerCase();
+  if (!site?.trim() || !ref) return null;
+
+  let base: URL;
+  let url: URL;
+  try {
+    base = new URL(site.trim().toLowerCase());
+    const target = path.trim();
+    url = new URL(
+      /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("/")
+        ? target
+        : `/${target}`,
+      base,
+    );
+  } catch {
+    return null;
+  }
+  if (url.origin !== base.origin) return null;
+
+  url.searchParams.delete("ref");
+  url.searchParams.set("ref", ref);
+
+  return `${url.origin}${url.pathname}${url.search}${url.hash}`.toLowerCase();
+};

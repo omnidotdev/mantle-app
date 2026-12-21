@@ -1,6 +1,11 @@
 import { describe, expect, it } from "bun:test";
 
-import { etsyCodeSteps, etsyCouponLink, normalizeCode } from "./links";
+import {
+  etsyCodeSteps,
+  etsyCouponLink,
+  normalizeCode,
+  referralLink,
+} from "./links";
 
 describe("etsyCouponLink", () => {
   it("builds the shop's coupon link with the code as Etsy shows it", () => {
@@ -72,5 +77,50 @@ describe("normalizeCode", () => {
     expect(normalizeCode("A".repeat(21)).error).toBe(
       "Keep the code to 20 characters or fewer",
     );
+  });
+});
+
+describe("referralLink", () => {
+  const site = "https://omni.dev";
+
+  it("adds the lowercased code to a path on the site", () => {
+    expect(referralLink(site, "/pricing", "JANE")).toBe(
+      "https://omni.dev/pricing?ref=jane",
+    );
+  });
+
+  it("links the home page when no path is given, and adds a missing slash", () => {
+    expect(referralLink(site, "", "JANE")).toBe("https://omni.dev/?ref=jane");
+    expect(referralLink(site, "  pricing ", "JANE")).toBe(
+      "https://omni.dev/pricing?ref=jane",
+    );
+  });
+
+  it("takes a full link on the site, lowercased", () => {
+    expect(
+      referralLink(
+        "https://Omni.dev/",
+        "https://omni.dev/Products/Fractal",
+        "JANE",
+      ),
+    ).toBe("https://omni.dev/products/fractal?ref=jane");
+  });
+
+  it("keeps the link's query and section, replacing any other code", () => {
+    expect(referralLink(site, "/pricing?plan=pro", "JANE")).toBe(
+      "https://omni.dev/pricing?plan=pro&ref=jane",
+    );
+    expect(referralLink(site, "/?ref=other", "JANE")).toBe(
+      "https://omni.dev/?ref=jane",
+    );
+    expect(referralLink(site, "/docs#setup", "JANE")).toBe(
+      "https://omni.dev/docs?ref=jane#setup",
+    );
+  });
+
+  it("has no link for another site, or without a site or code", () => {
+    expect(referralLink(site, "https://example.com/x", "JANE")).toBeNull();
+    expect(referralLink(site, "/pricing", "")).toBeNull();
+    expect(referralLink(null, "/pricing", "JANE")).toBeNull();
   });
 });

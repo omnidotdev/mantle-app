@@ -43,6 +43,17 @@ export interface ProgramDraft {
   /** The welcome a dispatched partner gets; Mantle's default when empty */
   welcomeSubject: string;
   welcomeMessage: string;
+  /**
+   * The site partners link to with their code (e.g. https://omni.dev), where
+   * customers sign up and pay by subscription; empty when partners use codes
+   * only
+   */
+  linkSite: string;
+  /**
+   * Months a referred customer's payments keep earning from their first;
+   * empty when only the first payment earns
+   */
+  recurringMonths: string;
 }
 
 /** Longest welcome subject and message the API accepts */
@@ -101,6 +112,8 @@ export const defaultProgramDraft = ({
     partnerSenderEmail: "",
     welcomeSubject: "",
     welcomeMessage: "",
+    linkSite: "",
+    recurringMonths: "",
   };
 };
 
@@ -118,6 +131,8 @@ export const programDraftFromRecord = (
     partnerSenderEmail?: string | null;
     welcomeSubject?: string | null;
     welcomeMessage?: string | null;
+    linkSite?: string | null;
+    recurringMonths?: number | null;
   },
   rule: { rate: string | null; levels: Level[] | null } | null,
 ): ProgramDraft => {
@@ -143,6 +158,9 @@ export const programDraftFromRecord = (
     partnerSenderEmail: program.partnerSenderEmail ?? "",
     welcomeSubject: program.welcomeSubject ?? "",
     welcomeMessage: program.welcomeMessage ?? "",
+    linkSite: program.linkSite ?? "",
+    recurringMonths:
+      program.recurringMonths == null ? "" : String(program.recurringMonths),
   };
 };
 
@@ -161,6 +179,10 @@ export const unknownWelcomeBlanks = (
 };
 
 const isWhole = (value: string) => /^\d+$/.test(value.trim());
+
+/** The link site as stored: lowercased, without a trailing slash */
+const linkSiteOf = (value: string) =>
+  value.trim().toLowerCase().replace(/\/+$/, "");
 
 /** What to fix before saving, in plain words, or null */
 export const validateProgramDraft = (draft: ProgramDraft): string | null => {
@@ -208,6 +230,19 @@ export const validateProgramDraft = (draft: ProgramDraft): string | null => {
     return "The welcome message is too long. Shorten it and try again";
   }
 
+  const site = linkSiteOf(draft.linkSite);
+  if (site && !/^https:\/\/[a-z0-9.-]+[a-z0-9]$/.test(site)) {
+    return "Enter the site partners link to as https://, e.g. https://omni.dev";
+  }
+
+  const months = draft.recurringMonths.trim();
+  if (
+    months &&
+    (!isWhole(months) || Number(months) < 1 || Number(months) > 120)
+  ) {
+    return "Recurring months must be a whole number from 1 to 120, or empty for the first payment only";
+  }
+
   if (draft.ruleMode === "flat") {
     const rate = Number(draft.ratePercent);
     if (!draft.ratePercent.trim() || !(rate > 0 && rate <= 100)) {
@@ -233,6 +268,10 @@ export const programInput = (draft: ProgramDraft) => ({
   partnerSenderEmail: draft.partnerSenderEmail.trim().toLowerCase() || null,
   welcomeSubject: draft.welcomeSubject.trim() || null,
   welcomeMessage: draft.welcomeMessage.trim() ? draft.welcomeMessage : null,
+  linkSite: linkSiteOf(draft.linkSite) || null,
+  recurringMonths: draft.recurringMonths.trim()
+    ? Number(draft.recurringMonths)
+    : null,
 });
 
 /** The program's default rule as the API stores it: a rate or levels */

@@ -202,6 +202,38 @@ const ProgramForm = ({
                 onChange={(e) => set("minimumPayout", e.target.value)}
               />
             </Field>
+
+            <Field
+              id="program-link-site"
+              label="Link site"
+              hint="Where customers sign up and subscribe. Set, each partner page builds their links to it"
+            >
+              <Input
+                id="program-link-site"
+                type="url"
+                value={draft.linkSite}
+                onChange={(e) => set("linkSite", e.target.value)}
+                placeholder="https://example.com"
+                autoComplete="off"
+              />
+            </Field>
+
+            <Field
+              id="program-recurring-months"
+              label="Recurring months"
+              hint="How long a referred customer's payments keep earning. Empty: their first payment only"
+            >
+              <Input
+                id="program-recurring-months"
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max="120"
+                step="1"
+                value={draft.recurringMonths}
+                onChange={(e) => set("recurringMonths", e.target.value)}
+              />
+            </Field>
           </div>
         </SectionCard>
 
@@ -411,7 +443,9 @@ const ProgramForm = ({
               TYPE], [PRIVACY URL]), this program ([DISCOUNT], [RATE], [HOLD
               DAYS], [MINIMUM], [SHOP], [LINK], [VERSION]), the partner
               ([PARTNER NAME], [CODE], [START DATE], [PAYMENT METHOD]) and
-              whoever sends it ([SIGNER NAME], with [SIGNER TITLE] from your settings: who countersigns for the company). It is never sent with a blank left.
+              whoever sends it ([SIGNER NAME], with [SIGNER TITLE] from your
+              settings: who countersigns for the company). It is never sent with
+              a blank left.
             </p>
             <p className="text-xs text-muted-foreground">
               The standard agreement is a starting point, not legal advice.
