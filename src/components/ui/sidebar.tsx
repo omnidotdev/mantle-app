@@ -7,7 +7,7 @@ import {
   SheetRoot,
   SheetTitle,
 } from "@omnidotdev/thornberry/sheet";
-import { GLOBAL_HOTKEYS, useHotkeys } from "@omnidotdev/thornberry/use-hotkeys";
+import { GLOBAL_HOTKEYS, useHotkey } from "@omnidotdev/thornberry/use-hotkeys";
 import { useLocation } from "@tanstack/react-router";
 import { MenuIcon } from "lucide-react";
 import {
@@ -113,7 +113,7 @@ const SidebarProvider = ({
   }, [isMobile]);
 
   // Shared Omni shortcut (listed in the shortcuts dialog); ignored while typing
-  useHotkeys(GLOBAL_HOTKEYS.toggleSidebar, toggleSidebar);
+  useHotkey(GLOBAL_HOTKEYS.toggleSidebar, toggleSidebar);
 
   // Close the phone drawer whenever the route changes (a nav link was tapped)
   const { pathname } = useLocation();
