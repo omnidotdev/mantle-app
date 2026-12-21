@@ -35,6 +35,8 @@ describe("defaultProgramDraft", () => {
     expect(draft.terms).toBe(DEFAULT_AGREEMENT);
     expect(draft.termsVersion).toBe("1");
     expect(draft.termsVersionDate).toBe("2026-12-17");
+    expect(draft.linkSite).toBe("");
+    expect(draft.recurringMonths).toBe("");
   });
 
   it("names the program after the workspace without a company name", () => {
@@ -126,6 +128,35 @@ describe("validateProgramDraft", () => {
       validateProgramDraft({ ...fresh(), etsyShop: "northwindgoods" }),
     ).toBeNull();
   });
+
+  it("keeps the link site to a secure site address", () => {
+    expect(
+      validateProgramDraft({ ...fresh(), linkSite: "http://omni.dev" }),
+    ).toBe(
+      "Enter the site partners link to as https://, e.g. https://omni.dev",
+    );
+    expect(
+      validateProgramDraft({
+        ...fresh(),
+        linkSite: "https://omni.dev/pricing",
+      }),
+    ).toBe(
+      "Enter the site partners link to as https://, e.g. https://omni.dev",
+    );
+    expect(
+      validateProgramDraft({ ...fresh(), linkSite: " https://Omni.dev/ " }),
+    ).toBeNull();
+  });
+
+  it("keeps recurring months whole, from 1 to 120", () => {
+    for (const recurringMonths of ["0", "121", "1.5", "x"])
+      expect(validateProgramDraft({ ...fresh(), recurringMonths })).toBe(
+        "Recurring months must be a whole number from 1 to 120, or empty for the first payment only",
+      );
+    expect(
+      validateProgramDraft({ ...fresh(), recurringMonths: "12" }),
+    ).toBeNull();
+  });
 });
 
 describe("programInput and ruleInput", () => {
@@ -144,7 +175,16 @@ describe("programInput and ruleInput", () => {
       partnerSenderEmail: null,
       welcomeSubject: null,
       welcomeMessage: null,
+      linkSite: null,
+      recurringMonths: null,
     });
+    expect(
+      programInput({
+        ...draft,
+        linkSite: " https://Omni.dev/ ",
+        recurringMonths: " 12 ",
+      }),
+    ).toMatchObject({ linkSite: "https://omni.dev", recurringMonths: 12 });
     expect(
       programInput({
         ...draft,
@@ -308,6 +348,29 @@ describe("programDraftFromRecord", () => {
     expect(draft.terms).toBe("Terms");
     expect(draft.termsVersion).toBe("3");
     expect(draft.termsVersionDate).toBe("2027-01-05");
+    expect(draft.linkSite).toBe("");
+    expect(draft.recurringMonths).toBe("");
+  });
+
+  it("reads the link site and recurring months back", () => {
+    const draft = programDraftFromRecord(
+      {
+        name: "Omni Partners",
+        etsyShop: null,
+        buyerDiscountPercent: 0,
+        holdDays: 30,
+        minimumPayout: "25.00",
+        terms: null,
+        termsVersion: 1,
+        termsVersionDate: "2026-12-21",
+        linkSite: "https://omni.dev",
+        recurringMonths: 12,
+      },
+      null,
+    );
+
+    expect(draft.linkSite).toBe("https://omni.dev");
+    expect(draft.recurringMonths).toBe("12");
   });
 
   it("falls back to the default 15% when the rule is missing", () => {

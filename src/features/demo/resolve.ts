@@ -323,6 +323,8 @@ const COLUMNS: Record<Table, string[]> = {
     "partnerSenderEmail",
     "welcomeSubject",
     "welcomeMessage",
+    "linkSite",
+    "recurringMonths",
   ],
   commissionRules: [
     "organizationId",

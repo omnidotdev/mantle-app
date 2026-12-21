@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ConversionsTable,
   PayoutsTable,
+  conversionLabel,
   conversionStatus,
 } from "./PartnerActivity";
 
@@ -26,6 +27,29 @@ const row = (patch: Partial<ConversionRow> = {}): ConversionRow => ({
     reversalReason: null,
   },
   ...patch,
+});
+
+describe("conversionLabel", () => {
+  test("names an Etsy order, and a referred customer's subscription invoice", () => {
+    expect(conversionLabel(row())).toBe("Order 3542318806");
+    expect(conversionLabel(row({ channel: "etsy" }))).toBe("Order 3542318806");
+    expect(
+      conversionLabel(row({ channel: "omni", externalOrderId: "in_123" })),
+    ).toBe("Subscription in_123");
+  });
+
+  test("shows subscription invoices alongside orders", () => {
+    const html = renderToStaticMarkup(
+      <ConversionsTable
+        rows={[
+          row(),
+          row({ rowId: "c2", channel: "omni", externalOrderId: "in_123" }),
+        ]}
+      />,
+    );
+    expect(html).toContain("3542318806");
+    expect(html).toContain("Subscription in_123");
+  });
 });
 
 describe("conversionStatus", () => {

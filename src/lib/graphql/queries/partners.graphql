@@ -14,6 +14,8 @@ fragment PartnerProgramFields on PartnerProgram {
   partnerSenderEmail
   welcomeSubject
   welcomeMessage
+  linkSite
+  recurringMonths
   createdAt
 }
 
@@ -280,6 +282,7 @@ query PartnerConversions($partnerId: UUID!, $first: Int, $after: Cursor) {
       rowId
       referralCodeId
       code
+      channel
       externalOrderId
       occurredOn
       baseAmount

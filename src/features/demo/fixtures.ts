@@ -1146,6 +1146,8 @@ const createPartnerData = (people: Row[]) => {
     partnerSenderEmail: null,
     welcomeSubject: null,
     welcomeMessage: null,
+    linkSite: null,
+    recurringMonths: null,
     terms: DEFAULT_AGREEMENT,
     termsVersion: 1,
     termsVersionDate: d("2026-07-28"),

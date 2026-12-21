@@ -22,6 +22,8 @@ type Tone = ComponentProps<typeof StatusBadge>["tone"];
 
 export interface ConversionRow {
   rowId: string;
+  /** Where the sale happened: an Etsy order, or a referred customer's Omni invoice */
+  channel?: string;
   externalOrderId: string;
   occurredOn: string;
   baseAmount: string;
@@ -62,6 +64,10 @@ const PayoutStatus = ({ row }: { row: PayoutRow }) =>
     <StatusBadge status="paid" label="Paid" />
   );
 
+/** What a credited sale was, e.g. "Order 1001" or "Subscription in_123" */
+export const conversionLabel = (row: ConversionRow): string =>
+  `${row.channel === "omni" ? "Subscription" : "Order"} ${row.externalOrderId}`;
+
 /** Where a credited order stands, in plain words */
 export const conversionStatus = (
   row: ConversionRow,
@@ -97,8 +103,11 @@ const DEFAULT_SORTING: SortingState = [{ id: "occurredOn", desc: true }];
 export const ConversionsTable = ({
   rows,
   renderActions,
+  emptyDescription = "Orders that use their code show here once you import your Etsy orders.",
 }: {
   rows: ConversionRow[];
+  /** What the empty table says, e.g. for a program partners link to */
+  emptyDescription?: string;
   /** Row actions, e.g. reversing a commission */
   renderActions?: (row: ConversionRow) => ReactNode;
 }) => {
@@ -118,7 +127,9 @@ export const ConversionsTable = ({
         header: "Order",
         cell: ({ row }) => (
           <span className="tabular font-mono text-xs">
-            {row.original.externalOrderId}
+            {row.original.channel === "omni"
+              ? conversionLabel(row.original)
+              : row.original.externalOrderId}
           </span>
         ),
       },
@@ -211,17 +222,14 @@ export const ConversionsTable = ({
         minWidth="760px"
         pageSize={25}
         emptyState={
-          <EmptyState
-            title="No orders yet"
-            description="Orders that use their code show here once you import your Etsy orders."
-          />
+          <EmptyState title="No orders yet" description={emptyDescription} />
         }
         renderMobileRow={(row) => {
           const { label, tone } = conversionStatus(row);
           return (
             <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5">
               <span className="truncate font-medium">
-                Order {row.externalOrderId}
+                {conversionLabel(row)}
               </span>
               <span className="tabular font-semibold">
                 {row.commission
