@@ -1,4 +1,8 @@
-import { KEYSTONE_APP_URL, SIGNET_APP_URL } from "@/lib/config/env.config";
+import {
+  BLINK_APP_URL,
+  KEYSTONE_APP_URL,
+  SIGNET_APP_URL,
+} from "@/lib/config/env.config";
 import cn from "@/lib/utils";
 
 import type { ReactNode } from "react";
@@ -7,6 +11,7 @@ import type { ReactNode } from "react";
 const PRODUCTS = {
   signet: { name: "Signet", url: SIGNET_APP_URL },
   keystone: { name: "Keystone", url: KEYSTONE_APP_URL },
+  blink: { name: "Blink", url: BLINK_APP_URL },
 } as const;
 
 export type LinkedProduct = keyof typeof PRODUCTS;

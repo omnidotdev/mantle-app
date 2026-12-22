@@ -52,6 +52,9 @@ export const SIGNET_APP_URL =
 /** Keystone, where the workspace's sites are built and published */
 export const KEYSTONE_APP_URL =
   env.VITE_KEYSTONE_APP_URL || "https://keystone.omni.dev";
+
+/** Blink, where the workspace's link-in-bio pages are built */
+export const BLINK_APP_URL = env.VITE_BLINK_APP_URL || "https://blink.omni.dev";
 export const AUTH_CLIENT_SECRET = env.AUTH_CLIENT_SECRET;
 
 // Internal auth URL for server-to-server communication (Docker service name)

@@ -37,6 +37,10 @@ describe("activityTitle", () => {
       "Newsletter sign-up",
     );
   });
+
+  test("names a Blink email signup", () => {
+    expect(activityTitle({ source: "blink.signup" })).toBe("Email signup");
+  });
 });
 
 describe("activityDate", () => {

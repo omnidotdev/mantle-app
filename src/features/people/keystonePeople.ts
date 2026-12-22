@@ -1,6 +1,6 @@
 /** A contact's activity, as the contact page shows where they came from */
 export interface PersonActivityItem {
-  /** `keystone.form` or `keystone.newsletter` */
+  /** `keystone.form`, `keystone.newsletter` or `blink.signup` */
   source: string;
   formName?: string | null;
   /** The site's name, read live from Keystone with the message */
@@ -17,10 +17,12 @@ const formLabel = (formName: string | null | undefined): string => {
 
 /**
  * Where an activity says the contact came from, e.g. "Contact form on Ada's
- * Bakery" or "Newsletter sign-up"
+ * Bakery" or "Newsletter sign-up". A Blink signup reads "Email signup", and
+ * the contact page adds a link to Blink after it
  */
 export const activityTitle = (activity: PersonActivityItem): string => {
   if (activity.source === "keystone.newsletter") return "Newsletter sign-up";
+  if (activity.source === "blink.signup") return "Email signup";
 
   const form = `${formLabel(activity.formName)} form`;
   return activity.siteName ? `${form} on ${activity.siteName}` : form;
