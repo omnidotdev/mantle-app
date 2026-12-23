@@ -13,7 +13,7 @@ import { parse } from "@babel/parser";
  * links, form labels name fields, and strings passed through a call (a toast,
  * a formatter) are not checked
  */
-const PRODUCTS = /\b(Signet|Herald|Keystone|Folio|Fractal|Gatekeeper)\b/;
+const PRODUCTS = /\b(Signet|Herald|Keystone|Folio|Fractal|Gatekeeper|Halo)\b/;
 
 const SRC = join(import.meta.dir, "..");
 

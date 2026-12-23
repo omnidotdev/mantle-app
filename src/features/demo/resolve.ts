@@ -325,6 +325,8 @@ const COLUMNS: Record<Table, string[]> = {
     "welcomeMessage",
     "linkSite",
     "recurringMonths",
+    "haloStoreId",
+    "haloStoreUrl",
   ],
   commissionRules: [
     "organizationId",

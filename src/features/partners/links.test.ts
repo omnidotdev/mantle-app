@@ -3,6 +3,8 @@ import { describe, expect, it } from "bun:test";
 import {
   etsyCodeSteps,
   etsyCouponLink,
+  haloCodeSteps,
+  haloStoreLink,
   normalizeCode,
   referralLink,
 } from "./links";
@@ -41,6 +43,38 @@ describe("etsyCodeSteps", () => {
     expect(steps.at(-1)).toBe(
       "Make sure no other shop offer beats a partner code",
     );
+  });
+});
+
+describe("haloStoreLink", () => {
+  it("opens the storefront's home page with the code lowercased", () => {
+    expect(haloStoreLink("https://aerialbiotechnics.com", "MIA")).toBe(
+      "https://aerialbiotechnics.com/?code=mia",
+    );
+    expect(haloStoreLink(" https://Shop.Example.com ", "JANE")).toBe(
+      "https://shop.example.com/?code=jane",
+    );
+  });
+
+  it("is null without a storefront or a code", () => {
+    expect(haloStoreLink("", "MIA")).toBeNull();
+    expect(haloStoreLink("https://aerialbiotechnics.com", null)).toBeNull();
+    expect(haloStoreLink("not a url", "MIA")).toBeNull();
+  });
+});
+
+describe("haloCodeSteps", () => {
+  it("lists the Halo steps with the code and percent filled in", () => {
+    const steps = haloCodeSteps({ code: "MIA", discountPercent: 15 });
+
+    expect(steps[0]).toBe(
+      "In Halo, open the store, then Marketing > Discounts",
+    );
+    expect(steps.join("\n")).toContain("MIA");
+    expect(steps.join("\n")).toContain("Percentage and the value to 15");
+    expect(steps.join("\n")).toContain("no end date");
+    // A code scoped to some products earns only on those
+    expect(steps.join("\n")).toContain("The partner earns only on those");
   });
 });
 
