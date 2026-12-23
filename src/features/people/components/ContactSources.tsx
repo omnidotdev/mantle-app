@@ -1,3 +1,4 @@
+import ProductLink from "@/components/core/ProductLink";
 import SectionCard from "@/components/core/SectionCard";
 import { activityDate, activityTitle } from "@/features/people/keystonePeople";
 import {
@@ -12,7 +13,10 @@ interface Activity {
   occurredAt: string;
 }
 
-/** The line naming where they came from, e.g. "Contact form on Ada's Bakery, Dec 16, 2026" */
+/**
+ * The line naming where they came from, e.g. "Contact form on Ada's Bakery,
+ * Dec 16, 2026" or "Email signup on Blink, Dec 16, 2026"
+ */
 const Title = ({
   activity,
   siteName,
@@ -23,6 +27,12 @@ const Title = ({
   <p className="text-sm">
     <span className="font-medium">
       {activityTitle({ ...activity, siteName })}
+      {activity.source === "blink.signup" && (
+        <>
+          {" "}
+          on <ProductLink product="blink" />
+        </>
+      )}
     </span>
     <span className="text-muted-foreground">
       , {activityDate(activity.occurredAt)}
@@ -71,8 +81,8 @@ const FormMessage = ({
 
 /**
  * Where the contact came from: each Keystone site form they sent (with their
- * message, shown from the site's inbox) and their newsletter sign-up, newest
- * first. Hidden when there is none
+ * message, shown from the site's inbox), their newsletter sign-up, and their
+ * Blink email signup, newest first. Hidden when there is none
  */
 const ContactSources = ({
   personId,

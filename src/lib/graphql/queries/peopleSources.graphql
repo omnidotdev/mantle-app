@@ -1,4 +1,4 @@
-query KeystonePeopleSettings($organizationId: String!) {
+query PeopleSourcesSettings($organizationId: String!) {
   organizationSettings(
     condition: { organizationId: $organizationId }
     first: 1
@@ -9,26 +9,31 @@ query KeystonePeopleSettings($organizationId: String!) {
       peopleFromKeystoneNewsletter
       peopleFromKeystoneSkipped
       peopleFromKeystoneSkippedAt
+      peopleFromBlinkSignups
+      peopleFromBlinkSkipped
+      peopleFromBlinkSkippedAt
     }
   }
 }
 
-mutation CreateKeystonePeopleSettings($input: CreateOrganizationSettingInput!) {
+mutation CreatePeopleSourcesSettings($input: CreateOrganizationSettingInput!) {
   createOrganizationSetting(input: $input) {
     organizationSetting {
       rowId
       peopleFromKeystoneForms
       peopleFromKeystoneNewsletter
+      peopleFromBlinkSignups
     }
   }
 }
 
-mutation UpdateKeystonePeopleSettings($input: UpdateOrganizationSettingInput!) {
+mutation UpdatePeopleSourcesSettings($input: UpdateOrganizationSettingInput!) {
   updateOrganizationSetting(input: $input) {
     organizationSetting {
       rowId
       peopleFromKeystoneForms
       peopleFromKeystoneNewsletter
+      peopleFromBlinkSignups
     }
   }
 }

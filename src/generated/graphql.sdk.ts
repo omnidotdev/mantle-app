@@ -682,6 +682,7 @@ export type OrganizationSettingInput = {
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
   organizationId: string;
+  peopleFromBlinkSignups?: boolean | null | undefined;
   peopleFromKeystoneForms?: boolean | null | undefined;
   peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
@@ -712,6 +713,7 @@ export type OrganizationSettingPatch = {
   entityType?: string | null | undefined;
   hiddenFields?: unknown;
   logoUrl?: string | null | undefined;
+  peopleFromBlinkSignups?: boolean | null | undefined;
   peopleFromKeystoneForms?: boolean | null | undefined;
   peopleFromKeystoneNewsletter?: boolean | null | undefined;
   phone?: string | null | undefined;
@@ -1642,42 +1644,6 @@ export type ContactInvoicesQueryVariables = Exact<{
 
 export type ContactInvoicesQuery = { invoices: { nodes: Array<{ rowId: string, invoiceNumber: string, status: string, issueDate: string, dueDate: string | null, total: string | null, currency: string | null } | null> } | null };
 
-export type KeystonePeopleSettingsQueryVariables = Exact<{
-  organizationId: string;
-}>;
-
-
-export type KeystonePeopleSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean, peopleFromKeystoneSkipped: number, peopleFromKeystoneSkippedAt: string | null } | null> } | null };
-
-export type CreateKeystonePeopleSettingsMutationVariables = Exact<{
-  input: CreateOrganizationSettingInput;
-}>;
-
-
-export type CreateKeystonePeopleSettingsMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null } | null };
-
-export type UpdateKeystonePeopleSettingsMutationVariables = Exact<{
-  input: UpdateOrganizationSettingInput;
-}>;
-
-
-export type UpdateKeystonePeopleSettingsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean } | null } | null };
-
-export type PersonActivitiesQueryVariables = Exact<{
-  personId: string;
-}>;
-
-
-export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, source: string, formName: string | null, occurredAt: string } | null> } | null };
-
-export type KeystoneFormMessageQueryVariables = Exact<{
-  organizationId: string;
-  activityId: string;
-}>;
-
-
-export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
-
 export type PartnerProductPickFieldsFragment = { rowId: string, kind: string, value: string | null, productId: string | null, createdAt: string | null, product: { rowId: string, name: string, sku: string | null } | null };
 
 export type PartnerProductPicksQueryVariables = Exact<{
@@ -2061,6 +2027,42 @@ export type DeletePersonMutationVariables = Exact<{
 
 
 export type DeletePersonMutation = { deletePerson: { deletedPersonId: string | null } | null };
+
+export type PeopleSourcesSettingsQueryVariables = Exact<{
+  organizationId: string;
+}>;
+
+
+export type PeopleSourcesSettingsQuery = { organizationSettings: { nodes: Array<{ rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean, peopleFromKeystoneSkipped: number, peopleFromKeystoneSkippedAt: string | null, peopleFromBlinkSignups: boolean, peopleFromBlinkSkipped: number, peopleFromBlinkSkippedAt: string | null } | null> } | null };
+
+export type CreatePeopleSourcesSettingsMutationVariables = Exact<{
+  input: CreateOrganizationSettingInput;
+}>;
+
+
+export type CreatePeopleSourcesSettingsMutation = { createOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean, peopleFromBlinkSignups: boolean } | null } | null };
+
+export type UpdatePeopleSourcesSettingsMutationVariables = Exact<{
+  input: UpdateOrganizationSettingInput;
+}>;
+
+
+export type UpdatePeopleSourcesSettingsMutation = { updateOrganizationSetting: { organizationSetting: { rowId: string, peopleFromKeystoneForms: boolean, peopleFromKeystoneNewsletter: boolean, peopleFromBlinkSignups: boolean } | null } | null };
+
+export type PersonActivitiesQueryVariables = Exact<{
+  personId: string;
+}>;
+
+
+export type PersonActivitiesQuery = { personActivities: { nodes: Array<{ rowId: string, source: string, formName: string | null, occurredAt: string } | null> } | null };
+
+export type KeystoneFormMessageQueryVariables = Exact<{
+  organizationId: string;
+  activityId: string;
+}>;
+
+
+export type KeystoneFormMessageQuery = { keystoneFormMessage: { status: string, siteName: string | null, formName: string | null, submittedAt: string | null, message: string | null } };
 
 export type AllProductsQueryVariables = Exact<{
   organizationId: string;
@@ -3064,68 +3066,6 @@ export const ContactInvoicesDocument = gql`
   }
 }
     `;
-export const KeystonePeopleSettingsDocument = gql`
-    query KeystonePeopleSettings($organizationId: String!) {
-  organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
-    nodes {
-      rowId
-      peopleFromKeystoneForms
-      peopleFromKeystoneNewsletter
-      peopleFromKeystoneSkipped
-      peopleFromKeystoneSkippedAt
-    }
-  }
-}
-    `;
-export const CreateKeystonePeopleSettingsDocument = gql`
-    mutation CreateKeystonePeopleSettings($input: CreateOrganizationSettingInput!) {
-  createOrganizationSetting(input: $input) {
-    organizationSetting {
-      rowId
-      peopleFromKeystoneForms
-      peopleFromKeystoneNewsletter
-    }
-  }
-}
-    `;
-export const UpdateKeystonePeopleSettingsDocument = gql`
-    mutation UpdateKeystonePeopleSettings($input: UpdateOrganizationSettingInput!) {
-  updateOrganizationSetting(input: $input) {
-    organizationSetting {
-      rowId
-      peopleFromKeystoneForms
-      peopleFromKeystoneNewsletter
-    }
-  }
-}
-    `;
-export const PersonActivitiesDocument = gql`
-    query PersonActivities($personId: UUID!) {
-  personActivities(
-    condition: { personId: $personId }
-    orderBy: [OCCURRED_AT_DESC]
-    first: 50
-  ) {
-    nodes {
-      rowId
-      source
-      formName
-      occurredAt
-    }
-  }
-}
-    `;
-export const KeystoneFormMessageDocument = gql`
-    query KeystoneFormMessage($organizationId: String!, $activityId: UUID!) {
-  keystoneFormMessage(organizationId: $organizationId, activityId: $activityId) {
-    status
-    siteName
-    formName
-    submittedAt
-    message
-  }
-}
-    `;
 export const PartnerProductPicksDocument = gql`
     query PartnerProductPicks($partnerId: UUID!) {
   partnerProductPicks(condition: { partnerId: $partnerId }) {
@@ -3850,6 +3790,73 @@ export const DeletePersonDocument = gql`
   }
 }
     `;
+export const PeopleSourcesSettingsDocument = gql`
+    query PeopleSourcesSettings($organizationId: String!) {
+  organizationSettings(condition: { organizationId: $organizationId }, first: 1) {
+    nodes {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+      peopleFromKeystoneSkipped
+      peopleFromKeystoneSkippedAt
+      peopleFromBlinkSignups
+      peopleFromBlinkSkipped
+      peopleFromBlinkSkippedAt
+    }
+  }
+}
+    `;
+export const CreatePeopleSourcesSettingsDocument = gql`
+    mutation CreatePeopleSourcesSettings($input: CreateOrganizationSettingInput!) {
+  createOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+      peopleFromBlinkSignups
+    }
+  }
+}
+    `;
+export const UpdatePeopleSourcesSettingsDocument = gql`
+    mutation UpdatePeopleSourcesSettings($input: UpdateOrganizationSettingInput!) {
+  updateOrganizationSetting(input: $input) {
+    organizationSetting {
+      rowId
+      peopleFromKeystoneForms
+      peopleFromKeystoneNewsletter
+      peopleFromBlinkSignups
+    }
+  }
+}
+    `;
+export const PersonActivitiesDocument = gql`
+    query PersonActivities($personId: UUID!) {
+  personActivities(
+    condition: { personId: $personId }
+    orderBy: [OCCURRED_AT_DESC]
+    first: 50
+  ) {
+    nodes {
+      rowId
+      source
+      formName
+      occurredAt
+    }
+  }
+}
+    `;
+export const KeystoneFormMessageDocument = gql`
+    query KeystoneFormMessage($organizationId: String!, $activityId: UUID!) {
+  keystoneFormMessage(organizationId: $organizationId, activityId: $activityId) {
+    status
+    siteName
+    formName
+    submittedAt
+    message
+  }
+}
+    `;
 export const AllProductsDocument = gql`
     query AllProducts($organizationId: String!) {
   products(condition: { organizationId: $organizationId }) {
@@ -4314,21 +4321,6 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     ContactInvoices(variables: ContactInvoicesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ContactInvoicesQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<ContactInvoicesQuery>({ document: ContactInvoicesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ContactInvoices', 'query', variables);
     },
-    KeystonePeopleSettings(variables: KeystonePeopleSettingsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<KeystonePeopleSettingsQuery> {
-      return withWrapper((wrappedRequestHeaders) => client.request<KeystonePeopleSettingsQuery>({ document: KeystonePeopleSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'KeystonePeopleSettings', 'query', variables);
-    },
-    CreateKeystonePeopleSettings(variables: CreateKeystonePeopleSettingsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreateKeystonePeopleSettingsMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<CreateKeystonePeopleSettingsMutation>({ document: CreateKeystonePeopleSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreateKeystonePeopleSettings', 'mutation', variables);
-    },
-    UpdateKeystonePeopleSettings(variables: UpdateKeystonePeopleSettingsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdateKeystonePeopleSettingsMutation> {
-      return withWrapper((wrappedRequestHeaders) => client.request<UpdateKeystonePeopleSettingsMutation>({ document: UpdateKeystonePeopleSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdateKeystonePeopleSettings', 'mutation', variables);
-    },
-    PersonActivities(variables: PersonActivitiesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PersonActivitiesQuery> {
-      return withWrapper((wrappedRequestHeaders) => client.request<PersonActivitiesQuery>({ document: PersonActivitiesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PersonActivities', 'query', variables);
-    },
-    KeystoneFormMessage(variables: KeystoneFormMessageQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<KeystoneFormMessageQuery> {
-      return withWrapper((wrappedRequestHeaders) => client.request<KeystoneFormMessageQuery>({ document: KeystoneFormMessageDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'KeystoneFormMessage', 'query', variables);
-    },
     PartnerProductPicks(variables: PartnerProductPicksQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerProductPicksQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PartnerProductPicksQuery>({ document: PartnerProductPicksDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerProductPicks', 'query', variables);
     },
@@ -4478,6 +4470,21 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     DeletePerson(variables: DeletePersonMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeletePersonMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<DeletePersonMutation>({ document: DeletePersonDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeletePerson', 'mutation', variables);
+    },
+    PeopleSourcesSettings(variables: PeopleSourcesSettingsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PeopleSourcesSettingsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PeopleSourcesSettingsQuery>({ document: PeopleSourcesSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PeopleSourcesSettings', 'query', variables);
+    },
+    CreatePeopleSourcesSettings(variables: CreatePeopleSourcesSettingsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreatePeopleSourcesSettingsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreatePeopleSourcesSettingsMutation>({ document: CreatePeopleSourcesSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreatePeopleSourcesSettings', 'mutation', variables);
+    },
+    UpdatePeopleSourcesSettings(variables: UpdatePeopleSourcesSettingsMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdatePeopleSourcesSettingsMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdatePeopleSourcesSettingsMutation>({ document: UpdatePeopleSourcesSettingsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdatePeopleSourcesSettings', 'mutation', variables);
+    },
+    PersonActivities(variables: PersonActivitiesQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PersonActivitiesQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PersonActivitiesQuery>({ document: PersonActivitiesDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PersonActivities', 'query', variables);
+    },
+    KeystoneFormMessage(variables: KeystoneFormMessageQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<KeystoneFormMessageQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<KeystoneFormMessageQuery>({ document: KeystoneFormMessageDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'KeystoneFormMessage', 'query', variables);
     },
     AllProducts(variables: AllProductsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<AllProductsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<AllProductsQuery>({ document: AllProductsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'AllProducts', 'query', variables);
