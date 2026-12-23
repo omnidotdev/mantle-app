@@ -16,6 +16,8 @@ fragment PartnerProgramFields on PartnerProgram {
   welcomeMessage
   linkSite
   recurringMonths
+  haloStoreId
+  haloStoreUrl
   createdAt
 }
 

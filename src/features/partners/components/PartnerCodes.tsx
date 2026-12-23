@@ -11,11 +11,16 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import EmptyValue from "@/components/core/EmptyValue";
+import ProductLink from "@/components/core/ProductLink";
 import SectionCard from "@/components/core/SectionCard";
 import StatusBadge from "@/components/core/StatusBadge";
 import { Button } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
-import { etsyCouponLink, normalizeCode } from "@/features/partners/links";
+import {
+  etsyCouponLink,
+  haloStoreLink,
+  normalizeCode,
+} from "@/features/partners/links";
 
 import type { FormEvent } from "react";
 
@@ -24,13 +29,20 @@ interface Code {
   code: string;
   active: boolean;
   etsyCouponOffAt: string | null;
-  /** Made by Mantle for an Etsy program; its Etsy coupon is not live yet */
+  /**
+   * Made by Mantle for an Etsy or Halo program; its Etsy coupon (or Halo
+   * discount code) is not live yet
+   */
   etsyCouponPending: boolean;
+  /** Where the code is created: etsy or halo */
+  channel?: string | null;
 }
 
 interface PartnerCodesProps {
   codes: Code[];
   etsyShop: string | null | undefined;
+  /** The program's Halo storefront, for a Halo program's links */
+  haloStoreUrl?: string | null;
   /** Codes already used in the workspace */
   takenCodes: ReadonlySet<string>;
   /** Codes orders used: kept to credit them, so never deleted */
@@ -56,6 +68,7 @@ const copy = async (text: string, what: string) => {
 const PartnerCodes = ({
   codes,
   etsyShop,
+  haloStoreUrl,
   takenCodes,
   usedCodeIds,
   onAdd,
@@ -98,7 +111,10 @@ const PartnerCodes = ({
         ) : (
           <ul className="divide-y divide-border">
             {codes.map((code) => {
-              const link = etsyCouponLink(etsyShop, code.code);
+              const halo = code.channel === "halo";
+              const link = halo
+                ? haloStoreLink(haloStoreUrl, code.code)
+                : etsyCouponLink(etsyShop, code.code);
 
               return (
                 <li
@@ -113,15 +129,22 @@ const PartnerCodes = ({
                       {code.etsyCouponPending && (
                         <StatusBadge
                           status="pending"
-                          label="Create in Etsy"
+                          label={halo ? "Create in Halo" : "Create in Etsy"}
                           tone="warning"
                         />
                       )}
                     </div>
                     {code.etsyCouponPending && (
                       <p className="text-xs text-muted-foreground">
-                        Create this coupon in Etsy, then mark it live on the
-                        Partners page
+                        {halo ? (
+                          <>
+                            Create this discount code in{" "}
+                            <ProductLink product="halo" />, then mark it live on
+                            the Partners page
+                          </>
+                        ) : (
+                          "Create this coupon in Etsy, then mark it live on the Partners page"
+                        )}
                       </p>
                     )}
                     {link ? (
@@ -130,14 +153,28 @@ const PartnerCodes = ({
                       </p>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        Add the Etsy shop in the program settings to get a link
+                        {halo
+                          ? "Add the storefront in the program settings to get a link"
+                          : "Add the Etsy shop in the program settings to get a link"}
                       </p>
                     )}
                     {!code.active && (
                       <p className="text-xs text-muted-foreground">
-                        {code.etsyCouponOffAt
-                          ? "Etsy coupon marked off"
-                          : "Turn its Etsy coupon off, then mark it on the Partners page"}
+                        {halo ? (
+                          code.etsyCouponOffAt ? (
+                            "Discount code marked off"
+                          ) : (
+                            <>
+                              Turn its discount code off in{" "}
+                              <ProductLink product="halo" />, then mark it on
+                              the Partners page
+                            </>
+                          )
+                        ) : code.etsyCouponOffAt ? (
+                          "Etsy coupon marked off"
+                        ) : (
+                          "Turn its Etsy coupon off, then mark it on the Partners page"
+                        )}
                       </p>
                     )}
                   </div>

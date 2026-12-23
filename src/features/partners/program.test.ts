@@ -159,6 +159,39 @@ describe("validateProgramDraft", () => {
   });
 });
 
+describe("Halo store", () => {
+  const store = "1b2c3d4e-5f6a-4b8c-9d0e-1f2a3b4c5d6e";
+
+  it("takes a store id and its https storefront", () => {
+    expect(
+      validateProgramDraft({
+        ...fresh(),
+        haloStoreId: store,
+        haloStoreUrl: "https://aerialbiotechnics.com",
+      }),
+    ).toBeNull();
+  });
+
+  it("refuses a malformed id, a storefront that isn't https, or a storefront without a store", () => {
+    expect(
+      validateProgramDraft({ ...fresh(), haloStoreId: "aerial" }),
+    ).toContain("Halo store id");
+    expect(
+      validateProgramDraft({
+        ...fresh(),
+        haloStoreId: store,
+        haloStoreUrl: "http://aerialbiotechnics.com",
+      }),
+    ).toContain("https://");
+    expect(
+      validateProgramDraft({
+        ...fresh(),
+        haloStoreUrl: "https://aerialbiotechnics.com",
+      }),
+    ).toContain("Halo store's id");
+  });
+});
+
 describe("programInput and ruleInput", () => {
   it("turns the draft into what the API stores", () => {
     const draft = { ...fresh(), etsyShop: " NorthwindGoods " };
@@ -177,6 +210,18 @@ describe("programInput and ruleInput", () => {
       welcomeMessage: null,
       linkSite: null,
       recurringMonths: null,
+      haloStoreId: null,
+      haloStoreUrl: null,
+    });
+    expect(
+      programInput({
+        ...draft,
+        haloStoreId: " 1B2C3D4E-5F6A-4B8C-9D0E-1F2A3B4C5D6E ",
+        haloStoreUrl: " https://AerialBiotechnics.com/ ",
+      }),
+    ).toMatchObject({
+      haloStoreId: "1b2c3d4e-5f6a-4b8c-9d0e-1f2a3b4c5d6e",
+      haloStoreUrl: "https://aerialbiotechnics.com",
     });
     expect(
       programInput({

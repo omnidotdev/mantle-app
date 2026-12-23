@@ -1148,6 +1148,8 @@ const createPartnerData = (people: Row[]) => {
     welcomeMessage: null,
     linkSite: null,
     recurringMonths: null,
+    haloStoreId: null,
+    haloStoreUrl: null,
     terms: DEFAULT_AGREEMENT,
     termsVersion: 1,
     termsVersionDate: d("2026-07-28"),

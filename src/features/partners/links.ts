@@ -38,6 +38,51 @@ export const etsyCodeSteps = ({
 ];
 
 /**
+ * A partner's link to the program's Halo storefront with their code,
+ * lowercased, as `code`, e.g. `https://aerialbiotechnics.com/?code=jane`, or
+ * null without a storefront or code. The storefront applies the code to the
+ * cart, and Halo matches codes in any case. Mirrors mantle-api
+ * `lib/partners/haloLink`
+ */
+export const haloStoreLink = (
+  storeUrl: string | null | undefined,
+  code: string | null | undefined,
+): string | null => {
+  const value = code?.trim().toLowerCase();
+  if (!storeUrl?.trim() || !value) return null;
+
+  let url: URL;
+  try {
+    url = new URL("/", storeUrl.trim().toLowerCase());
+  } catch {
+    return null;
+  }
+  url.searchParams.set("code", value);
+
+  return url.toString().toLowerCase();
+};
+
+/**
+ * The steps to create a partner's code in the Halo store's admin, until Mantle
+ * creates Halo discounts itself
+ */
+export const haloCodeSteps = ({
+  code,
+  discountPercent,
+}: {
+  code: string;
+  discountPercent: number;
+}): string[] => [
+  "In Halo, open the store, then Marketing > Discounts",
+  "Choose New discount",
+  `Enter the code ${code}. Name codes after the partner, not the discount, so they keep working if the discount changes`,
+  `Set the type to Percentage and the value to ${discountPercent}`,
+  "To leave some products out, set Applies to to the products or collections the code covers (Halo Pro and Team plans). The partner earns only on those",
+  "Leave Ends At empty so the code has no end date, keep it Active, then save",
+  "Make sure no other store discount beats a partner code",
+];
+
+/**
  * Normalize a typed referral code: trimmed and uppercased, letters and digits
  * only, up to 20. `error` says what to fix in plain words
  */

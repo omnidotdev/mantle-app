@@ -34,6 +34,7 @@ import DispatchCard from "@/features/partners/components/DispatchCard";
 import DispatchDialog from "@/features/partners/components/DispatchDialog";
 import EtsyCodeCard from "@/features/partners/components/EtsyCodeCard";
 import FeaturedProducts from "@/features/partners/components/FeaturedProducts";
+import HaloCodeCard from "@/features/partners/components/HaloCodeCard";
 import {
   BetaBadge,
   PartnerStatusBadge,
@@ -840,6 +841,7 @@ const PartnerPage = () => {
             <PartnerCodes
               codes={codes}
               etsyShop={program?.etsyShop}
+              haloStoreUrl={program?.haloStoreUrl}
               takenCodes={takenCodes}
               usedCodeIds={usedCodes}
               onAdd={async (code) => {
@@ -890,6 +892,11 @@ const PartnerPage = () => {
               <ReferralLinkCard
                 site={program.linkSite}
                 code={codes.find((c) => c.active)?.code ?? null}
+              />
+            ) : program?.haloStoreId && !program.etsyShop ? (
+              <HaloCodeCard
+                code={activeCode?.code ?? "CODE"}
+                discountPercent={program.buyerDiscountPercent}
               />
             ) : (
               <EtsyCodeCard
