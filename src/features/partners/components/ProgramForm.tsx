@@ -4,12 +4,13 @@ import { Textarea } from "@omnidotdev/thornberry/textarea";
 import { PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
+import ProductLink from "@/components/core/ProductLink";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import HeraldLink from "@/features/herald/components/HeraldLink";
 import AgreementText from "@/features/partners/components/AgreementText";
-import { etsyCouponLink } from "@/features/partners/links";
+import { etsyCouponLink, haloStoreLink } from "@/features/partners/links";
 import {
   DEFAULT_LEVEL_ROWS,
   unknownWelcomeBlanks,
@@ -105,6 +106,7 @@ const ProgramForm = ({
   };
 
   const sampleLink = etsyCouponLink(draft.etsyShop, "JANE");
+  const haloSampleLink = haloStoreLink(draft.haloStoreUrl, "JANE");
 
   const blanks = welcomeDefault?.blanks ?? [];
   const unknownBlanks = blanks.length
@@ -150,6 +152,45 @@ const ProgramForm = ({
                 value={draft.etsyShop}
                 onChange={(e) => set("etsyShop", e.target.value)}
                 placeholder="shopname"
+                autoComplete="off"
+              />
+            </Field>
+
+            <Field
+              id="program-halo-store"
+              label="Halo store"
+              hint={
+                <>
+                  The id of the <ProductLink product="halo" /> store whose
+                  orders credit partners' codes. Leave it empty if you don't
+                  sell there
+                </>
+              }
+            >
+              <Input
+                id="program-halo-store"
+                value={draft.haloStoreId}
+                onChange={(e) => set("haloStoreId", e.target.value)}
+                placeholder="1b2c3d4e-5f6a-4b8c-9d0e-1f2a3b4c5d6e"
+                autoComplete="off"
+              />
+            </Field>
+
+            <Field
+              id="program-halo-store-url"
+              label="Halo storefront"
+              hint={
+                haloSampleLink
+                  ? `Partner links look like ${haloSampleLink}`
+                  : "The store's web address. Partner links open it with their code applied"
+              }
+            >
+              <Input
+                id="program-halo-store-url"
+                type="url"
+                value={draft.haloStoreUrl}
+                onChange={(e) => set("haloStoreUrl", e.target.value)}
+                placeholder="https://example.com"
                 autoComplete="off"
               />
             </Field>
@@ -277,7 +318,14 @@ const ProgramForm = ({
               <Field
                 id="program-rate"
                 label="Commission rate (%)"
-                hint="Of each order's item total after the buyer's discount, not counting shipping or tax. A partner's custom deal replaces it."
+                hint={
+                  <>
+                    Of each order's item total after the buyer's discount, not
+                    counting shipping or tax. On <ProductLink product="halo" />,
+                    only the products the code covers count. A partner's custom
+                    deal replaces it.
+                  </>
+                }
               >
                 <Input
                   id="program-rate"

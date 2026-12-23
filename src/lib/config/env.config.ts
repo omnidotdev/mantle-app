@@ -55,6 +55,8 @@ export const KEYSTONE_APP_URL =
 
 /** Blink, where the workspace's link-in-bio pages are built */
 export const BLINK_APP_URL = env.VITE_BLINK_APP_URL || "https://blink.omni.dev";
+/** Halo, where the workspace's stores and their discount codes are run */
+export const HALO_APP_URL = env.VITE_HALO_APP_URL || "https://halo.omni.dev";
 export const AUTH_CLIENT_SECRET = env.AUTH_CLIENT_SECRET;
 
 // Internal auth URL for server-to-server communication (Docker service name)

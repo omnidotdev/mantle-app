@@ -796,6 +796,8 @@ export type PartnerProgramInput = {
   createdAt?: Date | null | undefined;
   currency?: string | null | undefined;
   etsyShop?: string | null | undefined;
+  haloStoreId?: string | null | undefined;
+  haloStoreUrl?: string | null | undefined;
   holdDays?: number | null | undefined;
   linkSite?: string | null | undefined;
   minimumPayout?: string | null | undefined;
@@ -819,6 +821,8 @@ export type PartnerProgramPatch = {
   createdAt?: Date | null | undefined;
   currency?: string | null | undefined;
   etsyShop?: string | null | undefined;
+  haloStoreId?: string | null | undefined;
+  haloStoreUrl?: string | null | undefined;
   holdDays?: number | null | undefined;
   linkSite?: string | null | undefined;
   minimumPayout?: string | null | undefined;
@@ -1691,7 +1695,7 @@ export type RevokeApiKeyMutationVariables = Exact<{
 
 export type RevokeApiKeyMutation = { revokeApiKey: boolean };
 
-export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, createdAt: string | null };
+export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, createdAt: string | null };
 
 export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown, effectiveOn: string | null, createdAt: string | null };
 
@@ -1704,21 +1708,21 @@ export type PartnerProgramsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, createdAt: string | null } | null> } | null };
+export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, createdAt: string | null } | null> } | null };
 
 export type CreatePartnerProgramMutationVariables = Exact<{
   input: CreatePartnerProgramInput;
 }>;
 
 
-export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, createdAt: string | null } | null } | null };
+export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, createdAt: string | null } | null } | null };
 
 export type UpdatePartnerProgramMutationVariables = Exact<{
   input: UpdatePartnerProgramInput;
 }>;
 
 
-export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, createdAt: string | null } | null } | null };
+export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, createdAt: string | null } | null } | null };
 
 export type CommissionRulesQueryVariables = Exact<{
   organizationId: string;
@@ -2287,6 +2291,8 @@ export const PartnerProgramFieldsFragmentDoc = gql`
   welcomeMessage
   linkSite
   recurringMonths
+  haloStoreId
+  haloStoreUrl
   createdAt
 }
     `;

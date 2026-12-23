@@ -54,6 +54,13 @@ export interface ProgramDraft {
    * empty when only the first payment earns
    */
   recurringMonths: string;
+  /**
+   * The Halo store (its id) whose orders credit partners' codes; empty when
+   * the program does not sell on Halo
+   */
+  haloStoreId: string;
+  /** The Halo store's storefront partner links open, e.g. https://example.com */
+  haloStoreUrl: string;
 }
 
 /** Longest welcome subject and message the API accepts */
@@ -114,6 +121,8 @@ export const defaultProgramDraft = ({
     welcomeMessage: "",
     linkSite: "",
     recurringMonths: "",
+    haloStoreId: "",
+    haloStoreUrl: "",
   };
 };
 
@@ -133,6 +142,8 @@ export const programDraftFromRecord = (
     welcomeMessage?: string | null;
     linkSite?: string | null;
     recurringMonths?: number | null;
+    haloStoreId?: string | null;
+    haloStoreUrl?: string | null;
   },
   rule: { rate: string | null; levels: Level[] | null } | null,
 ): ProgramDraft => {
@@ -161,6 +172,8 @@ export const programDraftFromRecord = (
     linkSite: program.linkSite ?? "",
     recurringMonths:
       program.recurringMonths == null ? "" : String(program.recurringMonths),
+    haloStoreId: program.haloStoreId ?? "",
+    haloStoreUrl: program.haloStoreUrl ?? "",
   };
 };
 
@@ -179,6 +192,9 @@ export const unknownWelcomeBlanks = (
 };
 
 const isWhole = (value: string) => /^\d+$/.test(value.trim());
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The link site as stored: lowercased, without a trailing slash */
 const linkSiteOf = (value: string) =>
@@ -243,6 +259,19 @@ export const validateProgramDraft = (draft: ProgramDraft): string | null => {
     return "Recurring months must be a whole number from 1 to 120, or empty for the first payment only";
   }
 
+  const haloStoreId = draft.haloStoreId.trim();
+  if (haloStoreId && !UUID_PATTERN.test(haloStoreId)) {
+    return "Enter the Halo store id in full, e.g. 1b2c3d4e-5f6a-4b8c-9d0e-1f2a3b4c5d6e";
+  }
+
+  const storefront = linkSiteOf(draft.haloStoreUrl);
+  if (storefront && !/^https:\/\/[a-z0-9.-]+[a-z0-9]$/.test(storefront)) {
+    return "Enter the storefront as https://, e.g. https://example.com";
+  }
+  if (storefront && !haloStoreId) {
+    return "Enter the Halo store's id too, so its orders credit partners";
+  }
+
   if (draft.ruleMode === "flat") {
     const rate = Number(draft.ratePercent);
     if (!draft.ratePercent.trim() || !(rate > 0 && rate <= 100)) {
@@ -272,6 +301,8 @@ export const programInput = (draft: ProgramDraft) => ({
   recurringMonths: draft.recurringMonths.trim()
     ? Number(draft.recurringMonths)
     : null,
+  haloStoreId: draft.haloStoreId.trim().toLowerCase() || null,
+  haloStoreUrl: linkSiteOf(draft.haloStoreUrl) || null,
 });
 
 /** The program's default rule as the API stores it: a rate or levels */
