@@ -22,6 +22,7 @@ import {
   toApplicationFilter,
   visibleApplications,
 } from "@/features/partners/applications";
+import { manualCodeChannel } from "@/features/partners/codeChannel";
 import ApplicationList from "@/features/partners/components/ApplicationList";
 import ApproveApplicationDialog from "@/features/partners/components/ApproveApplicationDialog";
 import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
@@ -251,7 +252,7 @@ const ApplicationsPage = () => {
 
       <ApproveApplicationDialog
         applicantName={approving?.name ?? null}
-        etsyProgram={!!program?.etsyShop}
+        createIn={manualCodeChannel(program)}
         busy={busy}
         onOpenChange={(open) => {
           if (!open) setApproving(null);

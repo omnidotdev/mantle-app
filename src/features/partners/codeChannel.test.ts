@@ -3,6 +3,8 @@ import { describe, expect, it } from "bun:test";
 import {
   codeChannel,
   codeOffClause,
+  manualChannelOf,
+  manualCodeChannel,
   programCodeChannel,
 } from "@/features/partners/codeChannel";
 
@@ -58,5 +60,31 @@ describe("codeOffClause", () => {
 
   it("says nothing for a referral link's code, which has nothing to turn off", () => {
     expect(codeOffClause("link")).toBeNull();
+  });
+});
+
+describe("manualCodeChannel", () => {
+  it("is Etsy for a program with an Etsy shop", () => {
+    expect(
+      manualCodeChannel({ etsyShop: "shop", linkSite: "https://omni.dev" }),
+    ).toBe("etsy");
+  });
+
+  it("is Halo for a Halo program, whose codes are made in Halo by hand", () => {
+    expect(manualCodeChannel({ haloStoreId: "store-1" })).toBe("halo");
+  });
+
+  it("is null when new codes are live at once", () => {
+    expect(manualCodeChannel({ linkSite: "https://omni.dev" })).toBeNull();
+    expect(manualCodeChannel({ etsyShop: " " })).toBeNull();
+    expect(manualCodeChannel(null)).toBeNull();
+  });
+});
+
+describe("manualChannelOf", () => {
+  it("is the channel for Etsy and Halo codes, null for a referral link's", () => {
+    expect(manualChannelOf("etsy")).toBe("etsy");
+    expect(manualChannelOf("halo")).toBe("halo");
+    expect(manualChannelOf("link")).toBeNull();
   });
 });
