@@ -1929,7 +1929,7 @@ export type PartnerCodeAlertsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerCodeAlertsQuery = { partnerCodeAlerts: { couponsToCreate: Array<{ referralCodeId: string, code: string, partnerId: string, partnerName: string }>, couponsToTurnOff: Array<{ referralCodeId: string, code: string, partnerId: string, partnerName: string, reason: string }>, codesUsedAfterEnd: Array<{ referralCodeId: string, code: string, partnerId: string, partnerName: string, orders: number, latestOn: string }> } };
+export type PartnerCodeAlertsQuery = { partnerCodeAlerts: { couponsToCreate: Array<{ referralCodeId: string, code: string, channel: string, partnerId: string, partnerName: string }>, couponsToTurnOff: Array<{ referralCodeId: string, code: string, channel: string, partnerId: string, partnerName: string, reason: string }>, codesUsedAfterEnd: Array<{ referralCodeId: string, code: string, channel: string, partnerId: string, partnerName: string, orders: number, latestOn: string }> } };
 
 export type PartnerImportStatusQueryVariables = Exact<{
   organizationId: string;
@@ -3597,12 +3597,14 @@ export const PartnerCodeAlertsDocument = gql`
     couponsToCreate {
       referralCodeId
       code
+      channel
       partnerId
       partnerName
     }
     couponsToTurnOff {
       referralCodeId
       code
+      channel
       partnerId
       partnerName
       reason
@@ -3610,6 +3612,7 @@ export const PartnerCodeAlertsDocument = gql`
     codesUsedAfterEnd {
       referralCodeId
       code
+      channel
       partnerId
       partnerName
       orders

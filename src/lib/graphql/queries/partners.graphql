@@ -524,12 +524,14 @@ query PartnerCodeAlerts($organizationId: String!) {
     couponsToCreate {
       referralCodeId
       code
+      channel
       partnerId
       partnerName
     }
     couponsToTurnOff {
       referralCodeId
       code
+      channel
       partnerId
       partnerName
       reason
@@ -537,6 +539,7 @@ query PartnerCodeAlerts($organizationId: String!) {
     codesUsedAfterEnd {
       referralCodeId
       code
+      channel
       partnerId
       partnerName
       orders

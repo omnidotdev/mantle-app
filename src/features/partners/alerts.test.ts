@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 
 import {
   TURN_OFF_REASON_LABELS,
+  alertChannel,
+  alertChannels,
   importReminder,
   lateUseSummary,
   senderProblem,
@@ -107,5 +109,25 @@ describe("senderProblem", () => {
         domains: ["example.com"],
       }),
     ).toBe("unverified_domain");
+  });
+});
+
+describe("alertChannels", () => {
+  it("names the one channel a list of codes lives on", () => {
+    expect(alertChannels([{ channel: "etsy" }, { channel: "etsy" }])).toBe(
+      "etsy",
+    );
+    expect(alertChannels([{ channel: "halo" }])).toBe("halo");
+  });
+
+  it("is mixed when codes live on Etsy and Halo", () => {
+    expect(alertChannels([{ channel: "etsy" }, { channel: "halo" }])).toBe(
+      "mixed",
+    );
+  });
+
+  it("reads a code with no channel as an Etsy coupon", () => {
+    expect(alertChannel(undefined)).toBe("etsy");
+    expect(alertChannels([])).toBe("etsy");
   });
 });

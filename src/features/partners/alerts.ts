@@ -1,6 +1,42 @@
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatDate } from "@/features/invoices/types/invoice";
 
+/**
+ * Where a listed code is created and turned off by hand, as
+ * `partnerCodeAlerts` gives it: an Etsy coupon, or a Halo discount code. A
+ * referral link's code is never listed, since switching it off in Mantle is
+ * all it takes
+ */
+export type AlertChannel = "etsy" | "halo";
+
+/** A listed code's channel; Etsy when the API names no other */
+export const alertChannel = (
+  channel: string | null | undefined,
+): AlertChannel => (channel === "halo" ? "halo" : "etsy");
+
+/** How a channel's codes are named: the place and what a code is there */
+export const CHANNEL_COPY: Record<
+  AlertChannel,
+  { place: string; noun: string }
+> = {
+  etsy: { place: "Etsy", noun: "coupon" },
+  halo: { place: "Halo", noun: "discount code" },
+};
+
+/**
+ * Which channels a list of codes lives on: one of them, or `mixed` when it
+ * has both, so the copy above it names the right place
+ */
+export const alertChannels = (
+  codes: readonly { channel?: string | null }[],
+): AlertChannel | "mixed" => {
+  const channels = new Set(codes.map((c) => alertChannel(c.channel)));
+
+  return channels.size > 1
+    ? "mixed"
+    : (channels.values().next().value ?? "etsy");
+};
+
 /** Why an Etsy coupon is listed to turn off, as `partnerCodeAlerts` gives it */
 export const TURN_OFF_REASON_LABELS: Record<string, string> = {
   code_off: "Code switched off",

@@ -122,13 +122,14 @@ export const dispatchResultMessage = (
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 /**
- * The Mark live confirmation for a code to create in Etsy. When its partner's
- * dispatch is held on this code, it offers sending it in the same step, and
- * names who it goes to
+ * The Mark live confirmation for a code to create in Etsy (or, for a Halo
+ * program, as a Halo discount code). When its partner's dispatch is held on
+ * this code, it offers sending it in the same step, and names who it goes to
  */
 export const markLiveCopy = (
   code: string,
   held: { name: string; email: string } | null,
+  channel: "etsy" | "halo" = "etsy",
 ): {
   title: string;
   description: string;
@@ -136,18 +137,22 @@ export const markLiveCopy = (
   /** Mark live without sending, offered beside sending */
   markOnlyLabel: string | null;
 } => {
-  const exists = `Only confirm once the coupon ${code} exists in Etsy, or buyers using it get no discount.`;
+  const { place, noun } =
+    channel === "halo"
+      ? { place: "Halo", noun: "discount code" }
+      : { place: "Etsy", noun: "coupon" };
+  const exists = `Only confirm once the ${noun} ${code} exists in ${place}, or buyers using it get no discount.`;
 
   if (!held)
     return {
-      title: `Mark ${code} live in Etsy?`,
+      title: `Mark ${code} live in ${place}?`,
       description: `${exists} Mantle stops listing it once you confirm.`,
       confirmLabel: "Mark live",
       markOnlyLabel: null,
     };
 
   return {
-    title: `Mark ${code} live in Etsy?`,
+    title: `Mark ${code} live in ${place}?`,
     description: `${exists} ${held.name}'s welcome email and partner agreement are waiting on this code. Mark live and send emails them to ${held.email} now; Mark live sends nothing.`,
     confirmLabel: `Mark live and send to ${firstName(held.name)} (${held.email})`,
     markOnlyLabel: "Mark live",

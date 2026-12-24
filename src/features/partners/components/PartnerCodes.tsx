@@ -20,6 +20,7 @@ import {
   etsyCouponLink,
   haloStoreLink,
   normalizeCode,
+  referralLink,
 } from "@/features/partners/links";
 
 import type { FormEvent } from "react";
@@ -34,7 +35,7 @@ interface Code {
    * discount code) is not live yet
    */
   etsyCouponPending: boolean;
-  /** Where the code is created: etsy or halo */
+  /** Where the code lives: etsy, halo, or link (a referral link's code) */
   channel?: string | null;
 }
 
@@ -43,6 +44,8 @@ interface PartnerCodesProps {
   etsyShop: string | null | undefined;
   /** The program's Halo storefront, for a Halo program's links */
   haloStoreUrl?: string | null;
+  /** The program's site, for a referral link program's links */
+  linkSite?: string | null;
   /** Codes already used in the workspace */
   takenCodes: ReadonlySet<string>;
   /** Codes orders used: kept to credit them, so never deleted */
@@ -62,13 +65,16 @@ const copy = async (text: string, what: string) => {
 };
 
 /**
- * A partner's codes, each with its Etsy link, to copy or switch off. A code
- * no order used yet can be deleted; a used one stays to credit its orders
+ * A partner's codes, each with its Etsy, Halo or referral link, to copy or
+ * switch off. A referral link's code lives in Mantle alone, so switching it
+ * off is all it takes. A code no order used yet can be deleted; a used one
+ * stays to credit its orders
  */
 const PartnerCodes = ({
   codes,
   etsyShop,
   haloStoreUrl,
+  linkSite,
   takenCodes,
   usedCodeIds,
   onAdd,
@@ -112,9 +118,12 @@ const PartnerCodes = ({
           <ul className="divide-y divide-border">
             {codes.map((code) => {
               const halo = code.channel === "halo";
-              const link = halo
-                ? haloStoreLink(haloStoreUrl, code.code)
-                : etsyCouponLink(etsyShop, code.code);
+              const referral = code.channel === "link";
+              const link = referral
+                ? referralLink(linkSite, "/", code.code)
+                : halo
+                  ? haloStoreLink(haloStoreUrl, code.code)
+                  : etsyCouponLink(etsyShop, code.code);
 
               return (
                 <li
@@ -153,14 +162,18 @@ const PartnerCodes = ({
                       </p>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        {halo
-                          ? "Add the storefront in the program settings to get a link"
-                          : "Add the Etsy shop in the program settings to get a link"}
+                        {referral
+                          ? "Add the link site in the program settings to get a link"
+                          : halo
+                            ? "Add the storefront in the program settings to get a link"
+                            : "Add the Etsy shop in the program settings to get a link"}
                       </p>
                     )}
                     {!code.active && (
                       <p className="text-xs text-muted-foreground">
-                        {halo ? (
+                        {referral ? (
+                          "Off: sign-ups through its link no longer earn"
+                        ) : halo ? (
                           code.etsyCouponOffAt ? (
                             "Discount code marked off"
                           ) : (

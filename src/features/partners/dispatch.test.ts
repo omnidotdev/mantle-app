@@ -143,6 +143,15 @@ describe("markLiveCopy", () => {
     });
   });
 
+  it("names Halo for a Halo discount code", () => {
+    const copy = markLiveCopy("AUDREY", null, "halo");
+
+    expect(copy.title).toBe("Mark AUDREY live in Halo?");
+    expect(copy.description).toContain(
+      "Only confirm once the discount code AUDREY exists in Halo",
+    );
+  });
+
   it("offers sending a held dispatch, naming who it goes to", () => {
     const copy = markLiveCopy("AUDREY", {
       name: "Audrey Hale",

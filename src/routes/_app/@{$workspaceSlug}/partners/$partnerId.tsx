@@ -29,6 +29,11 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
 import { agreementVersionStatus } from "@/features/partners/agreement";
+import {
+  codeChannel,
+  codeOffClause,
+  programCodeChannel,
+} from "@/features/partners/codeChannel";
 import AgreementCard from "@/features/partners/components/AgreementCard";
 import DispatchCard from "@/features/partners/components/DispatchCard";
 import DispatchDialog from "@/features/partners/components/DispatchDialog";
@@ -321,8 +326,14 @@ const PartnerPage = () => {
   );
   const customRule = customDeal(ownRules.current);
   const ownScheduled = ownRules.scheduled;
-  const codes = partner.referralCodes.nodes.flatMap((c) => (c ? [c] : []));
+  // Each code with where it really lives, so a referral link's code is never
+  // shown as an Etsy coupon
+  const codes = partner.referralCodes.nodes.flatMap((c) =>
+    c ? [{ ...c, channel: codeChannel(c.channel, program) }] : [],
+  );
   const activeCode = codes.find((c) => c.active) ?? codes[0] ?? null;
+  // What pausing, removing or ending them does to their code on its channel
+  const codeOff = codeOffClause(programCodeChannel(program));
   const currency = program?.currency ?? "USD";
   const money = (value: string | number | undefined) =>
     formatCurrency(String(value ?? 0), currency);
@@ -684,6 +695,7 @@ const PartnerPage = () => {
             onSubmit={handleSaveEdit}
             organizationId={organizationId}
             etsyShop={program?.etsyShop}
+            codeOff={codeOff}
             canManage={canManage}
             removed={removed}
             currentCustomRate={customRule?.rate ?? null}
@@ -769,9 +781,9 @@ const PartnerPage = () => {
             >
               {partner.pausedOn && <>Since {formatDate(partner.pausedOn)}. </>}
               Their pending commissions are held, and their orders during the
-              pause wait for review until you resume them. Their Etsy coupon is
-              listed to turn off. Tell them why yourself: Mantle does not email
-              them about a pause.
+              pause wait for review until you resume them.{" "}
+              {codeOff && `${codeOff[0]?.toUpperCase()}${codeOff.slice(1)}. `}
+              Tell them why yourself: Mantle does not email them about a pause.
             </Notice>
           )}
 
@@ -842,6 +854,7 @@ const PartnerPage = () => {
               codes={codes}
               etsyShop={program?.etsyShop}
               haloStoreUrl={program?.haloStoreUrl}
+              linkSite={program?.linkSite}
               takenCodes={takenCodes}
               usedCodeIds={usedCodes}
               onAdd={async (code) => {
@@ -852,7 +865,7 @@ const PartnerPage = () => {
                         organizationId,
                         partnerId: partner.rowId,
                         code,
-                        channel: "etsy",
+                        channel: programCodeChannel(program),
                       },
                     },
                   });
@@ -969,7 +982,7 @@ const PartnerPage = () => {
         open={removeOpen}
         onOpenChange={setRemoveOpen}
         title={`Remove partner "${name}"?`}
-        description="Today is their last day of sales: orders through today still earn, later ones are not credited, and their Etsy coupon is listed to turn off. Once the last hold clears, what they are owed is their final payment, paid even below the minimum. If a paid sale is refunded after they leave, it is written off, never asked back."
+        description={`Today is their last day of sales: orders through today still earn, ${codeOff ? `later ones are not credited, and ${codeOff}` : "and later ones are not credited"}. Once the last hold clears, what they are owed is their final payment, paid even below the minimum. If a paid sale is refunded after they leave, it is written off, never asked back.`}
         confirmLabel="Remove"
         closeOnConfirm={false}
         loading={busy}
