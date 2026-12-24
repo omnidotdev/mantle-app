@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  REVERSAL_REASON_LABELS,
   REVIEW_REASON_LABELS,
   agreementFields,
   agreementFileName,
@@ -382,5 +383,13 @@ describe("usedCodeIds", () => {
 describe("review reasons", () => {
   it("labels orders held while a partner is paused", () => {
     expect(REVIEW_REASON_LABELS.partner_paused).toBe("Partner paused");
+  });
+
+  it("labels sales held for a chargeback or for unknown code coverage", () => {
+    expect(REVIEW_REASON_LABELS.disputed).toBe("Chargeback open");
+    expect(REVIEW_REASON_LABELS.coverage_unknown).toBe(
+      "Items the code covers unknown",
+    );
+    expect(REVERSAL_REASON_LABELS.chargeback).toBe("chargeback");
   });
 });

@@ -195,6 +195,14 @@ describe("Partners errors", () => {
     }
   });
 
+  test("counting a sale with a chargeback explains why it waits", () => {
+    const message =
+      "This sale has an open chargeback. It can be counted once the dispute closes";
+    expect(partnerErrorMessage(apiError(message, "DISPUTED"), fallback)).toBe(
+      message,
+    );
+  });
+
   test("a payment before the agreement is signed says what to record", () => {
     expect(
       partnerErrorMessage(
