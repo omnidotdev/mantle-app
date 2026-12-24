@@ -9,12 +9,16 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
+import ProductLink from "@/components/core/ProductLink";
 import SectionCard from "@/components/core/SectionCard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import HeraldLink from "@/features/herald/components/HeraldLink";
 import {
+  CHANNEL_COPY,
   TURN_OFF_REASON_LABELS,
+  alertChannel,
+  alertChannels,
   importReminder,
   lateUseSummary,
   senderProblem,
@@ -64,20 +68,29 @@ const SENDER_COPY: Record<SenderProblem, ReactNode> = {
   ),
 };
 
-/** A code the owner confirms by hand: created in Etsy, or turned off there */
+/**
+ * A code the owner confirms by hand: created in Etsy (or Halo), or turned
+ * off there
+ */
 interface CouponToConfirm {
   referralCodeId: string;
   code: string;
+  channel?: string | null;
   partnerId: string;
   partnerName: string;
 }
 
+/** Where a code is created and turned off, with Halo linked */
+const Place = ({ channel }: { channel?: string | null }) =>
+  alertChannel(channel) === "halo" ? <ProductLink product="halo" /> : "Etsy";
+
 /**
  * What needs the owner on the Partners overview: Etsy coupon orders not
- * imported yet, codes to create in Etsy and Etsy coupons to turn off (Etsy
- * has no coupon API, so the owner confirms each), codes used after they
- * stopped earning, and, for owners and admins, partner emails that cannot go
- * out
+ * imported yet, codes to create and turn off in Etsy or Halo (neither lets
+ * Mantle do it, so the owner confirms each; a referral link's code is never
+ * listed, since switching it off in Mantle is all it takes), codes used
+ * after they stopped earning, and, for owners and admins, partner emails
+ * that cannot go out
  */
 const PartnerAlerts = ({
   organizationId,
@@ -150,7 +163,14 @@ const PartnerAlerts = ({
     markingPartner?.dispatchHeldOn && markingEmail
       ? { name: partnerDisplayName(markingPartner), email: markingEmail }
       : null;
-  const markLive = markingLive ? markLiveCopy(markingLive.code, heldFor) : null;
+  const markLive = markingLive
+    ? markLiveCopy(markingLive.code, heldFor, alertChannel(markingLive.channel))
+    : null;
+  const confirmingCopy = CHANNEL_COPY[alertChannel(confirming?.channel)];
+  const createChannels = alertChannels(toCreate);
+  const turnOffChannels = alertChannels(coupons);
+  const lateChannels = alertChannels(lateUses);
+  const allCodes = alertChannels([...toCreate, ...coupons, ...lateUses]);
 
   const handleMarkedLive = async (send: boolean) => {
     if (!markingLive) return;
@@ -163,7 +183,7 @@ const PartnerAlerts = ({
       toast.success(
         sent && heldFor
           ? `${markingLive.code} marked live. ${dispatchResultMessage(sent, heldFor.email)}`
-          : `${markingLive.code} marked live in Etsy`,
+          : `${markingLive.code} marked live in ${CHANNEL_COPY[alertChannel(markingLive.channel)].place}`,
       );
       setMarkingLive(null);
     } catch (err) {
@@ -186,7 +206,7 @@ const PartnerAlerts = ({
           patch: { etsyCouponOffAt: new Date() },
         },
       });
-      toast.success(`${confirming.code} marked off in Etsy`);
+      toast.success(`${confirming.code} marked off in ${confirmingCopy.place}`);
       setConfirming(null);
     } catch (err) {
       toast.error(
@@ -247,14 +267,29 @@ const PartnerAlerts = ({
       )}
 
       {(toCreate.length > 0 || coupons.length > 0 || lateUses.length > 0) && (
-        <SectionCard title="Etsy coupons">
+        <SectionCard
+          title={allCodes === "etsy" ? "Etsy coupons" : "Discount codes"}
+        >
           <div className="space-y-5">
             {toCreate.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm">
-                  These codes are new. Create each coupon in Etsy (Etsy does not
-                  let Mantle do it), then mark it live here. Each partner's page
-                  has the steps.
+                  {createChannels === "mixed" ? (
+                    <>
+                      These codes are new. Create each one where it is used, a
+                      coupon in Etsy or a discount code in{" "}
+                      <ProductLink product="halo" /> (neither lets Mantle do
+                      it), then mark it live here.
+                    </>
+                  ) : createChannels === "halo" ? (
+                    <>
+                      These codes are new. Create each discount code in{" "}
+                      <ProductLink product="halo" />, then mark it live here.
+                    </>
+                  ) : (
+                    "These codes are new. Create each coupon in Etsy (Etsy does not let Mantle do it), then mark it live here."
+                  )}{" "}
+                  Each partner's page has the steps.
                 </p>
                 <ul className="divide-y divide-border">
                   {toCreate.map((coupon) => (
@@ -269,7 +304,7 @@ const PartnerAlerts = ({
                           <span className="font-mono font-semibold">
                             {coupon.code}
                           </span>{" "}
-                          in Etsy
+                          in <Place channel={coupon.channel} />
                         </p>
                         <p className="text-xs text-muted-foreground">
                           For{" "}
@@ -298,8 +333,21 @@ const PartnerAlerts = ({
             {coupons.length > 0 && (
               <div className="space-y-2">
                 <p className="text-sm">
-                  These codes stopped earning. Turn each coupon off in Etsy
-                  (Etsy does not let Mantle do it), then mark it here.
+                  {turnOffChannels === "mixed" ? (
+                    <>
+                      These codes stopped earning. Turn each one off where it is
+                      used, the coupon in Etsy or the discount code in{" "}
+                      <ProductLink product="halo" /> (neither lets Mantle do
+                      it), then mark it here.
+                    </>
+                  ) : turnOffChannels === "halo" ? (
+                    <>
+                      These codes stopped earning. Turn each discount code off
+                      in <ProductLink product="halo" />, then mark it here.
+                    </>
+                  ) : (
+                    "These codes stopped earning. Turn each coupon off in Etsy (Etsy does not let Mantle do it), then mark it here."
+                  )}
                 </p>
                 <ul className="divide-y divide-border">
                   {coupons.map((coupon) => (
@@ -324,7 +372,8 @@ const PartnerAlerts = ({
                         size="sm"
                         onClick={() => setConfirming(coupon)}
                       >
-                        Turned off in Etsy
+                        Turned off in{" "}
+                        {CHANNEL_COPY[alertChannel(coupon.channel)].place}
                       </Button>
                     </li>
                   ))}
@@ -336,8 +385,20 @@ const PartnerAlerts = ({
               <div className="space-y-2">
                 <p className="text-sm">
                   Orders still used these codes after they stopped earning. They
-                  are not credited; turn the coupon off in Etsy so buyers stop
-                  using it.
+                  are not credited;{" "}
+                  {lateChannels === "mixed" ? (
+                    <>
+                      turn each off in Etsy or <ProductLink product="halo" /> so
+                      buyers stop using it.
+                    </>
+                  ) : lateChannels === "halo" ? (
+                    <>
+                      turn the discount code off in{" "}
+                      <ProductLink product="halo" /> so buyers stop using it.
+                    </>
+                  ) : (
+                    "turn the coupon off in Etsy so buyers stop using it."
+                  )}
                 </p>
                 <ul className="divide-y divide-border">
                   {lateUses.map((use) => (
@@ -367,9 +428,9 @@ const PartnerAlerts = ({
         onOpenChange={(open) => {
           if (!open) setConfirming(null);
         }}
-        title={`Is the ${confirming?.code ?? ""} coupon off in Etsy?`}
+        title={`Is the ${confirming?.code ?? ""} ${confirmingCopy.noun} off in ${confirmingCopy.place}?`}
         description={`Mantle stops listing it once you confirm. If orders use ${confirming?.code ?? "the code"} again, it shows here again.`}
-        confirmLabel="Turned off in Etsy"
+        confirmLabel={`Turned off in ${confirmingCopy.place}`}
         variant="default"
         closeOnConfirm={false}
         loading={busy}

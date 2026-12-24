@@ -58,6 +58,11 @@ interface PartnerFormProps {
   organizationId: string;
   /** The program's Etsy shop, to show the partner's link */
   etsyShop?: string | null;
+  /**
+   * What pausing them does to their code on its channel (see codeOffClause),
+   * null for a referral link's code
+   */
+  codeOff?: string | null;
   /** Owners and admins set custom deals (commission rules) and record the signed agreement */
   canManage: boolean;
   /** The partner's status, when editing a removed partner (not editable here) */
@@ -81,6 +86,7 @@ const PartnerForm = ({
   onSubmit,
   organizationId,
   etsyShop,
+  codeOff = "their Etsy coupon is listed to turn off",
   canManage,
   removed = false,
   currentCustomRate = null,
@@ -241,7 +247,7 @@ const PartnerForm = ({
               label="Status"
               hint={
                 draft.status === "paused"
-                  ? "Paused: from the day you pause, their orders go to review instead of earning, their pending commissions are held, and their Etsy coupon is listed to turn off"
+                  ? `Paused: from the day you pause, their orders go to review instead of earning, ${codeOff ? `their pending commissions are held, and ${codeOff}` : "and their pending commissions are held"}`
                   : undefined
               }
             >

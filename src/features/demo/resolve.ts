@@ -11,6 +11,7 @@ import {
 } from "@/features/demo/fixtures";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
 import { shortCompanyName } from "@/features/partners/agreement";
+import { codeChannel } from "@/features/partners/codeChannel";
 import { formatRate } from "@/features/partners/levels";
 import { normalizeCode } from "@/features/partners/links";
 import {
@@ -823,20 +824,36 @@ const partnerStatements = (programId: unknown) => {
 };
 
 /**
- * Codes to create in Etsy, Etsy coupons to turn off, and codes used after
- * they stopped earning, the way the API lists them
+ * Codes to create in Etsy or Halo, Etsy coupons and Halo discount codes to
+ * turn off, and codes used after they stopped earning, the way the API lists
+ * them: each under the channel it really lives on, and a referral link's
+ * code never
  */
 const partnerCodeAlerts = () => {
-  const { referralCodes } = getDb();
+  const { referralCodes, partnerPrograms } = getDb();
   const today = localDateKey();
   const partnerOf = (code: Row) => find("partners", code.partnerId);
+  const channelOf = (code: Row) => {
+    const partner = partnerOf(code);
+    const program = partnerPrograms.find((p) => p.rowId === partner?.programId);
+    return codeChannel(code.channel as string | null, {
+      etsyShop: program?.etsyShop as string | null | undefined,
+      haloStoreId: program?.haloStoreId as string | null | undefined,
+      linkSite: program?.linkSite as string | null | undefined,
+    });
+  };
+  const listedCodes = referralCodes.flatMap((code) => {
+    const channel = channelOf(code);
+    return channel === "link" ? [] : [{ code, channel }];
+  });
 
-  const couponsToCreate = referralCodes.flatMap((code) =>
+  const couponsToCreate = listedCodes.flatMap(({ code, channel }) =>
     code.etsyCouponPending && code.active
       ? [
           {
             referralCodeId: code.rowId,
             code: code.code,
+            channel,
             partnerId: code.partnerId,
             partnerName: demoPartnerName(code.partnerId),
           },
@@ -844,9 +861,9 @@ const partnerCodeAlerts = () => {
       : [],
   );
 
-  const couponsToTurnOff = referralCodes.flatMap((code) => {
+  const couponsToTurnOff = listedCodes.flatMap(({ code, channel }) => {
     const partner = partnerOf(code);
-    if (!partner || code.channel !== "etsy" || code.etsyCouponOffAt) return [];
+    if (!partner || code.etsyCouponOffAt) return [];
 
     const reason = !code.active
       ? "code_off"
@@ -863,6 +880,7 @@ const partnerCodeAlerts = () => {
           {
             referralCodeId: code.rowId,
             code: code.code,
+            channel,
             partnerId: partner.rowId,
             partnerName: demoPartnerName(partner.rowId),
             reason,
@@ -871,7 +889,7 @@ const partnerCodeAlerts = () => {
       : [];
   });
 
-  const codesUsedAfterEnd = referralCodes.flatMap((code) => {
+  const codesUsedAfterEnd = listedCodes.flatMap(({ code, channel }) => {
     const days = Object.values((code.lateUses ?? {}) as Record<string, string>);
     const latestOn = days.sort().at(-1);
     const offOn = code.etsyCouponOffAt
@@ -883,6 +901,7 @@ const partnerCodeAlerts = () => {
       {
         referralCodeId: code.rowId,
         code: code.code,
+        channel,
         partnerId: code.partnerId,
         partnerName: demoPartnerName(code.partnerId),
         orders: days.length,
