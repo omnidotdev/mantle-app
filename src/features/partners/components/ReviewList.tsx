@@ -34,10 +34,15 @@ interface ReviewListProps {
 
 const BASE_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
+/** Held for an open chargeback: Mantle counts it again once the dispute is won */
+const DISPUTED = "disputed";
+
 /**
  * Orders held for review (refunds, edits, a partner's own order, another
- * currency). An owner or admin counts each, optionally with a corrected
- * base, or excludes it, which reverses its commission
+ * currency, a chargeback, unknown code coverage). An owner or admin counts
+ * each, optionally with a corrected base, or excludes it, which reverses its
+ * commission. A sale with an open chargeback cannot be counted until the
+ * dispute closes
  */
 const ReviewList = ({
   rows,
@@ -86,7 +91,7 @@ const ReviewList = ({
       {rows.length === 0 ? (
         <EmptyState
           title="Nothing to review"
-          description="Orders held back (refunds, edits, a partner's own order, another currency) show here after an import."
+          description="Orders held back (refunds, edits, a partner's own order, another currency, chargebacks) show here."
         />
       ) : (
         <ul className="divide-y divide-border">
@@ -115,12 +120,24 @@ const ReviewList = ({
                       row.reviewReason)
                     : "Held for review"}
                 </p>
+                {row.reviewReason === DISPUTED && (
+                  <p className="text-xs text-muted-foreground">
+                    It counts again on its own if the chargeback is won, and
+                    earns nothing if it is lost.
+                  </p>
+                )}
               </div>
               {canManage && (
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
                     size="sm"
+                    disabled={row.reviewReason === DISPUTED}
+                    title={
+                      row.reviewReason === DISPUTED
+                        ? "It can be counted once the chargeback closes"
+                        : undefined
+                    }
                     onClick={() => openCount(row)}
                   >
                     Count
@@ -178,7 +195,9 @@ const ReviewList = ({
           <p className="text-xs text-muted-foreground">
             {otherCurrency
               ? `This order is in ${counting?.currency}. Enter its item total after the discount in ${currency}.`
-              : "The item total after the discount. Correct it for a partial refund."}
+              : counting?.reviewReason === "coverage_unknown"
+                ? "The whole item total after the discount. Lower it to the items the code covers."
+                : "The item total after the discount. Correct it for a partial refund."}
           </p>
           {baseProblem && base.trim() !== "" && (
             <p className="text-xs text-destructive">{baseProblem}</p>

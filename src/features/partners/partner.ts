@@ -338,6 +338,8 @@ export const REVIEW_REASON_LABELS: Record<string, string> = {
   self_referral: "Their own order",
   currency: "Different currency",
   partner_paused: "Partner paused",
+  disputed: "Chargeback open",
+  coverage_unknown: "Items the code covers unknown",
 };
 
 export const REVERSAL_REASON_LABELS: Record<string, string> = {
@@ -345,6 +347,7 @@ export const REVERSAL_REASON_LABELS: Record<string, string> = {
   adjusted: "order adjusted",
   fraud: "fraud",
   self_referral: "their own order",
+  chargeback: "chargeback",
   other: "other",
 };
 
