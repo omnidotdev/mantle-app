@@ -227,6 +227,17 @@ export type CreatePartnerInput = {
   partner: PartnerInput;
 };
 
+/** All input for the create `PartnerNonCashItem` mutation. */
+export type CreatePartnerNonCashItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `PartnerNonCashItem` to be created by this mutation. */
+  partnerNonCashItem: PartnerNonCashItemInput;
+};
+
 /** All input for the create `PartnerProductPick` mutation. */
 export type CreatePartnerProductPickInput = {
   /**
@@ -439,6 +450,16 @@ export type DeletePartnerApplicationInput = {
 
 /** All input for the `deletePartner` mutation. */
 export type DeletePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deletePartnerNonCashItem` mutation. */
+export type DeletePartnerNonCashItemInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
@@ -757,6 +778,32 @@ export type PartnerInput = {
   startedOn?: Date | null | undefined;
   status?: string | null | undefined;
   taxFormStatus?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** An input for mutations affecting `PartnerNonCashItem` */
+export type PartnerNonCashItemInput = {
+  createdAt?: Date | null | undefined;
+  description: string;
+  givenOn: Date;
+  kind: string;
+  note?: string | null | undefined;
+  organizationId: string;
+  partnerId: string;
+  retailValue: string;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `PartnerNonCashItem`. Fields that are set will be updated. */
+export type PartnerNonCashItemPatch = {
+  createdAt?: Date | null | undefined;
+  description?: string | null | undefined;
+  givenOn?: Date | null | undefined;
+  kind?: string | null | undefined;
+  note?: string | null | undefined;
+  retailValue?: string | null | undefined;
+  rowId?: string | null | undefined;
   updatedAt?: Date | null | undefined;
 };
 
@@ -1253,6 +1300,18 @@ export type UpdatePartnerInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `Partner` being updated. */
   patch: PartnerPatch;
+  rowId: string;
+};
+
+/** All input for the `updatePartnerNonCashItem` mutation. */
+export type UpdatePartnerNonCashItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `PartnerNonCashItem` being updated. */
+  patch: PartnerNonCashItemPatch;
   rowId: string;
 };
 
@@ -1840,6 +1899,36 @@ export type PartnerPayoutsQueryVariables = Exact<{
 
 export type PartnerPayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, note: string | null, origin: string, statementSentAt: string | null, voidedAt: string | null, voidReason: string | null } | null> } | null };
 
+export type PartnerNonCashItemFieldsFragment = { rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null };
+
+export type PartnerNonCashItemsQueryVariables = Exact<{
+  partnerId: string;
+}>;
+
+
+export type PartnerNonCashItemsQuery = { partnerNonCashItems: { nodes: Array<{ rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null } | null> } | null };
+
+export type CreatePartnerNonCashItemMutationVariables = Exact<{
+  input: CreatePartnerNonCashItemInput;
+}>;
+
+
+export type CreatePartnerNonCashItemMutation = { createPartnerNonCashItem: { partnerNonCashItem: { rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null } | null } | null };
+
+export type UpdatePartnerNonCashItemMutationVariables = Exact<{
+  input: UpdatePartnerNonCashItemInput;
+}>;
+
+
+export type UpdatePartnerNonCashItemMutation = { updatePartnerNonCashItem: { partnerNonCashItem: { rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null } | null } | null };
+
+export type DeletePartnerNonCashItemMutationVariables = Exact<{
+  input: DeletePartnerNonCashItemInput;
+}>;
+
+
+export type DeletePartnerNonCashItemMutation = { deletePartnerNonCashItem: { deletedPartnerNonCashItemId: string | null } | null };
+
 export type ImportEtsyPartnerOrdersMutationVariables = Exact<{
   input: ImportEtsyPartnerOrdersInput;
 }>;
@@ -2354,6 +2443,16 @@ export const PartnerFieldsFragmentDoc = gql`
       ...ReferralCodeFields
     }
   }
+}
+    `;
+export const PartnerNonCashItemFieldsFragmentDoc = gql`
+    fragment PartnerNonCashItemFields on PartnerNonCashItem {
+  rowId
+  kind
+  description
+  retailValue
+  givenOn
+  note
 }
     `;
 export const PartnerApplicationFieldsFragmentDoc = gql`
@@ -3399,6 +3498,40 @@ export const PartnerPayoutsDocument = gql`
   }
 }
     `;
+export const PartnerNonCashItemsDocument = gql`
+    query PartnerNonCashItems($partnerId: UUID!) {
+  partnerNonCashItems(condition: { partnerId: $partnerId }) {
+    nodes {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+    ${PartnerNonCashItemFieldsFragmentDoc}`;
+export const CreatePartnerNonCashItemDocument = gql`
+    mutation CreatePartnerNonCashItem($input: CreatePartnerNonCashItemInput!) {
+  createPartnerNonCashItem(input: $input) {
+    partnerNonCashItem {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+    ${PartnerNonCashItemFieldsFragmentDoc}`;
+export const UpdatePartnerNonCashItemDocument = gql`
+    mutation UpdatePartnerNonCashItem($input: UpdatePartnerNonCashItemInput!) {
+  updatePartnerNonCashItem(input: $input) {
+    partnerNonCashItem {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+    ${PartnerNonCashItemFieldsFragmentDoc}`;
+export const DeletePartnerNonCashItemDocument = gql`
+    mutation DeletePartnerNonCashItem($input: DeletePartnerNonCashItemInput!) {
+  deletePartnerNonCashItem(input: $input) {
+    deletedPartnerNonCashItemId
+  }
+}
+    `;
 export const ImportEtsyPartnerOrdersDocument = gql`
     mutation ImportEtsyPartnerOrders($input: ImportEtsyPartnerOrdersInput!) {
   importEtsyPartnerOrders(input: $input) {
@@ -4395,6 +4528,18 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     PartnerPayouts(variables: PartnerPayoutsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerPayoutsQuery> {
       return withWrapper((wrappedRequestHeaders) => client.request<PartnerPayoutsQuery>({ document: PartnerPayoutsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerPayouts', 'query', variables);
+    },
+    PartnerNonCashItems(variables: PartnerNonCashItemsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<PartnerNonCashItemsQuery> {
+      return withWrapper((wrappedRequestHeaders) => client.request<PartnerNonCashItemsQuery>({ document: PartnerNonCashItemsDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'PartnerNonCashItems', 'query', variables);
+    },
+    CreatePartnerNonCashItem(variables: CreatePartnerNonCashItemMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<CreatePartnerNonCashItemMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<CreatePartnerNonCashItemMutation>({ document: CreatePartnerNonCashItemDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'CreatePartnerNonCashItem', 'mutation', variables);
+    },
+    UpdatePartnerNonCashItem(variables: UpdatePartnerNonCashItemMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<UpdatePartnerNonCashItemMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<UpdatePartnerNonCashItemMutation>({ document: UpdatePartnerNonCashItemDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'UpdatePartnerNonCashItem', 'mutation', variables);
+    },
+    DeletePartnerNonCashItem(variables: DeletePartnerNonCashItemMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<DeletePartnerNonCashItemMutation> {
+      return withWrapper((wrappedRequestHeaders) => client.request<DeletePartnerNonCashItemMutation>({ document: DeletePartnerNonCashItemDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'DeletePartnerNonCashItem', 'mutation', variables);
     },
     ImportEtsyPartnerOrders(variables: ImportEtsyPartnerOrdersMutationVariables, requestHeaders?: GraphQLClientRequestHeaders, signal?: RequestInit['signal']): Promise<ImportEtsyPartnerOrdersMutation> {
       return withWrapper((wrappedRequestHeaders) => client.request<ImportEtsyPartnerOrdersMutation>({ document: ImportEtsyPartnerOrdersDocument, variables, requestHeaders: { ...requestHeaders, ...wrappedRequestHeaders }, signal }), 'ImportEtsyPartnerOrders', 'mutation', variables);
