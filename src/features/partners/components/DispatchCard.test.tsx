@@ -11,6 +11,7 @@ const render = (patch: Partial<ComponentProps<typeof DispatchCard>> = {}) =>
     <DispatchCard
       state={{ kind: "not_sent" }}
       welcome="Not sent"
+      channel="etsy"
       canManage
       blocker={null}
       onDispatch={() => {}}
@@ -40,8 +41,29 @@ describe("DispatchCard", () => {
       welcome: "Held: waiting for code AUDREY in Etsy",
     });
     expect(html).toContain("Held: waiting for code AUDREY in Etsy");
+    expect(html).toContain("Create the code in Etsy");
     expect(html).toContain("mark it live on the Partners page");
     expect(html).not.toContain("Dispatch</button>");
+  });
+
+  test("links Halo for a Halo program's held code", () => {
+    const html = render({
+      state: { kind: "held", code: "AUDREY" },
+      welcome: "Held: waiting for code AUDREY in Halo",
+      channel: "halo",
+    });
+    expect(html).toMatch(/Create the code in <a [^>]*>Halo<\/a>/);
+    expect(html).not.toContain("Etsy");
+  });
+
+  test("never asks to create a referral link's code anywhere", () => {
+    const html = render({
+      state: { kind: "held", code: "AUDREY" },
+      welcome: "Held: waiting for code AUDREY",
+      channel: null,
+    });
+    expect(html).not.toContain("Etsy");
+    expect(html).not.toContain("Create the code");
   });
 
   test("shows when the welcome went out", () => {

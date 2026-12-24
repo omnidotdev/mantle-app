@@ -1,3 +1,5 @@
+import type { AlertChannel } from "./alerts";
+
 /**
  * Where a partner's code lives: an Etsy coupon, a Halo discount code, or the
  * code a referral link carries (a program with a link site and no Etsy shop
@@ -51,3 +53,22 @@ export const codeOffClause = (channel: CodeChannel): string | null =>
     : channel === "halo"
       ? "their discount code is listed to turn off"
       : null;
+
+/**
+ * Where a program's new codes are created by hand before they work: Etsy
+ * (no coupon API) or Halo (until Mantle creates its discounts). Null when a
+ * new code is live at once, as a referral link's code is, so nothing waits
+ * on it
+ */
+export const manualCodeChannel = (
+  program: ProgramChannels | null | undefined,
+): AlertChannel | null => {
+  if (named(program?.etsyShop)) return "etsy";
+  if (named(program?.haloStoreId)) return "halo";
+
+  return null;
+};
+
+/** Where a stored code is created by hand, or null for a referral link's */
+export const manualChannelOf = (channel: CodeChannel): AlertChannel | null =>
+  channel === "link" ? null : channel;

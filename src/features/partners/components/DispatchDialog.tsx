@@ -2,10 +2,12 @@ import { Input } from "@omnidotdev/thornberry/input";
 import { useEffect, useState } from "react";
 
 import ConfirmDialog from "@/components/ui/confirm-dialog";
+import CodePlace from "@/features/partners/components/CodePlace";
 import { firstName } from "@/features/partners/dispatch";
 import { normalizeCode } from "@/features/partners/links";
 
 import type { FormEvent } from "react";
+import type { AlertChannel } from "@/features/partners/alerts";
 
 interface DispatchDialogProps {
   open: boolean;
@@ -16,10 +18,13 @@ interface DispatchDialogProps {
   items: string[];
   /** They have no code yet, so one is made now */
   needsCode: boolean;
-  /** Their code exists but is not live in Etsy yet */
+  /** Their code exists but is not live on its channel yet */
   pendingCode: string | null;
-  /** The program sells on Etsy */
-  etsyProgram: boolean;
+  /**
+   * Where their code is created by hand before it works (Etsy or Halo), or
+   * null when it is live at once, as a referral link's code is
+   */
+  createIn: AlertChannel | null;
   busy: boolean;
   /** Dispatch with the typed code, or null for one named after them */
   onDispatch: (code: string | null) => void;
@@ -27,8 +32,8 @@ interface DispatchDialogProps {
 
 /**
  * Confirm dispatching a partner: who it goes to, exactly what is sent, an
- * optional code when they have none, and that on Etsy nothing is sent until
- * their code is live there
+ * optional code when they have none, and that on Etsy or Halo nothing is sent
+ * until their code is live there
  */
 const DispatchDialog = ({
   open,
@@ -38,7 +43,7 @@ const DispatchDialog = ({
   items,
   needsCode,
   pendingCode,
-  etsyProgram,
+  createIn,
   busy,
   onDispatch,
 }: DispatchDialogProps) => {
@@ -62,11 +67,24 @@ const DispatchDialog = ({
     submit();
   };
 
-  const etsyNote = pendingCode
-    ? `Their code ${pendingCode} is not live in Etsy yet, so nothing is sent now. Once you create it in Etsy and mark it live on the Partners page, you can send it all from there.`
-    : etsyProgram
-      ? "On Etsy, nothing is sent until their code is live in Etsy. A new code is listed on the Partners page to create there first."
-      : null;
+  // What a code still to create by hand holds back, if anything
+  const holdNote = pendingCode ? (
+    createIn ? (
+      <>
+        Their code {pendingCode} is not live in <CodePlace channel={createIn} />{" "}
+        yet, so nothing is sent now. Create it there, then mark it live on the
+        Partners page to send it all.
+      </>
+    ) : (
+      `Their code ${pendingCode} is not live yet, so nothing is sent now.`
+    )
+  ) : needsCode && createIn ? (
+    <>
+      Nothing is sent until their new code is live in{" "}
+      <CodePlace channel={createIn} />. It is listed on the Partners page to
+      create there first.
+    </>
+  ) : null;
 
   return (
     <ConfirmDialog
@@ -108,7 +126,7 @@ const DispatchDialog = ({
         </form>
       )}
 
-      {etsyNote && <p className="text-sm text-muted-foreground">{etsyNote}</p>}
+      {holdNote && <p className="text-sm text-muted-foreground">{holdNote}</p>}
     </ConfirmDialog>
   );
 };

@@ -2,15 +2,20 @@ import { Input } from "@omnidotdev/thornberry/input";
 import { useEffect, useState } from "react";
 
 import ConfirmDialog from "@/components/ui/confirm-dialog";
+import CodePlace from "@/features/partners/components/CodePlace";
 import { normalizeCode } from "@/features/partners/links";
 
 import type { FormEvent } from "react";
+import type { AlertChannel } from "@/features/partners/alerts";
 
 interface ApproveApplicationDialogProps {
   /** The applicant's name; the dialog is open while one is given */
   applicantName: string | null;
-  /** The program sells on Etsy, so the new code must be created there */
-  etsyProgram: boolean;
+  /**
+   * Where the new code must be created by hand (Etsy or Halo), or null when
+   * it is live at once, as a referral link's code is
+   */
+  createIn: AlertChannel | null;
   busy: boolean;
   onOpenChange: (open: boolean) => void;
   /** Approve with the typed code, or null for one named after them */
@@ -24,7 +29,7 @@ interface ApproveApplicationDialogProps {
  */
 const ApproveApplicationDialog = ({
   applicantName,
-  etsyProgram,
+  createIn,
   busy,
   onOpenChange,
   onApprove,
@@ -84,10 +89,10 @@ const ApproveApplicationDialog = ({
         {problem ? (
           <p className="text-xs text-destructive">{problem}</p>
         ) : (
-          etsyProgram && (
+          createIn && (
             <p className="text-xs text-muted-foreground">
               Their code is then listed on the Partners page until you create it
-              in Etsy and mark it live.
+              in <CodePlace channel={createIn} /> and mark it live.
             </p>
           )
         )}

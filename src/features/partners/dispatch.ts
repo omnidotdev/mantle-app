@@ -1,10 +1,14 @@
 import { formatDate } from "@/features/invoices/types/invoice";
+import { CHANNEL_COPY } from "@/features/partners/alerts";
+
+import type { AlertChannel } from "@/features/partners/alerts";
 
 /**
  * Dispatching a partner sends, in one step, their welcome email (their code
  * and link) and their onboarding (the agreement and a W-9 through Signet). On
- * an Etsy program a code not yet live in Etsy holds the dispatch: nothing is
- * sent until the owner marks the code live
+ * an Etsy or Halo program a code not yet live there holds the dispatch:
+ * nothing is sent until the owner creates it by hand and marks it live. A
+ * referral link's code is live at once, so it never holds one
  */
 
 interface DispatchFacts {
@@ -24,8 +28,8 @@ export const isDispatched = (partner: DispatchFacts) =>
   !!partner.welcomeSentOn && onboardingStarted(partner);
 
 /**
- * Where a partner's dispatch stands: done, held for a code not yet live in
- * Etsy, or not sent. A held dispatch whose code was marked live without
+ * Where a partner's dispatch stands: done, held for a code not yet live on
+ * its channel, or not sent. A held dispatch whose code was marked live without
  * sending counts as not sent, so it can be dispatched again
  */
 export type DispatchState =
@@ -35,7 +39,7 @@ export type DispatchState =
 
 export const dispatchState = (
   partner: DispatchFacts,
-  /** Their code waiting to be created in Etsy, if any */
+  /** Their code waiting to be created in Etsy or Halo, if any */
   pendingCode: string | null,
 ): DispatchState => {
   if (isDispatched(partner))
@@ -50,11 +54,15 @@ export const dispatchState = (
 export const welcomeLabel = (
   partner: DispatchFacts,
   pendingCode: string | null,
+  /** Where the pending code is created, or null when it is not created anywhere */
+  channel: AlertChannel | null,
 ): string => {
   if (partner.welcomeSentOn)
     return `Welcome sent ${formatDate(partner.welcomeSentOn)}`;
   if (partner.dispatchHeldOn && pendingCode)
-    return `Held: waiting for code ${pendingCode} in Etsy`;
+    return channel
+      ? `Held: waiting for code ${pendingCode} in ${CHANNEL_COPY[channel].place}`
+      : `Held: waiting for code ${pendingCode}`;
 
   return "Not sent";
 };
@@ -107,9 +115,13 @@ export const dispatchResultMessage = (
     onboardingSent: boolean;
   },
   email: string,
+  /** Where a held code is created, or null when it is not created anywhere */
+  channel: AlertChannel | null,
 ): string => {
   if (result.status === "held")
-    return `Create code ${result.code} in Etsy, then mark it live to send`;
+    return channel
+      ? `Create code ${result.code} in ${CHANNEL_COPY[channel].place}, then mark it live to send`
+      : `Nothing was sent: code ${result.code} is not live yet`;
   if (result.welcomeSent && result.onboardingSent)
     return `Welcome email and agreement sent to ${email}`;
   if (result.welcomeSent) return `Welcome email sent to ${email}`;
@@ -129,7 +141,7 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 export const markLiveCopy = (
   code: string,
   held: { name: string; email: string } | null,
-  channel: "etsy" | "halo" = "etsy",
+  channel: AlertChannel = "etsy",
 ): {
   title: string;
   description: string;
@@ -137,10 +149,7 @@ export const markLiveCopy = (
   /** Mark live without sending, offered beside sending */
   markOnlyLabel: string | null;
 } => {
-  const { place, noun } =
-    channel === "halo"
-      ? { place: "Halo", noun: "discount code" }
-      : { place: "Etsy", noun: "coupon" };
+  const { place, noun } = CHANNEL_COPY[channel];
   const exists = `Only confirm once the ${noun} ${code} exists in ${place}, or buyers using it get no discount.`;
 
   if (!held)

@@ -32,6 +32,8 @@ import { agreementVersionStatus } from "@/features/partners/agreement";
 import {
   codeChannel,
   codeOffClause,
+  manualChannelOf,
+  manualCodeChannel,
   programCodeChannel,
 } from "@/features/partners/codeChannel";
 import AgreementCard from "@/features/partners/components/AgreementCard";
@@ -364,8 +366,13 @@ const PartnerPage = () => {
     blanks: agreementBlanks,
   });
 
-  const pendingCode =
-    codes.find((c) => c.active && c.etsyCouponPending)?.code ?? null;
+  const pending = codes.find((c) => c.active && c.etsyCouponPending) ?? null;
+  const pendingCode = pending?.code ?? null;
+  // Where their code is created by hand: the pending code's channel, else
+  // where a new one would be (null when codes are live at once)
+  const createIn = pending
+    ? manualChannelOf(pending.channel)
+    : manualCodeChannel(program);
   const dispatch = dispatchState(partner, pendingCode);
   const dispatchBlocked = dispatchBlocker({ status: partner.status, email });
   const welcomeSender =
@@ -579,7 +586,7 @@ const PartnerPage = () => {
       });
       const sent = result.dispatchPartner?.dispatch;
       if (sent) {
-        const message = dispatchResultMessage(sent, email);
+        const message = dispatchResultMessage(sent, email, createIn);
         if (sent.status === "held") toast.info(message);
         else toast.success(message);
       }
@@ -758,7 +765,8 @@ const PartnerPage = () => {
 
           <DispatchCard
             state={dispatch}
-            welcome={welcomeLabel(partner, pendingCode)}
+            welcome={welcomeLabel(partner, pendingCode, createIn)}
+            channel={createIn}
             canManage={canManage}
             blocker={dispatchBlocked}
             onDispatch={() => setDispatchOpen(true)}
@@ -1098,7 +1106,7 @@ const PartnerPage = () => {
         items={dispatchItems({ partner, sender: welcomeSender })}
         needsCode={!codes.some((c) => c.active)}
         pendingCode={pendingCode}
-        etsyProgram={!!program?.etsyShop}
+        createIn={createIn}
         busy={busy}
         onDispatch={handleDispatch}
       />

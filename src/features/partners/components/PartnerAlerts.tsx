@@ -23,6 +23,7 @@ import {
   lateUseSummary,
   senderProblem,
 } from "@/features/partners/alerts";
+import CodePlace from "@/features/partners/components/CodePlace";
 import Notice from "@/features/partners/components/Notice";
 import {
   dispatchResultMessage,
@@ -79,10 +80,6 @@ interface CouponToConfirm {
   partnerId: string;
   partnerName: string;
 }
-
-/** Where a code is created and turned off, with Halo linked */
-const Place = ({ channel }: { channel?: string | null }) =>
-  alertChannel(channel) === "halo" ? <ProductLink product="halo" /> : "Etsy";
 
 /**
  * What needs the owner on the Partners overview: Etsy coupon orders not
@@ -182,7 +179,7 @@ const PartnerAlerts = ({
       const sent = result.confirmEtsyCoupon?.dispatch;
       toast.success(
         sent && heldFor
-          ? `${markingLive.code} marked live. ${dispatchResultMessage(sent, heldFor.email)}`
+          ? `${markingLive.code} marked live. ${dispatchResultMessage(sent, heldFor.email, alertChannel(markingLive.channel))}`
           : `${markingLive.code} marked live in ${CHANNEL_COPY[alertChannel(markingLive.channel)].place}`,
       );
       setMarkingLive(null);
@@ -304,7 +301,7 @@ const PartnerAlerts = ({
                           <span className="font-mono font-semibold">
                             {coupon.code}
                           </span>{" "}
-                          in <Place channel={coupon.channel} />
+                          in <CodePlace channel={coupon.channel} />
                         </p>
                         <p className="text-xs text-muted-foreground">
                           For{" "}

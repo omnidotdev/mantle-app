@@ -55,13 +55,33 @@ describe("dispatchState", () => {
 
 describe("welcomeLabel", () => {
   it("says when the welcome went out, or what it waits for", () => {
-    expect(welcomeLabel({ ...fresh, welcomeSentOn: "2026-12-10" }, null)).toBe(
-      "Welcome sent December 10, 2026",
-    );
     expect(
-      welcomeLabel({ ...fresh, dispatchHeldOn: "2026-12-12" }, "AUDREY"),
+      welcomeLabel({ ...fresh, welcomeSentOn: "2026-12-10" }, null, "etsy"),
+    ).toBe("Welcome sent December 10, 2026");
+    expect(
+      welcomeLabel(
+        { ...fresh, dispatchHeldOn: "2026-12-12" },
+        "AUDREY",
+        "etsy",
+      ),
     ).toBe("Held: waiting for code AUDREY in Etsy");
-    expect(welcomeLabel(fresh, null)).toBe("Not sent");
+    expect(welcomeLabel(fresh, null, "etsy")).toBe("Not sent");
+  });
+
+  it("names Halo for a Halo program's held code", () => {
+    expect(
+      welcomeLabel(
+        { ...fresh, dispatchHeldOn: "2026-12-12" },
+        "AUDREY",
+        "halo",
+      ),
+    ).toBe("Held: waiting for code AUDREY in Halo");
+  });
+
+  it("names no place for a code that is not created anywhere", () => {
+    expect(
+      welcomeLabel({ ...fresh, dispatchHeldOn: "2026-12-12" }, "AUDREY", null),
+    ).toBe("Held: waiting for code AUDREY");
   });
 });
 
@@ -102,28 +122,53 @@ describe("dispatchResultMessage", () => {
       dispatchResultMessage(
         { ...sent, welcomeSent: true, onboardingSent: true },
         "a@b.co",
+        "etsy",
       ),
     ).toBe("Welcome email and agreement sent to a@b.co");
     expect(
       dispatchResultMessage(
         { ...sent, welcomeSent: true, onboardingSent: false },
         "a@b.co",
+        "etsy",
       ),
     ).toBe("Welcome email sent to a@b.co");
   });
 
-  it("says what a held dispatch waits for", () => {
+  const held = {
+    status: "held",
+    code: "AUDREY",
+    welcomeSent: false,
+    onboardingSent: false,
+  };
+
+  it("says what a held dispatch waits for in Etsy", () => {
+    expect(dispatchResultMessage(held, "a@b.co", "etsy")).toBe(
+      "Create code AUDREY in Etsy, then mark it live to send",
+    );
+  });
+
+  it("names Halo for a Halo program's held code", () => {
+    expect(dispatchResultMessage(held, "a@b.co", "halo")).toBe(
+      "Create code AUDREY in Halo, then mark it live to send",
+    );
+  });
+
+  it("never asks to create a referral link's code anywhere", () => {
+    const message = dispatchResultMessage(held, "a@b.co", null);
+
+    expect(message).toBe("Nothing was sent: code AUDREY is not live yet");
+    expect(message).not.toContain("Etsy");
+    expect(message).not.toContain("Create");
+  });
+
+  it("says what went out for a referral link program", () => {
     expect(
       dispatchResultMessage(
-        {
-          status: "held",
-          code: "AUDREY",
-          welcomeSent: false,
-          onboardingSent: false,
-        },
+        { ...sent, welcomeSent: true, onboardingSent: true },
         "a@b.co",
+        null,
       ),
-    ).toBe("Create code AUDREY in Etsy, then mark it live to send");
+    ).toBe("Welcome email and agreement sent to a@b.co");
   });
 });
 
