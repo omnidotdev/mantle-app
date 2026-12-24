@@ -327,6 +327,47 @@ query PartnerPayouts($partnerId: UUID!, $first: Int, $after: Cursor) {
   }
 }
 
+# What a partner was given instead of cash, counted on their tax forms
+
+fragment PartnerNonCashItemFields on PartnerNonCashItem {
+  rowId
+  kind
+  description
+  retailValue
+  givenOn
+  note
+}
+
+query PartnerNonCashItems($partnerId: UUID!) {
+  partnerNonCashItems(condition: { partnerId: $partnerId }) {
+    nodes {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+
+mutation CreatePartnerNonCashItem($input: CreatePartnerNonCashItemInput!) {
+  createPartnerNonCashItem(input: $input) {
+    partnerNonCashItem {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+
+mutation UpdatePartnerNonCashItem($input: UpdatePartnerNonCashItemInput!) {
+  updatePartnerNonCashItem(input: $input) {
+    partnerNonCashItem {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+
+mutation DeletePartnerNonCashItem($input: DeletePartnerNonCashItemInput!) {
+  deletePartnerNonCashItem(input: $input) {
+    deletedPartnerNonCashItemId
+  }
+}
+
 # Import and payouts
 
 mutation ImportEtsyPartnerOrders($input: ImportEtsyPartnerOrdersInput!) {

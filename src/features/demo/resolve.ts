@@ -2192,6 +2192,8 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
     partnerFeed: { live: true, offReason: null, items: [] },
   }),
   PartnerSiteKeys: () => ({ apiKeys: { nodes: [] } }),
+  // Non-cash items are tax records, so the demo keeps none and records none
+  PartnerNonCashItems: () => ({ partnerNonCashItems: { nodes: [] } }),
   PartnerConversions: ({ partnerId }) => ({
     conversions: nodes(
       getDb()

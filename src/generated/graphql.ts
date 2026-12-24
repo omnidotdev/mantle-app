@@ -227,6 +227,17 @@ export type CreatePartnerInput = {
   partner: PartnerInput;
 };
 
+/** All input for the create `PartnerNonCashItem` mutation. */
+export type CreatePartnerNonCashItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** The `PartnerNonCashItem` to be created by this mutation. */
+  partnerNonCashItem: PartnerNonCashItemInput;
+};
+
 /** All input for the create `PartnerProductPick` mutation. */
 export type CreatePartnerProductPickInput = {
   /**
@@ -439,6 +450,16 @@ export type DeletePartnerApplicationInput = {
 
 /** All input for the `deletePartner` mutation. */
 export type DeletePartnerInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  rowId: string;
+};
+
+/** All input for the `deletePartnerNonCashItem` mutation. */
+export type DeletePartnerNonCashItemInput = {
   /**
    * An arbitrary string value with no semantic meaning. Will be included in the
    * payload verbatim. May be used to track mutations by the client.
@@ -757,6 +778,32 @@ export type PartnerInput = {
   startedOn?: Date | null | undefined;
   status?: string | null | undefined;
   taxFormStatus?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** An input for mutations affecting `PartnerNonCashItem` */
+export type PartnerNonCashItemInput = {
+  createdAt?: Date | null | undefined;
+  description: string;
+  givenOn: Date;
+  kind: string;
+  note?: string | null | undefined;
+  organizationId: string;
+  partnerId: string;
+  retailValue: string;
+  rowId?: string | null | undefined;
+  updatedAt?: Date | null | undefined;
+};
+
+/** Represents an update to a `PartnerNonCashItem`. Fields that are set will be updated. */
+export type PartnerNonCashItemPatch = {
+  createdAt?: Date | null | undefined;
+  description?: string | null | undefined;
+  givenOn?: Date | null | undefined;
+  kind?: string | null | undefined;
+  note?: string | null | undefined;
+  retailValue?: string | null | undefined;
+  rowId?: string | null | undefined;
   updatedAt?: Date | null | undefined;
 };
 
@@ -1253,6 +1300,18 @@ export type UpdatePartnerInput = {
   clientMutationId?: string | null | undefined;
   /** An object where the defined keys will be set on the `Partner` being updated. */
   patch: PartnerPatch;
+  rowId: string;
+};
+
+/** All input for the `updatePartnerNonCashItem` mutation. */
+export type UpdatePartnerNonCashItemInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: string | null | undefined;
+  /** An object where the defined keys will be set on the `PartnerNonCashItem` being updated. */
+  patch: PartnerNonCashItemPatch;
   rowId: string;
 };
 
@@ -1840,6 +1899,36 @@ export type PartnerPayoutsQueryVariables = Exact<{
 
 export type PartnerPayoutsQuery = { payouts: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, amount: string, currency: string, paidOn: string, method: string | null, reference: string | null, note: string | null, origin: string, statementSentAt: string | null, voidedAt: string | null, voidReason: string | null } | null> } | null };
 
+export type PartnerNonCashItemFieldsFragment = { rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null };
+
+export type PartnerNonCashItemsQueryVariables = Exact<{
+  partnerId: string;
+}>;
+
+
+export type PartnerNonCashItemsQuery = { partnerNonCashItems: { nodes: Array<{ rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null } | null> } | null };
+
+export type CreatePartnerNonCashItemMutationVariables = Exact<{
+  input: CreatePartnerNonCashItemInput;
+}>;
+
+
+export type CreatePartnerNonCashItemMutation = { createPartnerNonCashItem: { partnerNonCashItem: { rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null } | null } | null };
+
+export type UpdatePartnerNonCashItemMutationVariables = Exact<{
+  input: UpdatePartnerNonCashItemInput;
+}>;
+
+
+export type UpdatePartnerNonCashItemMutation = { updatePartnerNonCashItem: { partnerNonCashItem: { rowId: string, kind: string, description: string, retailValue: string, givenOn: string, note: string | null } | null } | null };
+
+export type DeletePartnerNonCashItemMutationVariables = Exact<{
+  input: DeletePartnerNonCashItemInput;
+}>;
+
+
+export type DeletePartnerNonCashItemMutation = { deletePartnerNonCashItem: { deletedPartnerNonCashItemId: string | null } | null };
+
 export type ImportEtsyPartnerOrdersMutationVariables = Exact<{
   input: ImportEtsyPartnerOrdersInput;
 }>;
@@ -2383,6 +2472,16 @@ export const PartnerFieldsFragmentDoc = new TypedDocumentString(`
   etsyCouponOffAt
   etsyCouponPending
 }`, {"fragmentName":"PartnerFields"});
+export const PartnerNonCashItemFieldsFragmentDoc = new TypedDocumentString(`
+    fragment PartnerNonCashItemFields on PartnerNonCashItem {
+  rowId
+  kind
+  description
+  retailValue
+  givenOn
+  note
+}
+    `, {"fragmentName":"PartnerNonCashItemFields"});
 export const PartnerApplicationFieldsFragmentDoc = new TypedDocumentString(`
     fragment PartnerApplicationFields on PartnerApplication {
   rowId
@@ -6665,6 +6764,200 @@ useSuspenseInfinitePartnerPayoutsQuery.getKey = (variables: PartnerPayoutsQueryV
 
 
 usePartnerPayoutsQuery.fetcher = (variables: PartnerPayoutsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerPayoutsQuery, PartnerPayoutsQueryVariables>(PartnerPayoutsDocument, variables, options);
+
+export const PartnerNonCashItemsDocument = new TypedDocumentString(`
+    query PartnerNonCashItems($partnerId: UUID!) {
+  partnerNonCashItems(condition: { partnerId: $partnerId }) {
+    nodes {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+    fragment PartnerNonCashItemFields on PartnerNonCashItem {
+  rowId
+  kind
+  description
+  retailValue
+  givenOn
+  note
+}`);
+
+export const usePartnerNonCashItemsQuery = <
+      TData = PartnerNonCashItemsQuery,
+      TError = unknown
+    >(
+      variables: PartnerNonCashItemsQueryVariables,
+      options?: Omit<UseQueryOptions<PartnerNonCashItemsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseQueryOptions<PartnerNonCashItemsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useQuery<PartnerNonCashItemsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerNonCashItems', variables],
+    queryFn: graphqlFetch<PartnerNonCashItemsQuery, PartnerNonCashItemsQueryVariables>(PartnerNonCashItemsDocument, variables),
+    ...options
+  }
+    )};
+
+usePartnerNonCashItemsQuery.getKey = (variables: PartnerNonCashItemsQueryVariables) => ['PartnerNonCashItems', variables];
+
+export const useSuspensePartnerNonCashItemsQuery = <
+      TData = PartnerNonCashItemsQuery,
+      TError = unknown
+    >(
+      variables: PartnerNonCashItemsQueryVariables,
+      options?: Omit<UseSuspenseQueryOptions<PartnerNonCashItemsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseQueryOptions<PartnerNonCashItemsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseQuery<PartnerNonCashItemsQuery, TError, TData>(
+      {
+    queryKey: ['PartnerNonCashItems', variables],
+    queryFn: graphqlFetch<PartnerNonCashItemsQuery, PartnerNonCashItemsQueryVariables>(PartnerNonCashItemsDocument, variables),
+    ...options
+  }
+    )};
+
+useSuspensePartnerNonCashItemsQuery.getKey = (variables: PartnerNonCashItemsQueryVariables) => ['PartnerNonCashItems', variables];
+
+export const useInfinitePartnerNonCashItemsQuery = <
+      TData = InfiniteData<PartnerNonCashItemsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerNonCashItemsQueryVariables,
+      options: Omit<UseInfiniteQueryOptions<PartnerNonCashItemsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseInfiniteQueryOptions<PartnerNonCashItemsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useInfiniteQuery<PartnerNonCashItemsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerNonCashItems.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerNonCashItemsQuery, PartnerNonCashItemsQueryVariables>(PartnerNonCashItemsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useInfinitePartnerNonCashItemsQuery.getKey = (variables: PartnerNonCashItemsQueryVariables) => ['PartnerNonCashItems.infinite', variables];
+
+export const useSuspenseInfinitePartnerNonCashItemsQuery = <
+      TData = InfiniteData<PartnerNonCashItemsQuery>,
+      TError = unknown
+    >(
+      variables: PartnerNonCashItemsQueryVariables,
+      options: Omit<UseSuspenseInfiniteQueryOptions<PartnerNonCashItemsQuery, TError, TData>, 'queryKey'> & { queryKey?: UseSuspenseInfiniteQueryOptions<PartnerNonCashItemsQuery, TError, TData>['queryKey'] }
+    ) => {
+    
+    return useSuspenseInfiniteQuery<PartnerNonCashItemsQuery, TError, TData>(
+      (() => {
+    const { queryKey: optionsQueryKey, ...restOptions } = options;
+    return {
+      queryKey: optionsQueryKey ?? ['PartnerNonCashItems.infinite', variables],
+      queryFn: (metaData) => graphqlFetch<PartnerNonCashItemsQuery, PartnerNonCashItemsQueryVariables>(PartnerNonCashItemsDocument, {...variables, ...(metaData.pageParam ?? {})})(),
+      ...restOptions
+    }
+  })()
+    )};
+
+useSuspenseInfinitePartnerNonCashItemsQuery.getKey = (variables: PartnerNonCashItemsQueryVariables) => ['PartnerNonCashItems.infinite', variables];
+
+
+usePartnerNonCashItemsQuery.fetcher = (variables: PartnerNonCashItemsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerNonCashItemsQuery, PartnerNonCashItemsQueryVariables>(PartnerNonCashItemsDocument, variables, options);
+
+export const CreatePartnerNonCashItemDocument = new TypedDocumentString(`
+    mutation CreatePartnerNonCashItem($input: CreatePartnerNonCashItemInput!) {
+  createPartnerNonCashItem(input: $input) {
+    partnerNonCashItem {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+    fragment PartnerNonCashItemFields on PartnerNonCashItem {
+  rowId
+  kind
+  description
+  retailValue
+  givenOn
+  note
+}`);
+
+export const useCreatePartnerNonCashItemMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<CreatePartnerNonCashItemMutation, TError, CreatePartnerNonCashItemMutationVariables, TContext>) => {
+    
+    return useMutation<CreatePartnerNonCashItemMutation, TError, CreatePartnerNonCashItemMutationVariables, TContext>(
+      {
+    mutationKey: ['CreatePartnerNonCashItem'],
+    mutationFn: (variables?: CreatePartnerNonCashItemMutationVariables) => graphqlFetch<CreatePartnerNonCashItemMutation, CreatePartnerNonCashItemMutationVariables>(CreatePartnerNonCashItemDocument, variables)(),
+    ...options
+  }
+    )};
+
+useCreatePartnerNonCashItemMutation.getKey = () => ['CreatePartnerNonCashItem'];
+
+
+useCreatePartnerNonCashItemMutation.fetcher = (variables: CreatePartnerNonCashItemMutationVariables, options?: RequestInit['headers']) => graphqlFetch<CreatePartnerNonCashItemMutation, CreatePartnerNonCashItemMutationVariables>(CreatePartnerNonCashItemDocument, variables, options);
+
+export const UpdatePartnerNonCashItemDocument = new TypedDocumentString(`
+    mutation UpdatePartnerNonCashItem($input: UpdatePartnerNonCashItemInput!) {
+  updatePartnerNonCashItem(input: $input) {
+    partnerNonCashItem {
+      ...PartnerNonCashItemFields
+    }
+  }
+}
+    fragment PartnerNonCashItemFields on PartnerNonCashItem {
+  rowId
+  kind
+  description
+  retailValue
+  givenOn
+  note
+}`);
+
+export const useUpdatePartnerNonCashItemMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<UpdatePartnerNonCashItemMutation, TError, UpdatePartnerNonCashItemMutationVariables, TContext>) => {
+    
+    return useMutation<UpdatePartnerNonCashItemMutation, TError, UpdatePartnerNonCashItemMutationVariables, TContext>(
+      {
+    mutationKey: ['UpdatePartnerNonCashItem'],
+    mutationFn: (variables?: UpdatePartnerNonCashItemMutationVariables) => graphqlFetch<UpdatePartnerNonCashItemMutation, UpdatePartnerNonCashItemMutationVariables>(UpdatePartnerNonCashItemDocument, variables)(),
+    ...options
+  }
+    )};
+
+useUpdatePartnerNonCashItemMutation.getKey = () => ['UpdatePartnerNonCashItem'];
+
+
+useUpdatePartnerNonCashItemMutation.fetcher = (variables: UpdatePartnerNonCashItemMutationVariables, options?: RequestInit['headers']) => graphqlFetch<UpdatePartnerNonCashItemMutation, UpdatePartnerNonCashItemMutationVariables>(UpdatePartnerNonCashItemDocument, variables, options);
+
+export const DeletePartnerNonCashItemDocument = new TypedDocumentString(`
+    mutation DeletePartnerNonCashItem($input: DeletePartnerNonCashItemInput!) {
+  deletePartnerNonCashItem(input: $input) {
+    deletedPartnerNonCashItemId
+  }
+}
+    `);
+
+export const useDeletePartnerNonCashItemMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<DeletePartnerNonCashItemMutation, TError, DeletePartnerNonCashItemMutationVariables, TContext>) => {
+    
+    return useMutation<DeletePartnerNonCashItemMutation, TError, DeletePartnerNonCashItemMutationVariables, TContext>(
+      {
+    mutationKey: ['DeletePartnerNonCashItem'],
+    mutationFn: (variables?: DeletePartnerNonCashItemMutationVariables) => graphqlFetch<DeletePartnerNonCashItemMutation, DeletePartnerNonCashItemMutationVariables>(DeletePartnerNonCashItemDocument, variables)(),
+    ...options
+  }
+    )};
+
+useDeletePartnerNonCashItemMutation.getKey = () => ['DeletePartnerNonCashItem'];
+
+
+useDeletePartnerNonCashItemMutation.fetcher = (variables: DeletePartnerNonCashItemMutationVariables, options?: RequestInit['headers']) => graphqlFetch<DeletePartnerNonCashItemMutation, DeletePartnerNonCashItemMutationVariables>(DeletePartnerNonCashItemDocument, variables, options);
 
 export const ImportEtsyPartnerOrdersDocument = new TypedDocumentString(`
     mutation ImportEtsyPartnerOrders($input: ImportEtsyPartnerOrdersInput!) {

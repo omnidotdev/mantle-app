@@ -44,6 +44,7 @@ import {
   BetaBadge,
   PartnerStatusBadge,
 } from "@/features/partners/components/Labels";
+import NonCashItems from "@/features/partners/components/NonCashItems";
 import Notice from "@/features/partners/components/Notice";
 import OnboardingCard from "@/features/partners/components/OnboardingCard";
 import {
@@ -106,6 +107,7 @@ import {
   useDeletePartnerMutation,
   useDeleteReferralCodeMutation,
   useDispatchPartnerMutation,
+  usePartnerNonCashItemsQuery,
   usePartnerQuery,
   usePartnerStatementsQuery,
   usePartnersQuery,
@@ -153,6 +155,7 @@ const PartnerPage = () => {
   );
   const { data: conversionsData } = useAllPartnerConversions({ partnerId });
   const { data: payoutsData } = useAllPartnerPayouts({ partnerId });
+  const { data: nonCashData } = usePartnerNonCashItemsQuery({ partnerId });
 
   const [editing, setEditing] = useState<PartnerDraft | null>(null);
   const [saving, setSaving] = useState(false);
@@ -370,7 +373,11 @@ const PartnerPage = () => {
     profileData?.organizationSettings?.nodes[0]?.email?.trim() ||
     null;
 
-  const canDelete = conversions.length === 0 && payouts.length === 0;
+  // A partner with a tax record (payments, or what they were given) stays
+  const canDelete =
+    conversions.length === 0 &&
+    payouts.length === 0 &&
+    (nonCashData?.partnerNonCashItems?.nodes.length ?? 0) === 0;
   const blocks = partnerBlocks(partner);
   const usedCodes = usedCodeIds(
     codes,
@@ -943,6 +950,15 @@ const PartnerPage = () => {
             onSendStatement={canManage ? handleSendStatement : undefined}
             sendingId={sendingStatement}
           />
+          {organizationId && (
+            <NonCashItems
+              organizationId={organizationId}
+              partnerId={partner.rowId}
+              partnerName={name}
+              currency={currency}
+              canManage={canManage}
+            />
+          )}
           <AgreementCard
             partnerName={name}
             current={agreement}
