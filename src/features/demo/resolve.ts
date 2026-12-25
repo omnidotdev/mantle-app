@@ -15,6 +15,10 @@ import { codeChannel } from "@/features/partners/codeChannel";
 import { formatRate } from "@/features/partners/levels";
 import { normalizeCode } from "@/features/partners/links";
 import {
+  LINK_MONTHS_REQUIRED,
+  needsRecurringMonths,
+} from "@/features/partners/program";
+import {
   customDeal,
   followsDefault,
   noticeDate,
@@ -1367,6 +1371,21 @@ I just sent you the agreement and a W-9 through a secure signing link. It takes 
   ],
 };
 
+/**
+ * Refuse a program whose partners share a link without recurring months, as
+ * the API does (mantle-api `linkProgramMonthsRefusal`)
+ */
+const assertDemoLinkMonths = (program: Record<string, unknown>) => {
+  const channels = {
+    etsyShop: program.etsyShop as string | null | undefined,
+    haloStoreId: program.haloStoreId as string | null | undefined,
+    linkSite: program.linkSite as string | null | undefined,
+  };
+  const months = Number(program.recurringMonths ?? 0);
+  if (needsRecurringMonths(channels) && !(months >= 1))
+    throw demoError(LINK_MONTHS_REQUIRED, "RECURRING_MONTHS_REQUIRED");
+};
+
 /** A code typed in a request, normalized, or null when none was given */
 const askedDemoCode = (value: unknown): string | null => {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -2010,18 +2029,27 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
 
   // Partners
   PartnerPrograms: () => ({ partnerPrograms: nodes(getDb().partnerPrograms) }),
-  CreatePartnerProgram: (vars) => ({
-    createPartnerProgram: create("partnerPrograms", "partnerProgram")(vars),
-  }),
-  UpdatePartnerProgram: (vars) => ({
-    updatePartnerProgram: {
-      partnerProgram: update(
-        "partnerPrograms",
-        input(vars).rowId,
-        input(vars).patch,
-      ),
-    },
-  }),
+  // A link program needs recurring months, as the API refuses one without
+  CreatePartnerProgram: (vars) => {
+    assertDemoLinkMonths(
+      (input(vars).partnerProgram ?? {}) as Record<string, unknown>,
+    );
+
+    return {
+      createPartnerProgram: create("partnerPrograms", "partnerProgram")(vars),
+    };
+  },
+  UpdatePartnerProgram: (vars) => {
+    const { rowId } = input(vars);
+    const patch = input(vars).patch as Record<string, unknown>;
+    assertDemoLinkMonths({ ...find("partnerPrograms", rowId), ...patch });
+
+    return {
+      updatePartnerProgram: {
+        partnerProgram: update("partnerPrograms", rowId, patch),
+      },
+    };
+  },
   CommissionRules: () => ({ commissionRules: nodes(getDb().commissionRules) }),
   SetCommissionRule: (vars) => ({
     setCommissionRule: { commissionRule: setDemoCommissionRule(input(vars)) },

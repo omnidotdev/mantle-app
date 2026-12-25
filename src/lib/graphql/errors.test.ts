@@ -179,6 +179,18 @@ describe("Partners errors", () => {
     );
   });
 
+  test("a link program without recurring months says what to add", () => {
+    const message =
+      "A program whose partners share a link needs Recurring months: how many months a referred customer earns commission";
+
+    expect(
+      partnerErrorMessage(
+        apiError(message, "RECURRING_MONTHS_REQUIRED"),
+        fallback,
+      ),
+    ).toBe(message);
+  });
+
   test("an application that cannot be approved or declined explains why", () => {
     const refusals: [string, string][] = [
       ["A code is 1 to 20 letters and digits, e.g. AUDREY.", "INVALID_CODE"],

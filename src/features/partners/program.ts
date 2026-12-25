@@ -2,6 +2,7 @@ import {
   DEFAULT_AGREEMENT,
   shortCompanyName,
 } from "@/features/partners/agreement";
+import { programCodeChannel } from "@/features/partners/codeChannel";
 import { validateLevels } from "@/features/partners/levels";
 import {
   dateInput,
@@ -50,8 +51,9 @@ export interface ProgramDraft {
    */
   linkSite: string;
   /**
-   * Months a referred customer's payments keep earning from their first;
-   * empty when only the first payment earns
+   * Months a referred customer's payments keep earning from their first.
+   * Required on a link program (see `needsRecurringMonths`), whose agreement
+   * states them
    */
   recurringMonths: string;
   /**
@@ -200,6 +202,21 @@ const UUID_PATTERN =
 const linkSiteOf = (value: string) =>
   value.trim().toLowerCase().replace(/\/+$/, "");
 
+/**
+ * Whether the program needs recurring months: one whose partners share a
+ * link (a link site, with no Etsy shop and no Halo store), as mantle-api
+ * `linkProgramMonthsRefusal` reads it, since its agreement states them
+ */
+export const needsRecurringMonths = (draft: {
+  etsyShop?: string | null;
+  haloStoreId?: string | null;
+  linkSite?: string | null;
+}): boolean => programCodeChannel(draft) === "link";
+
+/** Why a link program cannot be saved without recurring months, as the API says it */
+export const LINK_MONTHS_REQUIRED =
+  "A program whose partners share a link needs Recurring months: how many months a referred customer earns commission";
+
 /** What to fix before saving, in plain words, or null */
 export const validateProgramDraft = (draft: ProgramDraft): string | null => {
   if (!draft.name.trim()) return "Give the program a name";
@@ -256,8 +273,9 @@ export const validateProgramDraft = (draft: ProgramDraft): string | null => {
     months &&
     (!isWhole(months) || Number(months) < 1 || Number(months) > 120)
   ) {
-    return "Recurring months must be a whole number from 1 to 120, or empty for the first payment only";
+    return "Recurring months must be a whole number from 1 to 120";
   }
+  if (!months && needsRecurringMonths(draft)) return LINK_MONTHS_REQUIRED;
 
   const haloStoreId = draft.haloStoreId.trim();
   if (haloStoreId && !UUID_PATTERN.test(haloStoreId)) {
