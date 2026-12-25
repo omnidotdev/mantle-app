@@ -1822,7 +1822,7 @@ const setDemoCommissionRule = (values: Record<string, unknown>) => {
   const day = String(effectiveOn);
 
   if (
-    day < today &&
+    day <= today &&
     db.conversions.some(
       (c) =>
         c.programId === programId &&
@@ -1831,7 +1831,7 @@ const setDemoCommissionRule = (values: Record<string, unknown>) => {
     )
   )
     throw demoError(
-      "Sales were already made on or after that day, and they keep the terms they were made under. Choose today or a later day",
+      "Sales were already made on or after that day, and they keep the terms they were made under. Choose a later day",
       "RULE_CHANGE_BACKDATED",
     );
 
