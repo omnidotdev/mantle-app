@@ -1,7 +1,7 @@
 import { formatDate } from "@/features/invoices/types/invoice";
 import { CHANNEL_COPY } from "@/features/partners/alerts";
 
-import type { LinkedProduct } from "@/components/core/ProductLink";
+import type { CopyPart } from "@/components/core/LinkedCopy";
 import type { AlertChannel } from "@/features/partners/alerts";
 
 /**
@@ -92,7 +92,7 @@ export const dispatchBlocker = ({
  */
 export interface DispatchItem {
   key: "welcome" | "onboarding";
-  parts: (string | { product: LinkedProduct })[];
+  parts: CopyPart[];
 }
 
 /** What a dispatch sends, as the confirmation lists it */

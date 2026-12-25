@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { copyKey } from "@/components/core/LinkedCopy";
 import {
   etsyCodeSteps,
   etsyCouponLink,
@@ -65,10 +66,12 @@ describe("haloStoreLink", () => {
 
 describe("haloCodeSteps", () => {
   it("lists the Halo steps with the code and percent filled in", () => {
-    const steps = haloCodeSteps({ code: "MIA", discountPercent: 15 });
+    const steps = haloCodeSteps({ code: "MIA", discountPercent: 15 }).map(
+      copyKey,
+    );
 
     expect(steps[0]).toBe(
-      "In Halo, open the store, then Marketing > Discounts",
+      "In [halo], open the store, then Marketing > Discounts",
     );
     expect(steps.join("\n")).toContain("MIA");
     expect(steps.join("\n")).toContain("Percentage and the value to 15");

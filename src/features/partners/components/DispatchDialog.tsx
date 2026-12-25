@@ -1,7 +1,7 @@
 import { Input } from "@omnidotdev/thornberry/input";
 import { useEffect, useState } from "react";
 
-import ProductLink from "@/components/core/ProductLink";
+import LinkedCopy from "@/components/core/LinkedCopy";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import CodePlace from "@/features/partners/components/CodePlace";
 import { firstName } from "@/features/partners/dispatch";
@@ -106,13 +106,7 @@ const DispatchDialog = ({
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {items.map((item) => (
           <li key={item.key}>
-            {item.parts.map((part) =>
-              typeof part === "string" ? (
-                part
-              ) : (
-                <ProductLink key={part.product} product={part.product} />
-              ),
-            )}
+            <LinkedCopy parts={item.parts} />
           </li>
         ))}
       </ul>

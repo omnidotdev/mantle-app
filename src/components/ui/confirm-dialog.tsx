@@ -19,7 +19,8 @@ interface ConfirmDialogProps {
   title: string;
   /** Beside the title, e.g. an "Admin only" label */
   badge?: ReactNode;
-  description: string;
+  /** Text, or copy with links in it (e.g. a linked product name) */
+  description: ReactNode;
   onConfirm: () => void;
   confirmLabel?: string;
   variant?: "danger" | "default";

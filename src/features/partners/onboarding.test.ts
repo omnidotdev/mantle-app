@@ -114,8 +114,9 @@ describe("onboardingBlocker", () => {
 
 describe("onboardingConfirmText", () => {
   it("names the partner and their email", () => {
-    expect(onboardingConfirmText("Jane Doe", "jane@example.com")).toBe(
-      "Signet will email Jane Doe at jane@example.com the partner agreement and a W-9 to sign. Once they sign, Signet emails you to countersign the agreement.",
-    );
+    expect(onboardingConfirmText("Jane Doe", "jane@example.com")).toEqual([
+      { product: "signet" },
+      " will email Jane Doe at jane@example.com the partner agreement and a W-9 to sign. Once they sign, Signet emails you to countersign the agreement.",
+    ]);
   });
 });

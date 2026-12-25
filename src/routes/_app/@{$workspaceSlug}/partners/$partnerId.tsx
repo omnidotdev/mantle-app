@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import BackLink from "@/components/core/BackLink";
 import EmptyState from "@/components/core/EmptyState";
+import LinkedCopy from "@/components/core/LinkedCopy";
 import LoadingState from "@/components/core/LoadingState";
 import MobileActionBar from "@/components/core/MobileActionBar";
 import PageContainer from "@/components/core/PageContainer";
@@ -1077,7 +1078,9 @@ const PartnerPage = () => {
         open={onboardingOpen}
         onOpenChange={setOnboardingOpen}
         title={`Send onboarding to ${name}?`}
-        description={onboardingConfirmText(name, email ?? "")}
+        description={
+          <LinkedCopy parts={onboardingConfirmText(name, email ?? "")} />
+        }
         confirmLabel="Send"
         variant="default"
         closeOnConfirm={false}

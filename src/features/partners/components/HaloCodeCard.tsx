@@ -1,3 +1,4 @@
+import LinkedCopy, { copyKey } from "@/components/core/LinkedCopy";
 import ProductLink from "@/components/core/ProductLink";
 import SectionCard from "@/components/core/SectionCard";
 import { haloCodeSteps } from "@/features/partners/links";
@@ -22,7 +23,9 @@ const HaloCodeCard = ({
       </p>
       <ol className="list-decimal space-y-1.5 pl-5">
         {haloCodeSteps({ code, discountPercent }).map((step) => (
-          <li key={step}>{step}</li>
+          <li key={copyKey(step)}>
+            <LinkedCopy parts={step} />
+          </li>
         ))}
       </ol>
     </div>

@@ -5,6 +5,10 @@ import { join, relative } from "node:path";
 import { parse } from "@babel/parser";
 
 import { dispatchItems } from "@/features/partners/dispatch";
+import { haloCodeSteps } from "@/features/partners/links";
+import { onboardingConfirmText } from "@/features/partners/onboarding";
+
+import type { CopyPart } from "@/components/core/LinkedCopy";
 
 /**
  * Every mention of another Omni product in copy a person reads is a link to
@@ -150,26 +154,60 @@ describe("product mentions in copy", () => {
 });
 
 /**
- * Copy built outside JSX and rendered as list items, which the JSX walk above
- * cannot see. Each names a product only as a `{ product }` part, which the
- * component renders as a `ProductLink`
+ * Copy built outside JSX (in `.ts` files) and rendered through `LinkedCopy`,
+ * which the JSX walk above cannot see. Each line names a product as a
+ * `{ product }` part, which renders as a `ProductLink`. A second mention of a
+ * product already linked in the same line may stay plain, as in JSX
  */
-describe("product mentions in copy lists", () => {
-  it("link Signet in what a dispatch sends", () => {
-    const items = dispatchItems({
+const COPY_LINES: [source: string, lines: CopyPart[][]][] = [
+  [
+    "features/partners/dispatch.ts dispatchItems",
+    dispatchItems({
       partner: { status: "approved" },
       sender: "partners@shop.co",
-    });
-    const bare = items.flatMap((item) =>
-      item.parts.filter(
-        (part): part is string =>
-          typeof part === "string" && PRODUCTS.test(part),
-      ),
-    );
+    }).map((item) => item.parts),
+  ],
+  [
+    "features/partners/onboarding.ts onboardingConfirmText",
+    [onboardingConfirmText("Jane Doe", "jane@example.com")],
+  ],
+  [
+    "features/partners/links.ts haloCodeSteps",
+    haloCodeSteps({ code: "MIA", discountPercent: 15 }),
+  ],
+];
 
-    expect(bare).toEqual([]);
-    expect(items.flatMap((item) => item.parts)).toContainEqual({
-      product: "signet",
-    });
+/** Product names a line mentions in plain text without linking them */
+const bareInLine = (line: CopyPart[]): string[] => {
+  const linked = new Set(
+    line.flatMap((part) =>
+      typeof part === "string" ? [] : [part.product.toLowerCase()],
+    ),
+  );
+
+  return line.flatMap((part) =>
+    typeof part === "string"
+      ? [...part.matchAll(new RegExp(PRODUCTS, "g"))]
+          .map((match) => match[0])
+          .filter((name) => !linked.has(name.toLowerCase()))
+      : [],
+  );
+};
+
+describe("product mentions in copy built outside JSX", () => {
+  it.each(COPY_LINES)("link every Omni product %s names", (_, lines) => {
+    expect(lines.flatMap(bareInLine)).toEqual([]);
+  });
+
+  it("flags a plain mention with no link in its line", () => {
+    expect(bareInLine(["Sign through Signet"])).toEqual(["Signet"]);
+    expect(bareInLine([{ product: "signet" }, ", then Signet"])).toEqual([]);
+  });
+
+  it("is checked on lines that name a product", () => {
+    for (const [, lines] of COPY_LINES)
+      expect(
+        lines.some((line) => line.some((part) => typeof part !== "string")),
+      ).toBe(true);
   });
 });
