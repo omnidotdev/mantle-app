@@ -1,6 +1,7 @@
 import { Input } from "@omnidotdev/thornberry/input";
 import { useEffect, useState } from "react";
 
+import LinkedCopy from "@/components/core/LinkedCopy";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import CodePlace from "@/features/partners/components/CodePlace";
 import { firstName } from "@/features/partners/dispatch";
@@ -8,6 +9,7 @@ import { normalizeCode } from "@/features/partners/links";
 
 import type { FormEvent } from "react";
 import type { AlertChannel } from "@/features/partners/alerts";
+import type { DispatchItem } from "@/features/partners/dispatch";
 
 interface DispatchDialogProps {
   open: boolean;
@@ -15,7 +17,7 @@ interface DispatchDialogProps {
   name: string;
   email: string;
   /** What goes out, one line each (`dispatchItems`) */
-  items: string[];
+  items: DispatchItem[];
   /** They have no code yet, so one is made now */
   needsCode: boolean;
   /** Their code exists but is not live on its channel yet */
@@ -103,7 +105,9 @@ const DispatchDialog = ({
     >
       <ul className="list-disc space-y-1 pl-5 text-sm">
         {items.map((item) => (
-          <li key={item}>{item}</li>
+          <li key={item.key}>
+            <LinkedCopy parts={item.parts} />
+          </li>
         ))}
       </ul>
 

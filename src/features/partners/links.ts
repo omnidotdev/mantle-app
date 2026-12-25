@@ -1,3 +1,5 @@
+import type { CopyPart } from "@/components/core/LinkedCopy";
+
 /** Longest code the API accepts */
 const MAX_CODE_LENGTH = 20;
 
@@ -72,14 +74,22 @@ export const haloCodeSteps = ({
 }: {
   code: string;
   discountPercent: number;
-}): string[] => [
-  "In Halo, open the store, then Marketing > Discounts",
-  "Choose New discount",
-  `Enter the code ${code}. Name codes after the partner, not the discount, so they keep working if the discount changes`,
-  `Set the type to Percentage and the value to ${discountPercent}`,
-  "To leave some products out, set Applies to to the products or collections the code covers (Halo Pro and Team plans). The partner earns only on those",
-  "Leave Ends At empty so the code has no end date, keep it Active, then save",
-  "Make sure no other store discount beats a partner code",
+}): CopyPart[][] => [
+  ["In ", { product: "halo" }, ", open the store, then Marketing > Discounts"],
+  ["Choose New discount"],
+  [
+    `Enter the code ${code}. Name codes after the partner, not the discount, so they keep working if the discount changes`,
+  ],
+  [`Set the type to Percentage and the value to ${discountPercent}`],
+  [
+    "To leave some products out, set Applies to to the products or collections the code covers (",
+    { product: "halo" },
+    " Pro and Team plans). The partner earns only on those",
+  ],
+  [
+    "Leave Ends At empty so the code has no end date, keep it Active, then save",
+  ],
+  ["Make sure no other store discount beats a partner code"],
 ];
 
 /**

@@ -7,8 +7,13 @@ import { useState } from "react";
 import ProductLink from "@/components/core/ProductLink";
 import SectionCard from "@/components/core/SectionCard";
 import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import HeraldLink from "@/features/herald/components/HeraldLink";
+import {
+  AGREEMENT_BLANKS,
+  standardAgreement,
+} from "@/features/partners/agreement";
 import AgreementText from "@/features/partners/components/AgreementText";
 import { etsyCouponLink, haloStoreLink } from "@/features/partners/links";
 import {
@@ -50,7 +55,10 @@ const Field = ({
 interface ProgramFormProps {
   draft: ProgramDraft;
   onDraftChange: (draft: ProgramDraft) => void;
-  /** Put the standard agreement back */
+  /**
+   * Put the standard agreement for the program's type back, once the user
+   * confirms replacing the draft's text
+   */
   onResetTerms: () => void;
   /** Mantle's welcome email and the blanks it may hold, once loaded */
   welcomeDefault?: {
@@ -90,6 +98,7 @@ const ProgramForm = ({
   effectiveOn,
 }: ProgramFormProps) => {
   const [termsView, setTermsView] = useState<TermsView>("edit");
+  const [resetOpen, setResetOpen] = useState(false);
 
   const set = <K extends keyof ProgramDraft>(key: K, value: ProgramDraft[K]) =>
     onDraftChange({ ...draft, [key]: value });
@@ -118,6 +127,9 @@ const ProgramForm = ({
   const customWelcome = !!(
     draft.welcomeSubject.trim() || draft.welcomeMessage.trim()
   );
+
+  const standardKind =
+    standardAgreement(draft).kind === "link" ? "link-program" : "shop";
 
   return (
     <form
@@ -457,7 +469,7 @@ const ProgramForm = ({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={onResetTerms}
+                  onClick={() => setResetOpen(true)}
                 >
                   <RotateCcwIcon />
                   Use the standard agreement
@@ -487,13 +499,12 @@ const ProgramForm = ({
             )}
             <p className="text-xs text-muted-foreground">
               Each partner's agreement fills its blanks from your workspace
-              settings ([COMPANY NAME], [BRAND], [STATE OF FORMATION], [ENTITY
-              TYPE], [PRIVACY URL]), this program ([DISCOUNT], [RATE], [HOLD
-              DAYS], [MINIMUM], [SHOP], [LINK], [VERSION]), the partner
-              ([PARTNER NAME], [CODE], [START DATE], [PAYMENT METHOD]) and
-              whoever sends it ([SIGNER NAME], with [SIGNER TITLE] from your
-              settings: who countersigns for the company). It is never sent with
-              a blank left.
+              settings ({AGREEMENT_BLANKS.workspace.join(", ")}), this program (
+              {AGREEMENT_BLANKS.program.join(", ")}), the partner (
+              {AGREEMENT_BLANKS.partner.join(", ")}) and whoever sends it, who
+              countersigns for the company ([SIGNER NAME], [SIGNER TITLE] from
+              your settings, and [SIGNER] for both, e.g. "Jane Doe, Owner"). It
+              is never sent with a blank left.
             </p>
             <p className="text-xs text-muted-foreground">
               The standard agreement is a starting point, not legal advice.
@@ -624,6 +635,16 @@ const ProgramForm = ({
           </div>
         </SectionCard>
       </fieldset>
+
+      {/* Rendered in a portal, so its buttons never submit the form */}
+      <ConfirmDialog
+        open={resetOpen}
+        onOpenChange={setResetOpen}
+        title={`Replace the agreement with the standard ${standardKind} agreement?`}
+        description="The agreement text in this draft is replaced with the standard one, and any changes you made to it are lost. This cannot be undone."
+        confirmLabel="Replace agreement"
+        onConfirm={onResetTerms}
+      />
     </form>
   );
 };

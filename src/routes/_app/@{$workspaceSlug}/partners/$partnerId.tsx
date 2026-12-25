@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import BackLink from "@/components/core/BackLink";
 import EmptyState from "@/components/core/EmptyState";
+import LinkedCopy from "@/components/core/LinkedCopy";
 import LoadingState from "@/components/core/LoadingState";
 import MobileActionBar from "@/components/core/MobileActionBar";
 import PageContainer from "@/components/core/PageContainer";
@@ -756,10 +757,10 @@ const PartnerPage = () => {
           {blocks.includes("tax_form") && (
             <Notice
               icon={FileWarningIcon}
-              title="Tax form needed before the first payment"
+              title="W-9 needed before the first payment"
             >
-              Tax form: {TAX_FORM_LABELS[partner.taxFormStatus]}. US partners
-              send a W-9, others a W-8BEN.
+              W-9: {TAX_FORM_LABELS[partner.taxFormStatus]}. Partners are US
+              taxpayers and send a W-9.
             </Notice>
           )}
 
@@ -1077,7 +1078,9 @@ const PartnerPage = () => {
         open={onboardingOpen}
         onOpenChange={setOnboardingOpen}
         title={`Send onboarding to ${name}?`}
-        description={onboardingConfirmText(name, email ?? "")}
+        description={
+          <LinkedCopy parts={onboardingConfirmText(name, email ?? "")} />
+        }
         confirmLabel="Send"
         variant="default"
         closeOnConfirm={false}

@@ -1,5 +1,7 @@
 import { formatDate } from "@/features/invoices/types/invoice";
 
+import type { CopyPart } from "@/components/core/LinkedCopy";
+
 /**
  * Where a partner's onboarding stands: the agreement signed (through Signet,
  * countersigned, or recorded by hand), signed by the partner and waiting for
@@ -87,6 +89,11 @@ export const onboardingBlocker = ({
   return null;
 };
 
-/** What the confirmation says will happen */
-export const onboardingConfirmText = (name: string, email: string): string =>
-  `Signet will email ${name} at ${email} the partner agreement and a W-9 to sign. Once they sign, Signet emails you to countersign the agreement.`;
+/** What the confirmation says will happen, with Signet linked */
+export const onboardingConfirmText = (
+  name: string,
+  email: string,
+): CopyPart[] => [
+  { product: "signet" },
+  ` will email ${name} at ${email} the partner agreement and a W-9 to sign. Once they sign, Signet emails you to countersign the agreement.`,
+];

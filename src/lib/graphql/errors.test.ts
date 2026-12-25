@@ -138,13 +138,22 @@ describe("Partners errors", () => {
   test("ledger refusals keep their plain explanation", () => {
     expect(
       partnerErrorMessage(
+        apiError("Nothing is owed to this partner", "NOTHING_OWED"),
+        fallback,
+      ),
+    ).toBe("Nothing is owed to this partner");
+  });
+
+  test("a missing tax form asks for a W-9 only", () => {
+    expect(
+      partnerErrorMessage(
         apiError(
           "Record their W-9 or W-8BEN before paying",
           "TAX_FORM_MISSING",
         ),
         fallback,
       ),
-    ).toBe("Record their W-9 or W-8BEN before paying");
+    ).toBe("Record their W-9 before paying");
   });
 
   test("a taken or used code explains itself", () => {

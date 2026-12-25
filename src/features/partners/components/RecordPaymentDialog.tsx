@@ -94,7 +94,7 @@ const RecordPaymentDialog = ({
   const blocker = !agreementReady
     ? "Record when they signed the partner agreement first"
     : !taxReady
-      ? "Record their W-9 or W-8BEN first"
+      ? "Record their W-9 first"
       : null;
   const { title, description } = payoutDialogCopy({
     partnerName: row?.name ?? "this partner",

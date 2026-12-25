@@ -76,7 +76,6 @@ const PARTNER_PLAIN_CODES = new Set([
   "INVALID_AMOUNT",
   "INVALID_DATE",
   "INVALID_REASON",
-  "TAX_FORM_MISSING",
   "DISCLOSURE_UNCHECKED",
   "NOTHING_OWED",
   "BELOW_MINIMUM",
@@ -129,6 +128,9 @@ export const partnerErrorMessage = (err: unknown, fallback: string): string => {
       return "Only workspace owners and admins can change this.";
     case "NOT_FOUND":
       return "This record no longer exists. Reload the page.";
+    // Partners are US taxpayers, so only a W-9 is asked for
+    case "TAX_FORM_MISSING":
+      return "Record their W-9 before paying";
   }
 
   if (code && PARTNER_PLAIN_CODES.has(code)) {
