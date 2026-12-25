@@ -4,6 +4,8 @@ import { join, relative } from "node:path";
 
 import { parse } from "@babel/parser";
 
+import { dispatchItems } from "@/features/partners/dispatch";
+
 /**
  * Every mention of another Omni product in copy a person reads is a link to
  * that product (`ProductLink`, `HeraldLink`), so nobody has to go looking for
@@ -13,7 +15,8 @@ import { parse } from "@babel/parser";
  * links, form labels name fields, and strings passed through a call (a toast,
  * a formatter) are not checked
  */
-const PRODUCTS = /\b(Signet|Herald|Keystone|Blink|Folio|Fractal|Gatekeeper|Halo)\b/;
+const PRODUCTS =
+  /\b(Signet|Herald|Keystone|Blink|Folio|Fractal|Gatekeeper|Halo)\b/;
 
 const SRC = join(import.meta.dir, "..");
 
@@ -143,5 +146,30 @@ const bareMentions = (file: string): string[] => {
 describe("product mentions in copy", () => {
   it("link every Omni product they name", () => {
     expect(tsxFiles(SRC).flatMap(bareMentions)).toEqual([]);
+  });
+});
+
+/**
+ * Copy built outside JSX and rendered as list items, which the JSX walk above
+ * cannot see. Each names a product only as a `{ product }` part, which the
+ * component renders as a `ProductLink`
+ */
+describe("product mentions in copy lists", () => {
+  it("link Signet in what a dispatch sends", () => {
+    const items = dispatchItems({
+      partner: { status: "approved" },
+      sender: "partners@shop.co",
+    });
+    const bare = items.flatMap((item) =>
+      item.parts.filter(
+        (part): part is string =>
+          typeof part === "string" && PRODUCTS.test(part),
+      ),
+    );
+
+    expect(bare).toEqual([]);
+    expect(items.flatMap((item) => item.parts)).toContainEqual({
+      product: "signet",
+    });
   });
 });

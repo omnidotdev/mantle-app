@@ -1,6 +1,7 @@
 import { formatDate } from "@/features/invoices/types/invoice";
 import { CHANNEL_COPY } from "@/features/partners/alerts";
 
+import type { LinkedProduct } from "@/components/core/ProductLink";
 import type { AlertChannel } from "@/features/partners/alerts";
 
 /**
@@ -85,6 +86,15 @@ export const dispatchBlocker = ({
   return null;
 };
 
+/**
+ * One line of what a dispatch sends: its text, with each Omni product it
+ * names as a `{ product }` part, so the confirmation links it
+ */
+export interface DispatchItem {
+  key: "welcome" | "onboarding";
+  parts: (string | { product: LinkedProduct })[];
+}
+
 /** What a dispatch sends, as the confirmation lists it */
 export const dispatchItems = ({
   partner,
@@ -93,16 +103,28 @@ export const dispatchItems = ({
   partner: DispatchFacts;
   /** The address the welcome comes from */
   sender: string | null;
-}): string[] => [
+}): DispatchItem[] => [
   ...(partner.welcomeSentOn
     ? []
     : [
-        `A welcome email with their code and link${sender ? `, from ${sender}` : ""}`,
+        {
+          key: "welcome" as const,
+          parts: [
+            `A welcome email with their code and link${sender ? `, from ${sender}` : ""}`,
+          ],
+        },
       ]),
   ...(onboardingStarted(partner)
     ? []
     : [
-        "The partner agreement and a W-9 to sign through Signet. You countersign after they sign.",
+        {
+          key: "onboarding" as const,
+          parts: [
+            "The partner agreement and a W-9 to sign through ",
+            { product: "signet" as const },
+            ". You countersign after they sign.",
+          ],
+        },
       ]),
 ];
 

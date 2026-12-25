@@ -756,10 +756,10 @@ const PartnerPage = () => {
           {blocks.includes("tax_form") && (
             <Notice
               icon={FileWarningIcon}
-              title="Tax form needed before the first payment"
+              title="W-9 needed before the first payment"
             >
-              Tax form: {TAX_FORM_LABELS[partner.taxFormStatus]}. US partners
-              send a W-9, others a W-8BEN.
+              W-9: {TAX_FORM_LABELS[partner.taxFormStatus]}. Partners are US
+              taxpayers and send a W-9.
             </Notice>
           )}
 

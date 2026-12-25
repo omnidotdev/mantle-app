@@ -299,7 +299,7 @@ const PartnerForm = ({
             hint={
               draft.taxFormStatus === "received"
                 ? undefined
-                : "Tax form needed before the first payment (W-9, or W-8BEN outside the US)"
+                : "A W-9 is needed before the first payment"
             }
           >
             <OptionsSelect

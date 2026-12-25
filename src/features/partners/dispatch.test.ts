@@ -102,15 +102,32 @@ describe("dispatchItems", () => {
     expect(
       dispatchItems({ partner: fresh, sender: "partners@shop.co" }),
     ).toEqual([
-      "A welcome email with their code and link, from partners@shop.co",
-      "The partner agreement and a W-9 to sign through Signet. You countersign after they sign.",
+      {
+        key: "welcome",
+        parts: [
+          "A welcome email with their code and link, from partners@shop.co",
+        ],
+      },
+      {
+        key: "onboarding",
+        parts: [
+          "The partner agreement and a W-9 to sign through ",
+          { product: "signet" },
+          ". You countersign after they sign.",
+        ],
+      },
     ]);
     expect(
       dispatchItems({
         partner: { ...fresh, onboardingDocumentId: "doc-1" },
         sender: null,
       }),
-    ).toEqual(["A welcome email with their code and link"]);
+    ).toEqual([
+      {
+        key: "welcome",
+        parts: ["A welcome email with their code and link"],
+      },
+    ]);
   });
 });
 

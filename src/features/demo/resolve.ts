@@ -1660,10 +1660,7 @@ const recordDemoPayout = (vars: Vars) => {
       "AGREEMENT_UNSIGNED",
     );
   if (partner.taxFormStatus !== "received")
-    throw demoError(
-      "Record their W-9 or W-8BEN before paying",
-      "TAX_FORM_MISSING",
-    );
+    throw demoError("Record their W-9 before paying", "TAX_FORM_MISSING");
   if (values.disclosureChecked !== true)
     throw demoError(
       "Confirm their recent posts say they earn from their code",

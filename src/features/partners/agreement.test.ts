@@ -1,12 +1,15 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  AGREEMENT_BLANKS,
   DEFAULT_AGREEMENT,
+  LINK_AGREEMENT,
   agreementVersionStatus,
   agreementView,
   coverText,
   replaceCommission,
   shortCompanyName,
+  standardAgreement,
 } from "./agreement";
 
 describe("shortCompanyName", () => {
@@ -54,6 +57,82 @@ describe("DEFAULT_AGREEMENT", () => {
     expect(cover).not.toContain("Signature:");
     expect(cover.endsWith("by talking first.\n")).toBe(true);
     expect(cover).not.toContain("Version");
+  });
+});
+
+describe("LINK_AGREEMENT", () => {
+  it("is the link-program template, for sign-ups paid by subscription", () => {
+    expect(LINK_AGREEMENT.startsWith("# [BRAND] Partner Agreement\n")).toBe(
+      true,
+    );
+    expect(LINK_AGREEMENT).toContain("## 1. Your link and commission");
+    expect(LINK_AGREEMENT).toContain("[MONTHS]");
+    expect(LINK_AGREEMENT).not.toMatch(/\$\d|\d+%/);
+  });
+
+  it("shares the shop agreement's signature blocks", () => {
+    const signatures = (text: string) => text.slice(text.indexOf("Signature:"));
+
+    expect(signatures(LINK_AGREEMENT)).toBe(signatures(DEFAULT_AGREEMENT));
+    expect(coverText(LINK_AGREEMENT)).not.toContain("Signature:");
+  });
+});
+
+describe("standardAgreement", () => {
+  it("gives a link program the link-program agreement", () => {
+    expect(standardAgreement({ linkSite: "https://omni.dev" })).toEqual({
+      kind: "link",
+      terms: LINK_AGREEMENT,
+    });
+  });
+
+  it("gives a shop program the shop agreement, even with a link site", () => {
+    expect(standardAgreement({ linkSite: "" }).terms).toBe(DEFAULT_AGREEMENT);
+    expect(
+      standardAgreement({ etsyShop: "northwind", linkSite: "https://x.dev" }),
+    ).toEqual({ kind: "shop", terms: DEFAULT_AGREEMENT });
+    expect(
+      standardAgreement({ haloStoreId: "store-1", linkSite: "https://x.dev" })
+        .kind,
+    ).toBe("shop");
+  });
+});
+
+describe("AGREEMENT_BLANKS", () => {
+  const listed: string[] = Object.values(AGREEMENT_BLANKS).flat();
+
+  it("lists every blank the API fills", () => {
+    // Mirrors mantle-api `AGREEMENT_PLACEHOLDERS`, less the legacy `[10]`
+    expect([...listed].sort()).toEqual(
+      [
+        "[BRAND]",
+        "[COMPANY NAME]",
+        "[STATE OF FORMATION]",
+        "[ENTITY TYPE]",
+        "[PARTNER NAME]",
+        "[START DATE]",
+        "[CODE]",
+        "[DISCOUNT]",
+        "[SHOP]",
+        "[LINK]",
+        "[RATE]",
+        "[MONTHS]",
+        "[HOLD DAYS]",
+        "[PAYMENT METHOD]",
+        "[MINIMUM]",
+        "[PRIVACY URL]",
+        "[VERSION]",
+        "[SIGNER]",
+        "[SIGNER NAME]",
+        "[SIGNER TITLE]",
+      ].sort(),
+    );
+  });
+
+  it("covers every blank either standard agreement uses", () => {
+    for (const terms of [DEFAULT_AGREEMENT, LINK_AGREEMENT])
+      for (const blank of terms.match(/\[[A-Z ]+\]/g) ?? [])
+        expect(listed).toContain(blank);
   });
 });
 

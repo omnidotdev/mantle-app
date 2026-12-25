@@ -14,8 +14,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { formatDate } from "@/features/invoices/types/invoice";
 import {
-  DEFAULT_AGREEMENT,
   replaceCommission,
+  standardAgreement,
 } from "@/features/partners/agreement";
 import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
 import ProgramForm, {
@@ -144,7 +144,7 @@ const ProgramPage = () => {
 
   const handleResetTerms = () => {
     if (!draft) return;
-    setDraft({ ...draft, terms: DEFAULT_AGREEMENT });
+    setDraft({ ...draft, terms: standardAgreement(draft).terms });
   };
 
   const handleSave = async () => {
