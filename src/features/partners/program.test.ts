@@ -3,8 +3,10 @@ import { describe, expect, it } from "bun:test";
 import { DEFAULT_AGREEMENT } from "./agreement";
 import {
   DEFAULT_LEVEL_ROWS,
+  LINK_MONTHS_REQUIRED,
   defaultProgramDraft,
   draftRule,
+  needsRecurringMonths,
   programDraftFromRecord,
   programInput,
   ruleChanged,
@@ -144,18 +146,46 @@ describe("validateProgramDraft", () => {
       "Enter the site partners link to as https://, e.g. https://omni.dev",
     );
     expect(
-      validateProgramDraft({ ...fresh(), linkSite: " https://Omni.dev/ " }),
+      validateProgramDraft({
+        ...fresh(),
+        linkSite: " https://Omni.dev/ ",
+        recurringMonths: "12",
+      }),
     ).toBeNull();
   });
 
   it("keeps recurring months whole, from 1 to 120", () => {
     for (const recurringMonths of ["0", "121", "1.5", "x"])
       expect(validateProgramDraft({ ...fresh(), recurringMonths })).toBe(
-        "Recurring months must be a whole number from 1 to 120, or empty for the first payment only",
+        "Recurring months must be a whole number from 1 to 120",
       );
     expect(
       validateProgramDraft({ ...fresh(), recurringMonths: "12" }),
     ).toBeNull();
+  });
+
+  it("needs recurring months on a program whose partners share a link", () => {
+    const link = { ...fresh(), linkSite: "https://omni.dev" };
+    expect(needsRecurringMonths(link)).toBe(true);
+    expect(validateProgramDraft(link)).toBe(
+      "A program whose partners share a link needs Recurring months: how many months a referred customer earns commission",
+    );
+    expect(validateProgramDraft({ ...link, recurringMonths: " " })).toBe(
+      LINK_MONTHS_REQUIRED,
+    );
+    expect(validateProgramDraft({ ...link, recurringMonths: "12" })).toBeNull();
+
+    // A code program keeps its codes on Etsy or Halo, and states no months
+    const etsy = { ...link, etsyShop: "northwindgoods" };
+    expect(needsRecurringMonths(etsy)).toBe(false);
+    expect(validateProgramDraft(etsy)).toBeNull();
+    expect(
+      needsRecurringMonths({
+        ...link,
+        haloStoreId: "1b2c3d4e-5f6a-4b8c-9d0e-1f2a3b4c5d6e",
+      }),
+    ).toBe(false);
+    expect(needsRecurringMonths(fresh())).toBe(false);
   });
 });
 

@@ -1138,4 +1138,29 @@ describe("demo partner terms", () => {
     });
     expect(resendPartnerStatement.payout.statementSentAt).not.toBeNull();
   });
+
+  it("refuses a link program without recurring months, as the API does", async () => {
+    const message =
+      "A program whose partners share a link needs Recurring months: how many months a referred customer earns commission";
+
+    await expect(
+      resolveDemoOperation("mutation UpdatePartnerProgram($input: X!) { x }", {
+        input: {
+          rowId: await programId(),
+          patch: { etsyShop: null, linkSite: "https://omni.dev" },
+        },
+      }),
+    ).rejects.toThrow(message);
+    await expect(
+      resolveDemoOperation("mutation CreatePartnerProgram($input: X!) { x }", {
+        input: {
+          partnerProgram: {
+            organizationId: "demo",
+            name: "Referrals",
+            linkSite: "https://omni.dev",
+          },
+        },
+      }),
+    ).rejects.toThrow(message);
+  });
 });

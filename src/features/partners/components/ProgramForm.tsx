@@ -18,6 +18,7 @@ import AgreementText from "@/features/partners/components/AgreementText";
 import { etsyCouponLink, haloStoreLink } from "@/features/partners/links";
 import {
   DEFAULT_LEVEL_ROWS,
+  needsRecurringMonths,
   unknownWelcomeBlanks,
 } from "@/features/partners/program";
 import { RULE_CHANGE_HINT } from "@/features/partners/rules";
@@ -130,6 +131,7 @@ const ProgramForm = ({
 
   const standardKind =
     standardAgreement(draft).kind === "link" ? "link-program" : "shop";
+  const monthsRequired = needsRecurringMonths(draft);
 
   return (
     <form
@@ -274,7 +276,11 @@ const ProgramForm = ({
             <Field
               id="program-recurring-months"
               label="Recurring months"
-              hint="How long a referred customer's payments keep earning. Empty: their first payment only"
+              hint={
+                monthsRequired
+                  ? "Required when partners share a link: how many months a referred customer earns commission"
+                  : "How many months a referred customer earns commission, when partners share a link"
+              }
             >
               <Input
                 id="program-recurring-months"
@@ -283,6 +289,7 @@ const ProgramForm = ({
                 min="1"
                 max="120"
                 step="1"
+                required={monthsRequired}
                 value={draft.recurringMonths}
                 onChange={(e) => set("recurringMonths", e.target.value)}
               />
