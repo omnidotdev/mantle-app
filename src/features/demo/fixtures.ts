@@ -1055,7 +1055,8 @@ const partnerRows: PartnerRow[] = [
   },
 ];
 
-// [partner index, Etsy order id, sale date, base, state, review reason, commission status]
+// [partner index, order id, sale date, base, state, review reason, commission
+// status, Halo order facts (an Etsy order when absent)]
 const conversionRows: [
   number,
   string,
@@ -1064,6 +1065,7 @@ const conversionRows: [
   "counted" | "review" | "excluded",
   string | null,
   "pending" | "approved" | "paid" | "reversed" | null,
+  Record<string, number>?,
 ][] = [
   [0, "3518240117", "2026-08-14", 120, "counted", null, "paid"],
   [0, "3521877302", "2026-08-29", 96, "counted", null, "paid"],
@@ -1074,6 +1076,17 @@ const conversionRows: [
   [1, "3540127755", "2026-10-21", 45, "counted", null, "pending"],
   [1, "3541902263", "2026-11-08", 30, "review", "refunded", null],
   [1, "3544736190", "2026-11-18", 90, "counted", null, "pending"],
+  // Partly refunded, with shipping on the charge: waits for the base left
+  [
+    2,
+    "4f7c2a91-5d3e-4b8a-9e61-2c0d8b7a3f15",
+    "2026-11-24",
+    48,
+    "review",
+    "refunded",
+    null,
+    { charged: 56, refunded: 16, creditedBase: 48, shipping: 8 },
+  ],
   [2, "3523351170", "2026-09-04", 80, "counted", null, "paid"],
   [2, "3528846613", "2026-09-19", 60, "excluded", null, "reversed"],
 ];
@@ -1297,6 +1310,7 @@ const createPartnerData = (people: Row[]) => {
     state,
     reason,
     status,
+    facts,
   ] of conversionRows) {
     const partner = partners[index];
     const code = referralCodes[index];
@@ -1307,8 +1321,8 @@ const createPartnerData = (people: Row[]) => {
       partnerId: partner?.rowId,
       referralCodeId: code?.rowId,
       code: code?.code,
-      channel: "etsy",
-      source: "csv",
+      channel: facts ? "halo" : "etsy",
+      source: facts ? "event" : "csv",
       attribution: "code",
       externalOrderId: orderId,
       occurredOn: d(date),
@@ -1319,7 +1333,7 @@ const createPartnerData = (people: Row[]) => {
       decidedBy: null,
       decidedAt: null,
       note: null,
-      facts: {},
+      facts: facts ?? {},
       createdAt: ts("2026-11-20"),
       updatedAt: ts("2026-11-20"),
     };

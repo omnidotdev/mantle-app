@@ -431,6 +431,8 @@ query ReviewConversions($organizationId: String!, $first: Int, $after: Cursor) {
       baseAmount
       currency
       reviewReason
+      # refunded and creditedBase mark a sale held after a partial refund
+      facts
     }
   }
 }
