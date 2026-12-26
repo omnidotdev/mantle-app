@@ -1711,6 +1711,29 @@ const recordDemoPayout = (vars: Vars) => {
       `Owed $${dollars(owed)} is below the $${dollars(minimum)} minimum; it carries over`,
       "BELOW_MINIMUM",
     );
+  // A typed amount pays whole commissions, oldest first, as the API requires
+  if (explicit && amount !== owed) {
+    const whole: number[] = [];
+    let covered = 0;
+    for (const commission of approvedOldestFirst(partner.rowId)) {
+      covered += cents(commission.amount);
+      whole.push(covered);
+    }
+    whole.push(owed);
+
+    if (!whole.includes(amount)) {
+      const below = whole.filter((value) => value < amount);
+      const above = whole.filter((value) => value > amount);
+      const choices = [
+        ...(below.length ? [Math.max(...below)] : []),
+        ...(above.length ? [Math.min(...above)] : []),
+      ];
+      throw demoError(
+        `Pay ${choices.map((value) => `$${dollars(value)}`).join(" or ")} so every commission is paid whole`,
+        "SPLITS_COMMISSION",
+      );
+    }
+  }
 
   const payout = insert("payouts", {
     organizationId: partner.organizationId,
