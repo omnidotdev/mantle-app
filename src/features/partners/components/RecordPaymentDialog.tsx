@@ -83,7 +83,10 @@ const RecordPaymentDialog = ({
 
   const owed = row?.owed ?? "0.00";
   const amount = draft.amount.trim() || owed;
-  const amountProblem = payoutAmountProblem(draft.amount, owed, currency);
+  const amountProblem = payoutAmountProblem(draft.amount, owed, currency, {
+    approved,
+    unmatched,
+  });
   const finalPayment = !!row?.finalPayment;
   // A final payment pays the whole balance even below the minimum
   const belowMinimum =

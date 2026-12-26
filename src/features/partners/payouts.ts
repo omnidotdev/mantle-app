@@ -91,11 +91,54 @@ export const paidCommissionCount = ({
 
 const AMOUNT_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
 
+/**
+ * Why a typed amount would pay part of a commission, or null. Mirrors the
+ * API: an amount must pay whole approved commissions, oldest first, after
+ * unmatched earlier payments, or be the whole balance
+ */
+export const splitsCommissionProblem = ({
+  amountCents,
+  owedCents,
+  approved,
+  unmatchedCents,
+  format,
+}: {
+  amountCents: number;
+  owedCents: number;
+  approved: string[];
+  unmatchedCents: number;
+  format: (amountCents: number) => string;
+}): string | null => {
+  if (amountCents === owedCents) return null;
+
+  const whole: number[] = [];
+  let covered = 0;
+  for (const commission of approved) {
+    covered += cents(commission);
+    if (covered - unmatchedCents > 0) whole.push(covered - unmatchedCents);
+  }
+  whole.push(owedCents);
+  if (whole.includes(amountCents)) return null;
+
+  const below = whole.filter((value) => value < amountCents);
+  const above = whole.filter((value) => value > amountCents);
+  const choices = [
+    ...(below.length ? [Math.max(...below)] : []),
+    ...(above.length ? [Math.min(...above)] : []),
+  ];
+
+  return `Pay ${choices.map(format).join(" or ")} so every commission is paid whole`;
+};
+
 /** Why a typed payment amount cannot be used, or null (empty pays all owed) */
 export const payoutAmountProblem = (
   value: string,
   owed: string,
   currency: string,
+  { approved, unmatched }: { approved: string[]; unmatched: string } = {
+    approved: [],
+    unmatched: "0.00",
+  },
 ): string | null => {
   const amount = value.trim();
   if (!amount) return null;
@@ -105,7 +148,13 @@ export const payoutAmountProblem = (
   if (cents(amount) > cents(owed))
     return `This is more than the ${formatCurrency(owed, currency)} owed`;
 
-  return null;
+  return splitsCommissionProblem({
+    amountCents: cents(amount),
+    owedCents: cents(owed),
+    approved,
+    unmatchedCents: cents(unmatched),
+    format: (value) => formatCurrency(dollars(value), currency),
+  });
 };
 
 /** The record-payment dialog's title and description */
@@ -123,9 +172,9 @@ export const payoutDialogCopy = ({
   title: `Record a ${formatCurrency(amount, currency)} payment to ${partnerName}?`,
   description: `${
     commissionCount
-      ? `This marks ${pluralize(commissionCount, "commission")} paid.`
-      : "No whole commission fits this amount yet; it counts toward the next one."
-  } Pay them outside Mantle first.`,
+      ? `This marks ${pluralize(commissionCount, "commission")} paid. `
+      : ""
+  }Pay them outside Mantle first.`,
 });
 
 interface StatementLike {
