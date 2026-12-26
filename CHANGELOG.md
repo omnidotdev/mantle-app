@@ -1,5 +1,109 @@
 # @omnidotdev/mantle-app
 
+## 0.6.0
+
+### Minor Changes
+
+- [#181](https://github.com/omnidotdev/mantle-app/pull/181) [`6aaa9f7`](https://github.com/omnidotdev/mantle-app/commit/6aaa9f71c530811d480b61cf91924483826da70d) Thanks [@coopbri](https://github.com/coopbri)! - Partner program settings can now name a Halo store and its storefront, and a partner's page shows their storefront link and the steps to create their code in Halo. Halo orders earn commission only on the products the partner's code covers.
+
+- [#138](https://github.com/omnidotdev/mantle-app/pull/138) [`c2770b1`](https://github.com/omnidotdev/mantle-app/commit/c2770b151e9cb301b4b6e53cf42d6fbe3547592b) Thanks [@coopbri](https://github.com/coopbri)! - Workspace settings can now add people from Keystone (site form messages and confirmed newsletter subscribers), and each contact shows where they came from, such as "Contact form on your site", with the message shown from the site's inbox. The setting also says when your plan's contact limit kept people out.
+
+- [#180](https://github.com/omnidotdev/mantle-app/pull/180) [`b413e94`](https://github.com/omnidotdev/mantle-app/commit/b413e94e982fe8489732f295f48edfe245ced8cf) Thanks [@coopbri](https://github.com/coopbri)! - Partner pages can now build a partner's referral links to your site, and subscription payments from customers they referred show next to their orders.
+
+- [#142](https://github.com/omnidotdev/mantle-app/pull/142) [`b42796f`](https://github.com/omnidotdev/mantle-app/commit/b42796f1fc379f7ba94c866f13f11c94146e485a) Thanks [@coopbri](https://github.com/coopbri)! - Review partner applications from your site: approve to add them as a partner, or decline. Codes to create in Etsy are listed until you mark them live.
+
+- [#143](https://github.com/omnidotdev/mantle-app/pull/143) [`010020d`](https://github.com/omnidotdev/mantle-app/commit/010020d7008c79be258b032e939fca487db39ebd) Thanks [@coopbri](https://github.com/coopbri)! - Dispatch a partner in one click from their page: their welcome email and agreement go out together. On Etsy, they wait until you mark the code live.
+
+- [#176](https://github.com/omnidotdev/mantle-app/pull/176) [`fb13ff4`](https://github.com/omnidotdev/mantle-app/commit/fb13ff4342e17e19a72aaec56518b99e9c0167ef) Thanks [@coopbri](https://github.com/coopbri)! - Pick the products a partner's site features from their partner page, see what their site shows, and create or revoke the site key it reads them with. Products can now be grouped into collections in Inventory.
+
+- [#143](https://github.com/omnidotdev/mantle-app/pull/143) [`010020d`](https://github.com/omnidotdev/mantle-app/commit/010020d7008c79be258b032e939fca487db39ebd) Thanks [@coopbri](https://github.com/coopbri)! - Invite partner prospects from the Partners page: tag contacts "partner prospect" and Mantle readies a Herald audience and invite template for a campaign you send in Herald.
+
+- [#141](https://github.com/omnidotdev/mantle-app/pull/141) [`a14b20e`](https://github.com/omnidotdev/mantle-app/commit/a14b20ecfd6123ea0bb4e5786d2ee6ea0f11ef18) Thanks [@coopbri](https://github.com/coopbri)! - A partner's onboarding now shows when it is waiting for your countersignature, with a link to countersign the agreement in Signet.
+
+- [#185](https://github.com/omnidotdev/mantle-app/pull/185) [`9d6ca90`](https://github.com/omnidotdev/mantle-app/commit/9d6ca90b038e1714a1f17944925c088a24e93346) Thanks [@coopbri](https://github.com/coopbri)! - A partner's page now records free products and free plan access they were given, at retail value, so their 1099-NEC counts them with cash payments.
+
+- [#139](https://github.com/omnidotdev/mantle-app/pull/139) [`f394c10`](https://github.com/omnidotdev/mantle-app/commit/f394c104a91ce44388b413a8d8dd9db284d36eef) Thanks [@coopbri](https://github.com/coopbri)! - Send a partner their agreement and a W-9 to sign in one step from their page. The page shows when onboarding was sent and signed, and links to the W-9 on file.
+
+- [#182](https://github.com/omnidotdev/mantle-app/pull/182) [`28c99b5`](https://github.com/omnidotdev/mantle-app/commit/28c99b5e3c7deb50c44d656c3fdeeb7e31c25062) Thanks [@coopbri](https://github.com/coopbri)! - Workspace settings now has an "Add people from Blink" switch that adds people who confirm an email signup on your Blink pages to your contacts, tagged blink with consent to email. Their contact page shows the signup under "Where they came from".
+
+- [#175](https://github.com/omnidotdev/mantle-app/pull/175) [`a91786e`](https://github.com/omnidotdev/mantle-app/commit/a91786e243d60975d0ec5886684f895982a994bc) Thanks [@coopbri](https://github.com/coopbri)! - Workspace settings now have a Time zone, so dates like signed and paid days are recorded on your own day rather than in UTC.
+
+### Patch Changes
+
+- [#153](https://github.com/omnidotdev/mantle-app/pull/153) [`a7be3a4`](https://github.com/omnidotdev/mantle-app/commit/a7be3a469bba4f2bc1b4bba3e9820cb5f0520d5c) Thanks [@coopbri](https://github.com/coopbri)! - The "Admin only" label now sits beside the title of the section it applies to, instead of next to buttons.
+
+- [#160](https://github.com/omnidotdev/mantle-app/pull/160) [`a92ce7e`](https://github.com/omnidotdev/mantle-app/commit/a92ce7e025c8261bbc3e5002889f05b64b7dc2aa) Thanks [@coopbri](https://github.com/coopbri)! - The default partner agreement now covers music rights, AI use of a partner's likeness, reviews, paid-partnership labels, code replacement, free pieces as taxable income, and claims about the brand's own products.
+
+- [#157](https://github.com/omnidotdev/mantle-app/pull/157) [`5553f55`](https://github.com/omnidotdev/mantle-app/commit/5553f55875caef81c81aae7aa87d4db02cee70de) Thanks [@coopbri](https://github.com/coopbri)! - The partner agreement preview now uses the full width of its box, so lines no longer break halfway across.
+
+- [#167](https://github.com/omnidotdev/mantle-app/pull/167) [`4258247`](https://github.com/omnidotdev/mantle-app/commit/4258247cf32ee2bf5c43b810a3a2504d2ee09768) Thanks [@coopbri](https://github.com/coopbri)! - Signature lines in the partner agreement are now labeled "Signature", so each signer can see where to sign.
+
+- [#159](https://github.com/omnidotdev/mantle-app/pull/159) [`866ff8e`](https://github.com/omnidotdev/mantle-app/commit/866ff8e4d421de2f193abd5526224fc904e84c45) Thanks [@coopbri](https://github.com/coopbri)! - The partner agreement now names who signs for the company (for example "MatterForge LLC, by Brian Cooper, Owner"), matching the countersignature line in Signet.
+
+- [#158](https://github.com/omnidotdev/mantle-app/pull/158) [`22e0176`](https://github.com/omnidotdev/mantle-app/commit/22e0176416413a3286b31778caa669a6f41f6ada) Thanks [@coopbri](https://github.com/coopbri)! - The default partner agreement now shows its version under the title, lets changes in a partner's favor start sooner, and lets both sides agree to changes by email.
+
+- [#164](https://github.com/omnidotdev/mantle-app/pull/164) [`c996448`](https://github.com/omnidotdev/mantle-app/commit/c9964486092892c71fe3d670ba21f38a7f9e7485) Thanks [@coopbri](https://github.com/coopbri)! - The default partner agreement no longer prints a version line. Mantle still records which version each partner was sent.
+
+- [#178](https://github.com/omnidotdev/mantle-app/pull/178) [`6793d87`](https://github.com/omnidotdev/mantle-app/commit/6793d8790cfbdc69e0a5f3596489112e5663c11f) Thanks [@coopbri](https://github.com/coopbri)! - With neither `VITE_BASE_URL` nor `BASE_URL` set, the server now falls back to its local address instead of the asset base path.
+
+- [#177](https://github.com/omnidotdev/mantle-app/pull/177) [`f246b9e`](https://github.com/omnidotdev/mantle-app/commit/f246b9ef21c1fc0f5ec3cbb4c4fab2fe7f6d7676) Thanks [@coopbri](https://github.com/coopbri)! - Self-hosted installs no longer trust a client-sent `cf-connecting-ip` or `x-real-ip` header for sign-in rate limits and session IPs. Set `TRUSTED_PROXY_HEADERS=cf-connecting-ip` when the app runs behind Cloudflare.
+
+- [#147](https://github.com/omnidotdev/mantle-app/pull/147) [`562452f`](https://github.com/omnidotdev/mantle-app/commit/562452ffa68ee6b684b070c05f7d3a351d5fc57e) Thanks [@coopbri](https://github.com/coopbri)! - Contacts have an optional middle name, shown with the full name on the contact's page. Workspace settings add "Your title for signing", shown after your name when you countersign partner agreements.
+
+- [#148](https://github.com/omnidotdev/mantle-app/pull/148) [`a5ca890`](https://github.com/omnidotdev/mantle-app/commit/a5ca890d219d600b03d6c15c9a9f7e31c393d177) Thanks [@coopbri](https://github.com/coopbri)! - Dialogs now open and close with a short animation, and confirmation dialogs close with Escape or a click outside, except while their action is still running.
+
+- [#172](https://github.com/omnidotdev/mantle-app/pull/172) [`4e6f138`](https://github.com/omnidotdev/mantle-app/commit/4e6f13890347aa80442f047cc9f92f4d75d7a55b) Thanks [@coopbri](https://github.com/coopbri)! - Dated invoice and quote numbers, and invoices made from quotes, now use your local date and time instead of UTC.
+
+- [#174](https://github.com/omnidotdev/mantle-app/pull/174) [`f79f1bf`](https://github.com/omnidotdev/mantle-app/commit/f79f1bf73a0df625a18f49a0fc5f4da2e6577290) Thanks [@coopbri](https://github.com/coopbri)! - Record payment on an invoice's page now opens a short form with the balance due filled in, instead of the full invoice editor. Payments can also be removed from the invoice's page.
+
+- [#162](https://github.com/omnidotdev/mantle-app/pull/162) [`7a51759`](https://github.com/omnidotdev/mantle-app/commit/7a51759dad560304bf54eb4720f0799bef1086cf) Thanks [@coopbri](https://github.com/coopbri)! - Every mention of Signet and Herald in partner and email copy now links to that product.
+
+- [#188](https://github.com/omnidotdev/mantle-app/pull/188) [`b0f3fe5`](https://github.com/omnidotdev/mantle-app/commit/b0f3fe5b4943de5d8e7bd47c722862b2236034e0) Thanks [@coopbri](https://github.com/coopbri)! - Recurring months is now required on a partner program whose partners share a link, so its agreement can be filled in and sent.
+
+- [#171](https://github.com/omnidotdev/mantle-app/pull/171) [`1c0f3cf`](https://github.com/omnidotdev/mantle-app/commit/1c0f3cf2d88cf8329c87a3d2bd3cddc30a4b7608) Thanks [@coopbri](https://github.com/coopbri)! - New invoices, payments and quotes now default to your local date, and exported commission files are named with it. Before, work started in the evening could be dated the next day.
+
+- [#149](https://github.com/omnidotdev/mantle-app/pull/149) [`d83f992`](https://github.com/omnidotdev/mantle-app/commit/d83f992eb19ad5f900e208363adf658c11303ff4) Thanks [@coopbri](https://github.com/coopbri)! - A workspace address typed with capital letters, like /@Acme, now opens the workspace at its lowercase address.
+
+- [#156](https://github.com/omnidotdev/mantle-app/pull/156) [`b2b345a`](https://github.com/omnidotdev/mantle-app/commit/b2b345a4f16b1e5cd7d5d6aca5edc14d45fd74de) Thanks [@coopbri](https://github.com/coopbri)! - New partner programs start from an agreement that covers chargebacks, overpayments, post takedowns, giveaways and claims from a partner's content, with each paragraph on one line.
+
+- [#146](https://github.com/omnidotdev/mantle-app/pull/146) [`adde162`](https://github.com/omnidotdev/mantle-app/commit/adde162c087b121778084dd45e409274a26a7822) Thanks [@coopbri](https://github.com/coopbri)! - Partner agreements now show as formatted text, with headings, bold text, lists and links, instead of raw markdown. The program's agreement editor has a Preview toggle to see it the way partners will.
+
+- [#145](https://github.com/omnidotdev/mantle-app/pull/145) [`57da313`](https://github.com/omnidotdev/mantle-app/commit/57da313fbdbf9c06373604e7ae49ee15448fab4a) Thanks [@coopbri](https://github.com/coopbri)! - A partner's page now shows the exact agreement they were sent, with its version and date, and notes when the program's terms have changed since. The payment method in an agreement now reads naturally mid-sentence.
+
+- [#151](https://github.com/omnidotdev/mantle-app/pull/151) [`99bee4c`](https://github.com/omnidotdev/mantle-app/commit/99bee4c663c853754f761b8b82e399da552db966) Thanks [@coopbri](https://github.com/coopbri)! - New partner programs start from the standard partner agreement, filled in for each partner from your workspace settings, which now include state of formation, entity type and privacy policy. The program shows its agreement version, and partners on an older version are flagged.
+
+- [#150](https://github.com/omnidotdev/mantle-app/pull/150) [`93800d1`](https://github.com/omnidotdev/mantle-app/commit/93800d1e52925812fef6c12d70c14dd61d4338dd) Thanks [@coopbri](https://github.com/coopbri)! - Changing a commission rate now takes effect on a date you choose, 30 days out by default, and earlier orders keep their rate. Pausing a partner asks for a reason, an ended partner's last balance shows as a final payment, and a payment whose statement was not sent can be sent again.
+
+- [#155](https://github.com/omnidotdev/mantle-app/pull/155) [`7041d5b`](https://github.com/omnidotdev/mantle-app/commit/7041d5bf631f073540afc6a1925c72b0b5235343) Thanks [@coopbri](https://github.com/coopbri)! - The default partner agreement now speaks as "we", names the FTC disclosure rules, and spells out how refunds affect commissions.
+
+- [#152](https://github.com/omnidotdev/mantle-app/pull/152) [`ece6c99`](https://github.com/omnidotdev/mantle-app/commit/ece6c99aeeeb893e5df6db799a74d44cd34927fc) Thanks [@coopbri](https://github.com/coopbri)! - Partner pages and lists show a partner's full name, including their middle name, and new partners can be added with one.
+
+- [#183](https://github.com/omnidotdev/mantle-app/pull/183) [`c038938`](https://github.com/omnidotdev/mantle-app/commit/c0389388f063d27d165715024a4d6147189f6fe6) Thanks [@coopbri](https://github.com/coopbri)! - Partners now names sales held for a chargeback or because Halo didn't say which items a code covers, and shows chargeback reversals by name. A sale with an open chargeback can't be counted by hand, and the review list says why.
+
+- [#186](https://github.com/omnidotdev/mantle-app/pull/186) [`22f7800`](https://github.com/omnidotdev/mantle-app/commit/22f7800ca36a3100d8104fa373b6290d48647c4e) Thanks [@coopbri](https://github.com/coopbri)! - Partner dispatch and approval messages now name Halo for Halo programs and skip the code-creation step for referral link programs, instead of always saying Etsy.
+
+- [#184](https://github.com/omnidotdev/mantle-app/pull/184) [`638fe7a`](https://github.com/omnidotdev/mantle-app/commit/638fe7af699916f511fdffc90eafe67d637faac0) Thanks [@coopbri](https://github.com/coopbri)! - Referral link codes no longer show Etsy coupon steps: switching one off is all it takes, and pausing or removing its partner no longer asks you to turn off an Etsy coupon. Halo discount codes to create or turn off now say Halo instead of Etsy.
+
+- [#193](https://github.com/omnidotdev/mantle-app/pull/193) [`8a62511`](https://github.com/omnidotdev/mantle-app/commit/8a62511f88419528cc784b74fca2716822d9ce8b) Thanks [@coopbri](https://github.com/coopbri)! - The record-payment dialog now says up front when a typed amount would pay part of a commission and names the amounts that work.
+
+- [#192](https://github.com/omnidotdev/mantle-app/pull/192) [`8a3cfd1`](https://github.com/omnidotdev/mantle-app/commit/8a3cfd11d560c79be8ae1b99b6870ec738d71db3) Thanks [@coopbri](https://github.com/coopbri)! - Recording a payment with an amount that would pay only part of a commission now says which whole amounts to pay instead.
+
+- [#187](https://github.com/omnidotdev/mantle-app/pull/187) [`4e23f70`](https://github.com/omnidotdev/mantle-app/commit/4e23f70e0dacbbf688e3a28cc95e0d49ba4496cf) Thanks [@coopbri](https://github.com/coopbri)! - Signet and Halo are now linked where Partners names them in the onboarding confirmation and the Halo code steps.
+
+- [#191](https://github.com/omnidotdev/mantle-app/pull/191) [`b2f88e2`](https://github.com/omnidotdev/mantle-app/commit/b2f88e26f7323357a95906047fa3344609a4ef89) Thanks [@coopbri](https://github.com/coopbri)! - Counting a partly refunded sale under review now asks for the base left after the refund, which also lowers a commission already approved or paid.
+
+- [#187](https://github.com/omnidotdev/mantle-app/pull/187) [`4e23f70`](https://github.com/omnidotdev/mantle-app/commit/4e23f70e0dacbbf688e3a28cc95e0d49ba4496cf) Thanks [@coopbri](https://github.com/coopbri)! - Partners now asks for a W-9 only, and "Use the standard agreement" confirms before replacing your draft and loads the link-program agreement for programs that pay through a referral link.
+
+- [#154](https://github.com/omnidotdev/mantle-app/pull/154) [`c81cf97`](https://github.com/omnidotdev/mantle-app/commit/c81cf9726e902891f1e6a66d840c4b8643927357) Thanks [@coopbri](https://github.com/coopbri)! - New partner programs start from a partner agreement written in plainer language.
+
+- [#163](https://github.com/omnidotdev/mantle-app/pull/163) [`9f83b3e`](https://github.com/omnidotdev/mantle-app/commit/9f83b3e8f57b5f68122dad76f34d24f87ce9fc83) Thanks [@coopbri](https://github.com/coopbri)! - The pricing page now lists partner limits on each plan and no longer promises priority support on Team.
+
+- [#140](https://github.com/omnidotdev/mantle-app/pull/140) [`cbe866c`](https://github.com/omnidotdev/mantle-app/commit/cbe866c16d667cea4ba3c130bb7925418cfa87f0) Thanks [@coopbri](https://github.com/coopbri)! - A new workspace profile now starts with the workspace's name, logo, and website, so setting up quotes takes fewer steps. Change any of them before saving.
+
+- [#165](https://github.com/omnidotdev/mantle-app/pull/165) [`b2153a4`](https://github.com/omnidotdev/mantle-app/commit/b2153a448a9834d1cd4e8c134e25efcb701155e4) Thanks [@coopbri](https://github.com/coopbri)! - The company signature line on partner agreements now reads name, title, then company (for example "Brian Cooper, Owner, MatterForge LLC").
+
+- [#166](https://github.com/omnidotdev/mantle-app/pull/166) [`0a1f95c`](https://github.com/omnidotdev/mantle-app/commit/0a1f95c24a0d7bcb167570f7a1ef1531676a032b) Thanks [@coopbri](https://github.com/coopbri)! - Partner agreements now end with stacked signature blocks: a signature and date line with the signer's name, title and company each on its own line beneath.
+
 ## 0.5.0
 
 ### Minor Changes
