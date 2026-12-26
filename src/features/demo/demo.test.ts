@@ -378,6 +378,33 @@ describe("resolveDemoOperation", () => {
       baseAmount: "20.00",
     });
   });
+
+  it("counts a partly refunded sale only on the base left", async () => {
+    type Conversion = { rowId: string; externalOrderId: string };
+    const { conversions } = await resolveDemoOperation<{
+      conversions: { nodes: Conversion[] };
+    }>("query ReviewConversions($organizationId: String!) { x }");
+    const held = conversions.nodes.find(
+      (c) => c.externalOrderId === "4f7c2a91-5d3e-4b8a-9e61-2c0d8b7a3f15",
+    );
+    if (!held) throw new Error("missing partly refunded order");
+    const resolve = (baseAmount?: string) =>
+      resolveDemoOperation<{
+        resolvePartnerConversion: {
+          conversion: { state: string; baseAmount: string };
+        };
+      }>("mutation ResolvePartnerConversion($input: X!) { x }", {
+        input: { conversionId: held.rowId, decision: "COUNT", baseAmount },
+      });
+
+    await expect(resolve()).rejects.toThrow("This sale was partly refunded");
+
+    const { resolvePartnerConversion } = await resolve("32.00");
+    expect(resolvePartnerConversion.conversion).toMatchObject({
+      state: "counted",
+      baseAmount: "32.00",
+    });
+  });
 });
 
 describe("demo partner payouts", () => {

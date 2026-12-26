@@ -1136,7 +1136,10 @@ export type ResendPartnerStatementInput = {
 };
 
 export type ResolvePartnerConversionInput = {
-  /** Corrected base for COUNT, required for an order in another currency */
+  /**
+   * Corrected base for COUNT, required for an order in another currency
+   * and for one held after a partial refund (the base left after it)
+   */
   baseAmount?: string | null | undefined;
   conversionId: string;
   decision: PartnerConversionDecision;
@@ -1943,7 +1946,7 @@ export type ReviewConversionsQueryVariables = Exact<{
 }>;
 
 
-export type ReviewConversionsQuery = { conversions: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, partnerId: string, externalOrderId: string, occurredOn: string, baseAmount: string, currency: string, reviewReason: string | null } | null> } | null };
+export type ReviewConversionsQuery = { conversions: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, partnerId: string, externalOrderId: string, occurredOn: string, baseAmount: string, currency: string, reviewReason: string | null, facts: unknown } | null> } | null };
 
 export type ResolvePartnerConversionMutationVariables = Exact<{
   input: ResolvePartnerConversionInput;
@@ -7040,6 +7043,7 @@ export const ReviewConversionsDocument = new TypedDocumentString(`
       baseAmount
       currency
       reviewReason
+      facts
     }
   }
 }

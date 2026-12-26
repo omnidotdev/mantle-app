@@ -10,6 +10,13 @@ import ConfirmDialog from "@/components/ui/confirm-dialog";
 import { formatCurrency, formatDate } from "@/features/invoices/types/invoice";
 import { AdminOnly } from "@/features/partners/components/Labels";
 import { REVIEW_REASON_LABELS } from "@/features/partners/partner";
+import {
+  PARTIAL_REFUND_BASE_HINT,
+  baseToSend,
+  initialBase,
+  partialRefundCeilingCents,
+  reviewBaseProblem,
+} from "@/features/partners/reviewBase";
 
 export interface ReviewRow {
   rowId: string;
@@ -20,6 +27,8 @@ export interface ReviewRow {
   baseAmount: string;
   currency: string;
   reviewReason: string | null;
+  /** The conversion's facts; a refund on record makes the base required */
+  facts?: unknown;
 }
 
 interface ReviewListProps {
@@ -32,8 +41,6 @@ interface ReviewListProps {
   onExclude: (row: ReviewRow) => Promise<void>;
 }
 
-const BASE_PATTERN = /^\d{1,10}(\.\d{1,2})?$/;
-
 /** Held for an open chargeback: Mantle counts it again once the dispute is won */
 const DISPUTED = "disputed";
 
@@ -41,8 +48,9 @@ const DISPUTED = "disputed";
  * Orders held for review (refunds, edits, a partner's own order, another
  * currency, a chargeback, unknown code coverage). An owner or admin counts
  * each, optionally with a corrected base, or excludes it, which reverses its
- * commission. A sale with an open chargeback cannot be counted until the
- * dispute closes
+ * commission. A sale held after a partial refund needs the base left after
+ * it. A sale with an open chargeback cannot be counted until the dispute
+ * closes
  */
 const ReviewList = ({
   rows,
@@ -58,17 +66,13 @@ const ReviewList = ({
   const [busy, setBusy] = useState(false);
 
   const otherCurrency = !!counting && counting.currency !== currency;
-  const baseProblem =
-    base.trim() === ""
-      ? otherCurrency
-        ? `Enter the base in ${currency}`
-        : null
-      : BASE_PATTERN.test(base.trim())
-        ? null
-        : "Enter the base in dollars and cents, e.g. 27.00";
+  const refundCeiling = counting ? partialRefundCeilingCents(counting) : null;
+  const baseProblem = counting
+    ? reviewBaseProblem(counting, base, currency)
+    : null;
 
   const openCount = (row: ReviewRow) => {
-    setBase(row.currency === currency ? row.baseAmount : "");
+    setBase(initialBase(row, currency));
     setCounting(row);
   };
 
@@ -172,13 +176,7 @@ const ReviewList = ({
         onConfirm={() => {
           const row = counting;
           if (!row || baseProblem) return;
-          const trimmed = base.trim();
-          void settle(() =>
-            onCount(
-              row,
-              trimmed && trimmed !== row.baseAmount ? trimmed : null,
-            ),
-          );
+          void settle(() => onCount(row, baseToSend(row, base)));
         }}
       >
         <div className="space-y-1.5">
@@ -187,17 +185,29 @@ const ReviewList = ({
             id="review-base"
             type="number"
             inputMode="decimal"
-            min="0"
+            min={refundCeiling === null ? "0" : "0.01"}
+            max={
+              refundCeiling !== null && !otherCurrency
+                ? (refundCeiling / 100).toFixed(2)
+                : undefined
+            }
             step="0.01"
+            required={otherCurrency || refundCeiling !== null}
             value={base}
             onChange={(e) => setBase(e.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            {otherCurrency
-              ? `This order is in ${counting?.currency}. Enter its item total after the discount in ${currency}.`
-              : counting?.reviewReason === "coverage_unknown"
-                ? "The whole item total after the discount. Lower it to the items the code covers."
-                : "The item total after the discount. Correct it for a partial refund."}
+            {refundCeiling !== null
+              ? `${PARTIAL_REFUND_BASE_HINT}${
+                  otherCurrency
+                    ? `, in ${currency}`
+                    : `, up to ${formatCurrency((refundCeiling / 100).toFixed(2), currency)}`
+                }. A commission already approved or paid is lowered to match, and the difference comes out of the next payout.`
+              : otherCurrency
+                ? `This order is in ${counting?.currency}. Enter its item total after the discount in ${currency}.`
+                : counting?.reviewReason === "coverage_unknown"
+                  ? "The whole item total after the discount. Lower it to the items the code covers."
+                  : "The item total after the discount. Correct it for a partial refund."}
           </p>
           {baseProblem && base.trim() !== "" && (
             <p className="text-xs text-destructive">{baseProblem}</p>

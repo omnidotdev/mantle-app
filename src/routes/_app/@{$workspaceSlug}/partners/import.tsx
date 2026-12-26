@@ -23,11 +23,11 @@ import {
   useCanManagePartners,
   usePartnerProgram,
 } from "@/features/partners/queries";
+import { reviewDecisionErrorMessage } from "@/features/partners/reviewBase";
 import {
   PartnerConversionDecision,
   useResolvePartnerConversionMutation,
 } from "@/generated/graphql";
-import { partnerErrorMessage } from "@/lib/graphql/errors";
 
 import type { ReviewRow } from "@/features/partners/components/ReviewList";
 
@@ -86,7 +86,11 @@ const ImportPage = () => {
       );
     } catch (err) {
       toast.error(
-        partnerErrorMessage(err, "Could not save the decision. Try again."),
+        reviewDecisionErrorMessage(
+          err,
+          row,
+          "Could not save the decision. Try again.",
+        ),
       );
     } finally {
       await refreshPartnerLedger(queryClient);

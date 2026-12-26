@@ -1297,6 +1297,20 @@ const resolveConversion = (vars: Vars) => {
       "INVALID_AMOUNT",
     );
 
+  // As the API: a partial refund on record leaves a base that may include
+  // what was refunded, so the owner enters the base left
+  const facts = (conversion.facts ?? {}) as { refunded?: number | null };
+  if (
+    conversion.state === "review" &&
+    conversion.reviewReason === "refunded" &&
+    (facts.refunded ?? 0) > 0 &&
+    !baseAmount
+  )
+    throw demoError(
+      "This sale was partly refunded. Enter the base left after the refund (the covered items or plan, without shipping or tax) to count it",
+      "INVALID_AMOUNT",
+    );
+
   const base = baseAmount ? cents(baseAmount) : cents(conversion.baseAmount);
   Object.assign(conversion, {
     state: "counted",
