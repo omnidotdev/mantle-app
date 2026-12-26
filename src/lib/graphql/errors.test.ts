@@ -144,6 +144,13 @@ describe("Partners errors", () => {
     ).toBe("Nothing is owed to this partner");
   });
 
+  test("a typed payment amount that splits a commission names the whole amounts", () => {
+    const message = "Pay $60.00 or $100.00 so every commission is paid whole";
+    expect(
+      partnerErrorMessage(apiError(message, "SPLITS_COMMISSION"), fallback),
+    ).toBe(message);
+  });
+
   test("a missing tax form asks for a W-9 only", () => {
     expect(
       partnerErrorMessage(

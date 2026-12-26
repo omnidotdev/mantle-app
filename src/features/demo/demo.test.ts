@@ -533,6 +533,9 @@ describe("demo partner payouts", () => {
     await expect(record("Nora Quill", { amount: "40" })).rejects.toThrow(
       "more than the $31.05 owed",
     );
+    await expect(record("Nora Quill", { amount: "0.01" })).rejects.toThrow(
+      "so every commission is paid whole",
+    );
   });
 
   it("records a payment, marking approved commissions paid oldest first", async () => {
