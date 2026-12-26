@@ -175,7 +175,7 @@ describe("payoutDialogCopy", () => {
     });
   });
 
-  it("says when no whole commission fits", () => {
+  it("leaves out the count when no commission is marked paid", () => {
     expect(
       payoutDialogCopy({
         partnerName: "Jane Doe",
@@ -183,8 +183,34 @@ describe("payoutDialogCopy", () => {
         currency: "USD",
         commissionCount: 0,
       }).description,
-    ).toBe(
-      "No whole commission fits this amount yet; it counts toward the next one. Pay them outside Mantle first.",
+    ).toBe("Pay them outside Mantle first.");
+  });
+});
+
+describe("payoutAmountProblem whole commissions", () => {
+  const ledger = { approved: ["60.00", "40.00"], unmatched: "0.00" };
+
+  it("accepts an amount that pays whole commissions", () => {
+    expect(payoutAmountProblem("60", "100.00", "USD", ledger)).toBeNull();
+    expect(payoutAmountProblem("100", "100.00", "USD", ledger)).toBeNull();
+  });
+
+  it("refuses an amount that splits a commission, naming the nearest whole ones", () => {
+    expect(payoutAmountProblem("70", "100.00", "USD", ledger)).toBe(
+      "Pay $60.00 or $100.00 so every commission is paid whole",
+    );
+    expect(payoutAmountProblem("5", "100.00", "USD", ledger)).toBe(
+      "Pay $60.00 so every commission is paid whole",
+    );
+  });
+
+  it("counts unmatched earlier payments first, as the API does", () => {
+    const withCredit = { approved: ["18.90", "10.80"], unmatched: "18.00" };
+
+    expect(payoutAmountProblem("0.90", "11.70", "USD", withCredit)).toBeNull();
+    expect(payoutAmountProblem("11.70", "11.70", "USD", withCredit)).toBeNull();
+    expect(payoutAmountProblem("5", "11.70", "USD", withCredit)).toBe(
+      "Pay $0.90 or $11.70 so every commission is paid whole",
     );
   });
 });

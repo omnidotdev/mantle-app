@@ -14,6 +14,7 @@ import { shortCompanyName } from "@/features/partners/agreement";
 import { codeChannel } from "@/features/partners/codeChannel";
 import { formatRate } from "@/features/partners/levels";
 import { normalizeCode } from "@/features/partners/links";
+import { splitsCommissionProblem } from "@/features/partners/payouts";
 import {
   LINK_MONTHS_REQUIRED,
   needsRecurringMonths,
@@ -1711,28 +1712,28 @@ const recordDemoPayout = (vars: Vars) => {
       `Owed $${dollars(owed)} is below the $${dollars(minimum)} minimum; it carries over`,
       "BELOW_MINIMUM",
     );
+  // Money paid earlier but no longer matched to a paid commission (e.g. one
+  // reversed after it was paid), which the next payment draws on
+  const { payouts, commissions } = getDb();
+  const credit = Math.max(
+    0,
+    payouts
+      .filter((p) => p.partnerId === partner.rowId && !p.voidedAt)
+      .reduce((sum, p) => sum + cents(p.amount), 0) -
+      commissions
+        .filter((c) => c.partnerId === partner.rowId && c.status === "paid")
+        .reduce((sum, c) => sum + cents(c.amount), 0),
+  );
   // A typed amount pays whole commissions, oldest first, as the API requires
-  if (explicit && amount !== owed) {
-    const whole: number[] = [];
-    let covered = 0;
-    for (const commission of approvedOldestFirst(partner.rowId)) {
-      covered += cents(commission.amount);
-      whole.push(covered);
-    }
-    whole.push(owed);
-
-    if (!whole.includes(amount)) {
-      const below = whole.filter((value) => value < amount);
-      const above = whole.filter((value) => value > amount);
-      const choices = [
-        ...(below.length ? [Math.max(...below)] : []),
-        ...(above.length ? [Math.min(...above)] : []),
-      ];
-      throw demoError(
-        `Pay ${choices.map((value) => `$${dollars(value)}`).join(" or ")} so every commission is paid whole`,
-        "SPLITS_COMMISSION",
-      );
-    }
+  if (explicit) {
+    const problem = splitsCommissionProblem({
+      amountCents: amount,
+      owedCents: owed,
+      approved: approvedOldestFirst(partner.rowId).map((c) => String(c.amount)),
+      unmatchedCents: credit,
+      format: (value) => `$${dollars(value)}`,
+    });
+    if (problem) throw demoError(problem, "SPLITS_COMMISSION");
   }
 
   const payout = insert("payouts", {
@@ -1748,7 +1749,7 @@ const recordDemoPayout = (vars: Vars) => {
     disclosureChecked: true,
     statementSentAt: partner.agreementSignedOn ? nowIso() : null,
   });
-  let left = amount;
+  let left = amount + credit;
   const now = nowIso();
 
   for (const commission of approvedOldestFirst(partner.rowId)) {
