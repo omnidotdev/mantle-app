@@ -756,6 +756,33 @@ describe("demo partner alerts", () => {
   });
 });
 
+describe("demo code requests", () => {
+  const waiting = async () =>
+    (
+      await resolveDemoOperation<{
+        partnerCodeRequests: { nodes: { rowId: string; code: string }[] };
+      }>("query PartnerCodeRequests($organizationId: String!) { x }", {
+        organizationId: "demo",
+      })
+    ).partnerCodeRequests.nodes;
+
+  it("adds an approved code beside the partner's own, once", async () => {
+    const [request] = await waiting();
+    if (!request) throw new Error("missing code request");
+    const approve = () =>
+      resolveDemoOperation(
+        "mutation ReviewPartnerCodeRequest($input: X!) { x }",
+        { input: { requestId: request.rowId, approve: true } },
+      );
+
+    expect(await approve()).toMatchObject({
+      reviewPartnerCodeRequest: { code: request.code, pending: true },
+    });
+    expect(await waiting()).toEqual([]);
+    expect(approve()).rejects.toThrow("already reviewed");
+  });
+});
+
 describe("demo partner applications", () => {
   type Application = {
     rowId: string;

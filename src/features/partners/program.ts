@@ -3,6 +3,11 @@ import {
   shortCompanyName,
 } from "@/features/partners/agreement";
 import { programCodeChannel } from "@/features/partners/codeChannel";
+import {
+  guideDraftOf,
+  guideInput,
+  validateGuideDraft,
+} from "@/features/partners/guide";
 import { validateLevels } from "@/features/partners/levels";
 import {
   dateInput,
@@ -12,6 +17,7 @@ import {
 import { sameTerms } from "@/features/partners/rules";
 
 import type { AgreementRule } from "@/features/partners/agreement";
+import type { GuideDraft } from "@/features/partners/guide";
 import type { Level } from "@/features/partners/levels";
 
 /** A commission level as typed: the amount in dollars and the percent */
@@ -21,7 +27,7 @@ export interface LevelRow {
 }
 
 /** The program settings form, as typed */
-export interface ProgramDraft {
+export interface ProgramDraft extends GuideDraft {
   name: string;
   etsyShop: string;
   buyerDiscountPercent: string;
@@ -125,6 +131,7 @@ export const defaultProgramDraft = ({
     recurringMonths: "",
     haloStoreId: "",
     haloStoreUrl: "",
+    ...guideDraftOf(),
   };
 };
 
@@ -146,7 +153,7 @@ export const programDraftFromRecord = (
     recurringMonths?: number | null;
     haloStoreId?: string | null;
     haloStoreUrl?: string | null;
-  },
+  } & { [K in keyof GuideDraft]?: string | null },
   rule: { rate: string | null; levels: Level[] | null } | null,
 ): ProgramDraft => {
   const levels = rule?.levels ?? null;
@@ -176,6 +183,7 @@ export const programDraftFromRecord = (
       program.recurringMonths == null ? "" : String(program.recurringMonths),
     haloStoreId: program.haloStoreId ?? "",
     haloStoreUrl: program.haloStoreUrl ?? "",
+    ...guideDraftOf(program),
   };
 };
 
@@ -290,6 +298,9 @@ export const validateProgramDraft = (draft: ProgramDraft): string | null => {
     return "Enter the Halo store's id too, so its orders credit partners";
   }
 
+  const guideProblem = validateGuideDraft(draft);
+  if (guideProblem) return guideProblem;
+
   if (draft.ruleMode === "flat") {
     const rate = Number(draft.ratePercent);
     if (!draft.ratePercent.trim() || !(rate > 0 && rate <= 100)) {
@@ -321,6 +332,7 @@ export const programInput = (draft: ProgramDraft) => ({
     : null,
   haloStoreId: draft.haloStoreId.trim().toLowerCase() || null,
   haloStoreUrl: linkSiteOf(draft.haloStoreUrl) || null,
+  ...guideInput(draft),
 });
 
 /** The program's default rule as the API stores it: a rate or levels */

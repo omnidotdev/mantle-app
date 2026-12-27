@@ -18,6 +18,12 @@ fragment PartnerProgramFields on PartnerProgram {
   recurringMonths
   haloStoreId
   haloStoreUrl
+  guideSite
+  guideAccent
+  guideLogo
+  guidePages
+  guideNotes
+  guidePosting
   createdAt
 }
 
@@ -40,6 +46,7 @@ fragment ReferralCodeFields on ReferralCode {
   active
   etsyCouponOffAt
   etsyCouponPending
+  createdAt
 }
 
 fragment PartnerFields on Partner {
@@ -723,5 +730,45 @@ mutation PreparePartnerInvite($organizationId: String!) {
     audienceId
     templateId
     templateCreated
+  }
+}
+
+query PartnerCodeRequests($organizationId: String!) {
+  partnerCodeRequests(
+    condition: { organizationId: $organizationId, status: "new" }
+  ) {
+    nodes {
+      rowId
+      partnerId
+      code
+      partner {
+        rowId
+        person {
+          rowId
+          firstName
+          middleName
+          lastName
+        }
+        company {
+          rowId
+          name
+        }
+      }
+    }
+  }
+}
+
+mutation ReviewPartnerCodeRequest($input: ReviewPartnerCodeRequestInput!) {
+  reviewPartnerCodeRequest(input: $input) {
+    partnerId
+    code
+    pending
+  }
+}
+
+query PartnerGuide($partnerId: UUID!) {
+  partnerGuide(partnerId: $partnerId) {
+    dashboardUrl
+    pdfBase64
   }
 }
