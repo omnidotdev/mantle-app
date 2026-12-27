@@ -37,6 +37,7 @@ export interface DemoDb {
   partners: Row[];
   referralCodes: Row[];
   partnerApplications: Row[];
+  partnerCodeRequests: Row[];
   conversions: Row[];
   commissions: Row[];
   payouts: Row[];
@@ -1163,6 +1164,12 @@ const createPartnerData = (people: Row[]) => {
     recurringMonths: null,
     haloStoreId: null,
     haloStoreUrl: null,
+    guideSite: null,
+    guideAccent: null,
+    guideLogo: null,
+    guidePages: null,
+    guideNotes: null,
+    guidePosting: null,
     terms: DEFAULT_AGREEMENT,
     termsVersion: 1,
     termsVersionDate: d("2026-07-28"),
@@ -1392,12 +1399,26 @@ const createPartnerData = (people: Row[]) => {
     }),
   );
 
+  // The first partner asked for a different code on their dashboard
+  const partnerCodeRequests: Row[] = partners.slice(0, 1).map((partner) => ({
+    rowId: nextId("78e1"),
+    organizationId: ORG,
+    partnerId: partner.rowId,
+    code: "NORAMAKES",
+    status: "new",
+    reviewedAt: null,
+    reviewedBy: null,
+    createdAt: ts("2026-11-22"),
+    updatedAt: ts("2026-11-22"),
+  }));
+
   return {
     partnerPrograms: [program],
     commissionRules: [rule],
     partners,
     referralCodes,
     partnerApplications,
+    partnerCodeRequests,
     conversions,
     commissions,
     payouts: [payout, irisPayout],

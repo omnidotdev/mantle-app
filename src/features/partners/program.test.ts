@@ -242,6 +242,12 @@ describe("programInput and ruleInput", () => {
       recurringMonths: null,
       haloStoreId: null,
       haloStoreUrl: null,
+      guideSite: null,
+      guideAccent: null,
+      guideLogo: null,
+      guidePages: null,
+      guideNotes: null,
+      guidePosting: null,
     });
     expect(
       programInput({

@@ -333,6 +333,12 @@ const COLUMNS: Record<Table, string[]> = {
     "recurringMonths",
     "haloStoreId",
     "haloStoreUrl",
+    "guideSite",
+    "guideAccent",
+    "guideLogo",
+    "guidePages",
+    "guideNotes",
+    "guidePosting",
   ],
   commissionRules: [
     "organizationId",
@@ -385,6 +391,14 @@ const COLUMNS: Record<Table, string[]> = {
     "source",
     "status",
     "partnerId",
+    "reviewedAt",
+    "reviewedBy",
+  ],
+  partnerCodeRequests: [
+    "organizationId",
+    "partnerId",
+    "code",
+    "status",
     "reviewedAt",
     "reviewedBy",
   ],
@@ -468,6 +482,7 @@ const DEFAULTS: Partial<Record<Table, Record<string, unknown>>> = {
     lateUses: {},
   },
   partnerApplications: { status: "new", channels: [] },
+  partnerCodeRequests: { status: "new" },
 };
 
 const ID_PREFIX: Record<Table, string> = {
@@ -493,6 +508,7 @@ const ID_PREFIX: Record<Table, string> = {
   partners: "72e1",
   referralCodes: "73e1",
   partnerApplications: "77e1",
+  partnerCodeRequests: "78e1",
   conversions: "74e1",
   commissions: "75e1",
   payouts: "76e1",
@@ -1626,6 +1642,40 @@ const approveDemoApplication = (values: Record<string, unknown>) => {
   };
 };
 
+/**
+ * Review a code a partner asked for: approved, it is added beside theirs and
+ * listed to create in Etsy; declined, nothing else changes. Sends nothing
+ */
+const reviewDemoCodeRequest = (values: Record<string, unknown>) => {
+  const request = find("partnerCodeRequests", values.requestId);
+  if (!request) throw demoError("Request not found", "NOT_FOUND");
+  if (request.status !== "new")
+    throw demoError("This request was already reviewed", "ALREADY_REVIEWED");
+
+  const partner = find("partners", request.partnerId);
+  const pending =
+    !!values.approve && !!find("partnerPrograms", partner?.programId)?.etsyShop;
+  if (values.approve)
+    insert("referralCodes", {
+      organizationId: request.organizationId,
+      partnerId: request.partnerId,
+      code: request.code,
+      etsyCouponPending: pending,
+    });
+  update("partnerCodeRequests", request.rowId, {
+    status: values.approve ? "approved" : "declined",
+    reviewedAt: nowIso(),
+  });
+
+  return {
+    reviewPartnerCodeRequest: {
+      partnerId: request.partnerId,
+      code: request.code,
+      pending,
+    },
+  };
+};
+
 /** Approved commissions in sale order, the order a payment pays them in */
 const approvedOldestFirst = (partnerId: unknown) => {
   const { commissions } = getDb();
@@ -2214,6 +2264,23 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   PartnerApplications: () => ({
     partnerApplications: nodes(getDb().partnerApplications),
   }),
+  PartnerCodeRequests: () => ({
+    partnerCodeRequests: nodes(
+      getDb()
+        .partnerCodeRequests.filter((row) => row.status === "new")
+        .map((row) => {
+          const partner = find("partners", row.partnerId);
+          return { ...row, partner: partner ? partnerView(partner) : null };
+        }),
+    ),
+  }),
+  ReviewPartnerCodeRequest: (vars) => reviewDemoCodeRequest(input(vars)),
+  PartnerGuide: () => {
+    throw demoError(
+      "Guides are not made in the demo. Sign up to download one.",
+      "DEMO_ONLY",
+    );
+  },
   ApprovePartnerApplication: (vars) => approveDemoApplication(input(vars)),
   DispatchPartner: (vars) => dispatchDemoPartner(input(vars)),
   ConfirmEtsyCoupon: (vars) => confirmDemoCoupon(input(vars)),

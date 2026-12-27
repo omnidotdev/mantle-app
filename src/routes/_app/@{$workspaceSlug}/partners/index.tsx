@@ -18,6 +18,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency } from "@/features/invoices/types/invoice";
 import { applicationNodes, countNew } from "@/features/partners/applications";
+import CodeRequests from "@/features/partners/components/CodeRequests";
 import InviteProspects from "@/features/partners/components/InviteProspects";
 import { BetaBadge } from "@/features/partners/components/Labels";
 import PartnerAlerts from "@/features/partners/components/PartnerAlerts";
@@ -213,6 +214,24 @@ const PartnersListPage = () => {
           workspaceSlug={workspaceSlug}
           canManage={canManage}
         />
+      )}
+
+      {organizationId && (
+        <div className="mb-6 empty:hidden">
+          <CodeRequests
+            organizationId={organizationId}
+            canManage={canManage}
+            partnerLink={(partnerId, name) => (
+              <Link
+                to="/@{$workspaceSlug}/partners/$partnerId"
+                params={{ workspaceSlug, partnerId }}
+                className="underline-offset-2 hover:underline"
+              >
+                {name}
+              </Link>
+            )}
+          />
+        </div>
       )}
 
       <SectionCard flush>

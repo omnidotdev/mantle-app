@@ -15,6 +15,7 @@ import {
   standardAgreement,
 } from "@/features/partners/agreement";
 import AgreementText from "@/features/partners/components/AgreementText";
+import GuideSettings from "@/features/partners/components/GuideSettings";
 import { etsyCouponLink, haloStoreLink } from "@/features/partners/links";
 import {
   DEFAULT_LEVEL_ROWS,
@@ -641,6 +642,13 @@ const ProgramForm = ({
             )}
           </div>
         </SectionCard>
+
+        <GuideSettings
+          draft={draft}
+          onChange={(patch) => onDraftChange({ ...draft, ...patch })}
+          needsSite={!!draft.etsyShop.trim()}
+          readOnly={readOnly}
+        />
       </fieldset>
 
       {/* Rendered in a portal, so its buttons never submit the form */}

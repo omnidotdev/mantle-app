@@ -38,10 +38,12 @@ import {
   programCodeChannel,
 } from "@/features/partners/codeChannel";
 import AgreementCard from "@/features/partners/components/AgreementCard";
+import CodeRequests from "@/features/partners/components/CodeRequests";
 import DispatchCard from "@/features/partners/components/DispatchCard";
 import DispatchDialog from "@/features/partners/components/DispatchDialog";
 import EtsyCodeCard from "@/features/partners/components/EtsyCodeCard";
 import FeaturedProducts from "@/features/partners/components/FeaturedProducts";
+import GuideCard from "@/features/partners/components/GuideCard";
 import HaloCodeCard from "@/features/partners/components/HaloCodeCard";
 import {
   BetaBadge,
@@ -65,6 +67,7 @@ import {
   dispatchState,
   welcomeLabel,
 } from "@/features/partners/dispatch";
+import { currentCode } from "@/features/partners/guide";
 import { formatRate, nextLevel } from "@/features/partners/levels";
 import {
   onboardingBlocker,
@@ -337,7 +340,13 @@ const PartnerPage = () => {
   const codes = partner.referralCodes.nodes.flatMap((c) =>
     c ? [{ ...c, channel: codeChannel(c.channel, program) }] : [],
   );
-  const activeCode = codes.find((c) => c.active) ?? codes[0] ?? null;
+  // The code they share now; one still waiting for the shop shows its steps
+  const liveCode = currentCode(codes);
+  const activeCode =
+    codes.find((c) => c.active && c.etsyCouponPending) ??
+    liveCode ??
+    codes[0] ??
+    null;
   // What pausing, removing or ending them does to their code on its channel
   const codeOff = codeOffClause(programCodeChannel(program));
   const currency = program?.currency ?? "USD";
@@ -865,6 +874,12 @@ const PartnerPage = () => {
             </ul>
           )}
 
+          <CodeRequests
+            organizationId={organizationId}
+            partnerId={partner.rowId}
+            canManage={canManage}
+          />
+
           <div className="grid gap-6 lg:grid-cols-2">
             <PartnerCodes
               codes={codes}
@@ -920,7 +935,7 @@ const PartnerPage = () => {
             {program?.linkSite ? (
               <ReferralLinkCard
                 site={program.linkSite}
-                code={codes.find((c) => c.active)?.code ?? null}
+                code={liveCode?.code ?? null}
               />
             ) : program?.haloStoreId && !program.etsyShop ? (
               <HaloCodeCard
@@ -934,6 +949,8 @@ const PartnerPage = () => {
               />
             )}
           </div>
+
+          <GuideCard partnerId={partner.rowId} code={liveCode?.code ?? null} />
 
           {organizationId && (
             <FeaturedProducts
