@@ -275,9 +275,10 @@ const PartnerCodes = ({
           </Button>
         </form>
         <p className="text-xs text-muted-foreground">
-          A code cannot be renamed. To change it, switch it off and add a new
-          one. A code orders used stays with this partner for good, so it can be
-          switched off but not deleted or given to someone else.
+          A code cannot be renamed. To change it, add a new one. The old code
+          keeps earning until you switch it off, so links already posted still
+          count. A code orders used stays with this partner for good, so it can
+          be switched off but not deleted or given to someone else.
         </p>
       </div>
 
