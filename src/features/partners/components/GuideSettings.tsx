@@ -185,7 +185,7 @@ const GuideSettings = ({
         <Field
           id="guide-posting"
           label="Posting rules"
-          hint="One per line. Leave it empty to use Mantle's: say you're a partner, only talk about what you've used, no self-use, no reviews"
+          hint="Only what's special to your brand, one per line. Every guide already covers disclosure, honesty, self-use, coupon sites, reviews and giveaways"
           wide
         >
           <Textarea
