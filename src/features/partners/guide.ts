@@ -13,7 +13,7 @@ export interface GuideDraft {
   guidePages: string;
   /** Extra lines under the page links, one per line */
   guideNotes: string;
-  /** Posting rules, one per line; Mantle's own when empty */
+  /** Posting rules of the brand's own, one per line, after Mantle's */
   guidePosting: string;
 }
 
