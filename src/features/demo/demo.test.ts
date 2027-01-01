@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { createDemoRewrite, isDemoHref } from "./config";
-import { demoImportStatus } from "./fixtures";
+import { demoImportStatus, localDateKey } from "./fixtures";
 import { resolveDemoOperation } from "./resolve";
 
 const QUOTES =
@@ -292,11 +292,14 @@ describe("resolveDemoOperation", () => {
       partnerPrograms: { nodes: { rowId: string }[] };
     }>("query PartnerPrograms($organizationId: String!) { x }");
     const programId = partnerPrograms.nodes[0]?.rowId;
+    // Recent, so these sales are still inside their hold whenever this runs
+    const [year, month, day] = localDateKey().split("-");
+    const soldOn = `${month}/${day}/${year?.slice(2)}`;
     const csv = [
       "Sale Date,Order ID,Buyer User ID,Coupon Code,Order Value,Discount Amount,Order Total,Adjusted Order Total,Currency",
-      "12/01/26,4000000001,,NORA,50.00,5.00,48.00,,USD",
-      "12/02/26,4000000002,,SUMMER10,30.00,3.00,30.00,,USD",
-      "12/03/26,4000000003,,felix,40.00,4.00,39.00,20.00,USD",
+      `${soldOn},4000000001,,NORA,50.00,5.00,48.00,,USD`,
+      `${soldOn},4000000002,,SUMMER10,30.00,3.00,30.00,,USD`,
+      `${soldOn},4000000003,,felix,40.00,4.00,39.00,20.00,USD`,
       "11/12/26,3542318806,,NORA,70.00,7.00,66.00,,USD",
     ].join("\n");
     const run = (dryRun: boolean) =>

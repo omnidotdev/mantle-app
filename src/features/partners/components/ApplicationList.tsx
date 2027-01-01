@@ -1,4 +1,4 @@
-import { CheckIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, LinkIcon, Trash2Icon, XIcon } from "lucide-react";
 
 import StatusBadge from "@/components/core/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import {
   APPLICATION_STATUS_LABELS,
   applicationDate,
   channelLink,
+  inviteExpired,
 } from "@/features/partners/applications";
 
 import type { ReactNode } from "react";
@@ -20,21 +21,39 @@ interface ApplicationListProps {
   canManage: boolean;
   /** A link to the partner an approved application became */
   partnerLink: (partnerId: string) => ReactNode;
+  /** Copy an open invite's link */
+  onCopyLink: (application: Application) => void;
+  /**
+   * Invite an applicant, or renew an invite. Null when the program has no
+   * partner site for a link to open
+   */
+  onInvite: ((application: Application) => void) | null;
   onApprove: (application: Application) => void;
   onDecline: (application: Application) => void;
   onDelete: (application: Application) => void;
 }
 
 const STATUS_TONES = {
+  invited: "neutral",
   new: "info",
   approved: "success",
   declined: "neutral",
 } as const satisfies Record<ApplicationStatus, string>;
 
-const ApplicationStatusBadge = ({ status }: { status: string }) => (
+const ApplicationStatusBadge = ({
+  status,
+  expired,
+}: {
+  status: string;
+  expired: boolean;
+}) => (
   <StatusBadge
     status={status}
-    label={APPLICATION_STATUS_LABELS[status as ApplicationStatus] ?? "Unknown"}
+    label={
+      expired
+        ? "Invite expired"
+        : (APPLICATION_STATUS_LABELS[status as ApplicationStatus] ?? "Unknown")
+    }
     tone={STATUS_TONES[status as ApplicationStatus] ?? "neutral"}
   />
 );
@@ -79,6 +98,8 @@ const ApplicationList = ({
   applications,
   canManage,
   partnerLink,
+  onCopyLink,
+  onInvite,
   onApprove,
   onDecline,
   onDelete,
@@ -87,12 +108,18 @@ const ApplicationList = ({
     {applications.map((application) => {
       const date = applicationDate(application.createdAt);
       const isNew = application.status === "new";
+      const isInvite = application.status === "invited";
+      const expired = inviteExpired(application);
+      const expires = applicationDate(application.expiresAt);
       const details = [
         application.audienceSize?.trim()
           ? `Audience: ${application.audienceSize.trim()}`
           : null,
         application.source?.trim() ? `Via ${application.source.trim()}` : null,
-        date ? `Applied ${date}` : null,
+        date
+          ? `${isInvite || application.confirmedAt ? "Invited" : "Applied"} ${date}`
+          : null,
+        isInvite && !expired && expires ? `Link works until ${expires}` : null,
       ].filter(Boolean);
 
       return (
@@ -105,7 +132,10 @@ const ApplicationList = ({
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold">{application.name}</p>
-                <ApplicationStatusBadge status={application.status} />
+                <ApplicationStatusBadge
+                  status={application.status}
+                  expired={expired}
+                />
               </div>
               <p className="truncate text-sm text-muted-foreground">
                 <a
@@ -119,6 +149,27 @@ const ApplicationList = ({
 
             {canManage && (
               <div className="flex flex-wrap items-center gap-2">
+                {isInvite && !expired && onInvite && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onCopyLink(application)}
+                  >
+                    <CopyIcon />
+                    Copy link
+                  </Button>
+                )}
+                {onInvite &&
+                  (expired || (isNew && !application.confirmedAt)) && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onInvite(application)}
+                    >
+                      <LinkIcon />
+                      {expired ? "Renew link" : "Invite"}
+                    </Button>
+                  )}
                 {isNew && (
                   <>
                     <Button
@@ -143,7 +194,11 @@ const ApplicationList = ({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Delete the application from ${application.name}`}
+                    aria-label={
+                      isInvite
+                        ? `Cancel the invite to ${application.name}`
+                        : `Delete the application from ${application.name}`
+                    }
                     onClick={() => onDelete(application)}
                   >
                     <Trash2Icon />
@@ -154,6 +209,30 @@ const ApplicationList = ({
           </div>
 
           <Channels channels={application.channels} />
+
+          {application.confirmedAt && (
+            <div className="space-y-1 text-sm">
+              {application.invitedEmail && (
+                <p className="font-medium text-destructive">
+                  You invited {application.invitedEmail}, but they signed in as{" "}
+                  {application.email}. Check it's the same person.
+                </p>
+              )}
+              <p>
+                Wants the code{" "}
+                <span className="font-mono font-semibold">
+                  {application.wantedCode}
+                </span>
+                {application.payoutMethod &&
+                  ` and can be paid by ${application.payoutMethod}`}
+                .
+              </p>
+              <p className="text-muted-foreground">
+                Signed in with this email, and says they are 18 or older and a
+                US taxpayer.
+              </p>
+            </div>
+          )}
 
           {application.message?.trim() && (
             <p className="text-sm whitespace-pre-line">

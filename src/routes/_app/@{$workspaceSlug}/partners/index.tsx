@@ -19,6 +19,7 @@ import { pluralize } from "@/features/dashboard/lib/metrics";
 import { formatCurrency } from "@/features/invoices/types/invoice";
 import { applicationNodes, countNew } from "@/features/partners/applications";
 import CodeRequests from "@/features/partners/components/CodeRequests";
+import InvitePartner from "@/features/partners/components/InvitePartner";
 import InviteProspects from "@/features/partners/components/InviteProspects";
 import { BetaBadge } from "@/features/partners/components/Labels";
 import PartnerAlerts from "@/features/partners/components/PartnerAlerts";
@@ -161,6 +162,13 @@ const PartnersListPage = () => {
                   workspaceSlug={workspaceSlug}
                 />
               </span>
+            )}
+            {canManage && organizationId && program.dashboardUrl && (
+              <InvitePartner
+                organizationId={organizationId}
+                programId={program.rowId}
+                dashboardUrl={program.dashboardUrl}
+              />
             )}
             {programLink}
             <Link

@@ -5,6 +5,8 @@ import {
   applicationNodes,
   channelLink,
   countNew,
+  inviteExpired,
+  inviteLink,
   toApplicationFilter,
   visibleApplications,
 } from "./applications";
@@ -57,6 +59,7 @@ describe("applicationCounts", () => {
   it("counts each status and the total", () => {
     expect(applicationCounts(sample)).toEqual({
       new: 2,
+      invited: 0,
       approved: 1,
       declined: 1,
       all: 4,
@@ -109,5 +112,22 @@ describe("toApplicationFilter", () => {
     expect(toApplicationFilter("all")).toBe("all");
     expect(toApplicationFilter("spam")).toBe("new");
     expect(toApplicationFilter(undefined)).toBe("new");
+  });
+});
+
+describe("invites", () => {
+  it("links to the partner site, and only when there is one", () => {
+    expect(inviteLink("https://partners.example.com", "abc")).toBe(
+      "https://partners.example.com/join/abc",
+    );
+    expect(inviteLink(null, "abc")).toBeNull();
+  });
+
+  it("expires on its date, and only while open", () => {
+    const expiresAt = "2026-12-20T00:00:00.000Z";
+    const at = Date.parse(expiresAt);
+    expect(inviteExpired({ status: "invited", expiresAt }, at - 1)).toBe(false);
+    expect(inviteExpired({ status: "invited", expiresAt }, at)).toBe(true);
+    expect(inviteExpired({ status: "new", expiresAt }, at)).toBe(false);
   });
 });

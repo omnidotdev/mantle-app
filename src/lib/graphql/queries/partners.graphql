@@ -24,6 +24,7 @@ fragment PartnerProgramFields on PartnerProgram {
   guidePages
   guideNotes
   guidePosting
+  dashboardUrl
   createdAt
 }
 
@@ -620,6 +621,11 @@ fragment PartnerApplicationFields on PartnerApplication {
   message
   source
   status
+  expiresAt
+  confirmedAt
+  invitedEmail
+  wantedCode
+  payoutMethod
   partnerId
   reviewedAt
   createdAt
@@ -641,6 +647,15 @@ query PartnerApplications(
     }
     nodes {
       ...PartnerApplicationFields
+    }
+  }
+}
+
+# Invite someone: they sign in on the partner site and send their details
+mutation InvitePartner($input: InvitePartnerInput!) {
+  invitePartner(input: $input) {
+    partnerApplication {
+      rowId
     }
   }
 }

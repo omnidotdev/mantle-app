@@ -19,12 +19,16 @@ import {
   APPLICATION_STATUS_LABELS,
   applicationCounts,
   applicationNodes,
+  inviteLink,
   toApplicationFilter,
   visibleApplications,
 } from "@/features/partners/applications";
 import { manualCodeChannel } from "@/features/partners/codeChannel";
 import ApplicationList from "@/features/partners/components/ApplicationList";
 import ApproveApplicationDialog from "@/features/partners/components/ApproveApplicationDialog";
+import InvitePartner, {
+  DEFAULT_PAYOUT_METHOD,
+} from "@/features/partners/components/InvitePartner";
 import { AdminOnly, BetaBadge } from "@/features/partners/components/Labels";
 import {
   refreshPartnerLedger,
@@ -36,6 +40,7 @@ import {
   useApprovePartnerApplicationMutation,
   useDeclinePartnerApplicationMutation,
   useDeletePartnerApplicationMutation,
+  useInvitePartnerMutation,
 } from "@/generated/graphql";
 import { partnerErrorMessage } from "@/lib/graphql/errors";
 
@@ -49,6 +54,7 @@ const applicationsSearchSchema = z.object({
 });
 
 const EMPTY_COPY: Record<ApplicationFilter, string> = {
+  invited: "No open invites. Invite someone to get a link to send them.",
   new: "Nothing waits for review. New applications from your site show here.",
   approved: "No application has been approved yet.",
   declined: "No application has been declined.",
@@ -75,10 +81,13 @@ const ApplicationsPage = () => {
   const decline = useDeclinePartnerApplicationMutation();
   const remove = useDeletePartnerApplicationMutation();
 
+  const invite = useInvitePartnerMutation();
+
   const [approving, setApproving] = useState<Application | null>(null);
   const [declining, setDeclining] = useState<Application | null>(null);
   const [deleting, setDeleting] = useState<Application | null>(null);
   const [busy, setBusy] = useState(false);
+  const cancelling = deleting?.status === "invited";
 
   const applications = applicationNodes(data);
   const counts = applicationCounts(applications);
@@ -159,18 +168,59 @@ const ApplicationsPage = () => {
     setBusy(true);
     try {
       await remove.mutateAsync({ input: { rowId: deleting.rowId } });
-      toast.success(`${deleting.name}'s application deleted`);
+      toast.success(
+        cancelling
+          ? `${deleting.name}'s invite cancelled`
+          : `${deleting.name}'s application deleted`,
+      );
       setDeleting(null);
     } catch (err) {
       toast.error(
         partnerErrorMessage(
           err,
-          "Could not delete the application. Try again.",
+          cancelling
+            ? "Could not cancel the invite. Try again."
+            : "Could not delete the application. Try again.",
         ),
       );
     } finally {
       await refresh();
       setBusy(false);
+    }
+  };
+
+  const copyLink = async (inviteId: string, done = "Link copied") => {
+    const link = inviteLink(program?.dashboardUrl, inviteId);
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success(done, { description: "Send it to them yourself." });
+    } catch {
+      toast.error("Could not copy the link. Use Copy link to try again.");
+    }
+  };
+
+  /** Turn an application into an invite, or renew one that expired */
+  const handleInvite = async (application: Application) => {
+    if (!program || !organizationId || invite.isPending) return;
+    try {
+      const { invitePartner } = await invite.mutateAsync({
+        input: {
+          organizationId,
+          programId: application.programId ?? program.rowId,
+          name: application.name,
+          email: application.email,
+          payoutMethod: application.payoutMethod ?? DEFAULT_PAYOUT_METHOD,
+        },
+      });
+      const inviteId = invitePartner?.partnerApplication?.rowId;
+      if (inviteId) await copyLink(inviteId, "Invite ready, link copied");
+    } catch (err) {
+      toast.error(
+        partnerErrorMessage(err, "Could not make the invite. Try again."),
+      );
+    } finally {
+      await refresh();
     }
   };
 
@@ -196,8 +246,17 @@ const ApplicationsPage = () => {
         badge={<BetaBadge />}
         description={
           canManage
-            ? "People who applied from your site. Approving adds them as a partner and sends them nothing."
-            : "People who applied from your site. An owner or admin approves or declines them."
+            ? "People you invited or who applied from your site. Approving adds them as a partner and sends them nothing."
+            : "People who were invited or applied from your site. An owner or admin approves or declines them."
+        }
+        actions={
+          canManage && organizationId && program?.dashboardUrl ? (
+            <InvitePartner
+              organizationId={organizationId}
+              programId={program.rowId}
+              dashboardUrl={program.dashboardUrl}
+            />
+          ) : undefined
         }
       />
 
@@ -243,6 +302,8 @@ const ApplicationsPage = () => {
                 Open partner
               </Link>
             )}
+            onCopyLink={(application) => copyLink(application.rowId)}
+            onInvite={program?.dashboardUrl ? handleInvite : null}
             onApprove={setApproving}
             onDecline={setDeclining}
             onDelete={setDeleting}
@@ -252,6 +313,7 @@ const ApplicationsPage = () => {
 
       <ApproveApplicationDialog
         applicantName={approving?.name ?? null}
+        wantedCode={approving?.wantedCode}
         createIn={manualCodeChannel(program)}
         busy={busy}
         onOpenChange={(open) => {
@@ -279,12 +341,20 @@ const ApplicationsPage = () => {
         onOpenChange={(open) => {
           if (!open) setDeleting(null);
         }}
-        title={`Delete ${deleting?.name ?? ""}'s application?`}
-        description="Use this for spam. The application is removed and nothing is sent to them. This cannot be undone."
-        confirmLabel="Delete"
+        title={
+          cancelling
+            ? `Cancel ${deleting?.name ?? ""}'s invite?`
+            : `Delete ${deleting?.name ?? ""}'s application?`
+        }
+        description={
+          cancelling
+            ? "Their link stops working and nothing is sent to them. You can invite them again later."
+            : "Use this for spam. The application is removed and nothing is sent to them. This cannot be undone."
+        }
+        confirmLabel={cancelling ? "Cancel invite" : "Delete"}
         closeOnConfirm={false}
         loading={busy}
-        loadingLabel="Deleting"
+        loadingLabel={cancelling ? "Cancelling" : "Deleting"}
         onConfirm={handleDelete}
       />
     </PageContainer>

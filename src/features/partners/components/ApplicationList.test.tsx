@@ -19,6 +19,11 @@ const application = (
   message: "I print and review desk gear every week.",
   source: "matterforge.io",
   status: "new",
+  expiresAt: null,
+  confirmedAt: null,
+  invitedEmail: null,
+  wantedCode: null,
+  payoutMethod: null,
   partnerId: null,
   reviewedAt: null,
   createdAt: "2026-12-15T16:00:00.000Z",
@@ -28,6 +33,7 @@ const application = (
 const render = (
   applications: PartnerApplicationFieldsFragment[],
   canManage = true,
+  onInvite: (() => void) | null = () => {},
 ) =>
   renderToStaticMarkup(
     <ApplicationList
@@ -36,6 +42,8 @@ const render = (
       partnerLink={(partnerId) => (
         <a href={`/partners/${partnerId}`}>Open partner</a>
       )}
+      onCopyLink={() => {}}
+      onInvite={onInvite}
       onApprove={() => {}}
       onDecline={() => {}}
       onDelete={() => {}}
@@ -92,6 +100,51 @@ describe("ApplicationList", () => {
     expect(html).toContain("Approved");
     expect(html).not.toContain("Approve</button>");
     expect(html).not.toContain("Delete the application");
+  });
+
+  test("an open invite offers its link, and waits for their details", () => {
+    const html = render([
+      application({ status: "invited", expiresAt: "2999-01-01T00:00:00.000Z" }),
+    ]);
+
+    expect(html).toContain("Copy link</button>");
+    expect(html).toContain("Cancel the invite to Audrey Hale");
+    expect(html).not.toContain("Approve</button>");
+    expect(html).not.toContain("Renew link");
+  });
+
+  test("an expired invite can be renewed", () => {
+    const html = render([
+      application({ status: "invited", expiresAt: "2026-01-01T00:00:00.000Z" }),
+    ]);
+
+    expect(html).toContain("Invite expired");
+    expect(html).toContain("Renew link</button>");
+    expect(html).not.toContain("Copy link</button>");
+  });
+
+  test("an applicant can be invited, only when there is a partner site", () => {
+    expect(render([application()])).toContain("Invite</button>");
+    expect(render([application()], true, null)).not.toContain(
+      "Invite</button>",
+    );
+  });
+
+  test("confirmed details show their code and a different email", () => {
+    const html = render([
+      application({
+        confirmedAt: "2026-12-16T16:00:00.000Z",
+        invitedEmail: "invited@example.com",
+        wantedCode: "AUDREY",
+        payoutMethod: "Zelle",
+      }),
+    ]);
+
+    expect(html).toContain("AUDREY");
+    expect(html).toContain("can be paid by Zelle");
+    expect(html).toContain("You invited invited@example.com");
+    expect(html).toContain("Approve</button>");
+    expect(html).not.toContain("Invite</button>");
   });
 
   test("a declined application can still be deleted as spam", () => {

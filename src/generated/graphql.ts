@@ -628,6 +628,15 @@ export type InventoryAdjustmentInput = {
   rowId?: string | null | undefined;
 };
 
+export type InvitePartnerInput = {
+  email: string;
+  name: string;
+  organizationId: string;
+  /** How they will be paid, which they confirm, e.g. Zelle */
+  payoutMethod: string;
+  programId: string;
+};
+
 /** An input for mutations affecting `Invoice` */
 export type InvoiceInput = {
   billTo?: string | null | undefined;
@@ -1775,7 +1784,7 @@ export type RevokeApiKeyMutationVariables = Exact<{
 
 export type RevokeApiKeyMutation = { revokeApiKey: boolean };
 
-export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, createdAt: string | null };
+export type PartnerProgramFieldsFragment = { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, dashboardUrl: string | null, createdAt: string | null };
 
 export type CommissionRuleFieldsFragment = { rowId: string, programId: string, partnerId: string | null, kind: string, rate: string | null, levels: unknown, effectiveOn: string | null, createdAt: string | null };
 
@@ -1788,21 +1797,21 @@ export type PartnerProgramsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, createdAt: string | null } | null> } | null };
+export type PartnerProgramsQuery = { partnerPrograms: { nodes: Array<{ rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, dashboardUrl: string | null, createdAt: string | null } | null> } | null };
 
 export type CreatePartnerProgramMutationVariables = Exact<{
   input: CreatePartnerProgramInput;
 }>;
 
 
-export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, createdAt: string | null } | null } | null };
+export type CreatePartnerProgramMutation = { createPartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, dashboardUrl: string | null, createdAt: string | null } | null } | null };
 
 export type UpdatePartnerProgramMutationVariables = Exact<{
   input: UpdatePartnerProgramInput;
 }>;
 
 
-export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, createdAt: string | null } | null } | null };
+export type UpdatePartnerProgramMutation = { updatePartnerProgram: { partnerProgram: { rowId: string, organizationId: string, name: string, status: string, currency: string, holdDays: number, minimumPayout: string, etsyShop: string | null, buyerDiscountPercent: number, terms: string | null, termsVersion: number, termsVersionDate: string, partnerSenderEmail: string | null, welcomeSubject: string | null, welcomeMessage: string | null, linkSite: string | null, recurringMonths: number | null, haloStoreId: string | null, haloStoreUrl: string | null, guideSite: string | null, guideAccent: string | null, guideLogo: string | null, guidePages: string | null, guideNotes: string | null, guidePosting: string | null, dashboardUrl: string | null, createdAt: string | null } | null } | null };
 
 export type CommissionRulesQueryVariables = Exact<{
   organizationId: string;
@@ -2048,7 +2057,7 @@ export type PartnerImportStatusQueryVariables = Exact<{
 
 export type PartnerImportStatusQuery = { partnerImportStatus: { lastImportAt: string | null, lastImportedOrderOn: string | null, unimportedCouponOrders: number } };
 
-export type PartnerApplicationFieldsFragment = { rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, partnerId: string | null, reviewedAt: string | null, createdAt: string | null };
+export type PartnerApplicationFieldsFragment = { rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, expiresAt: string | null, confirmedAt: string | null, invitedEmail: string | null, wantedCode: string | null, payoutMethod: string | null, partnerId: string | null, reviewedAt: string | null, createdAt: string | null };
 
 export type PartnerApplicationsQueryVariables = Exact<{
   organizationId: string;
@@ -2057,7 +2066,14 @@ export type PartnerApplicationsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerApplicationsQuery = { partnerApplications: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, partnerId: string | null, reviewedAt: string | null, createdAt: string | null } | null> } | null };
+export type PartnerApplicationsQuery = { partnerApplications: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, expiresAt: string | null, confirmedAt: string | null, invitedEmail: string | null, wantedCode: string | null, payoutMethod: string | null, partnerId: string | null, reviewedAt: string | null, createdAt: string | null } | null> } | null };
+
+export type InvitePartnerMutationVariables = Exact<{
+  input: InvitePartnerInput;
+}>;
+
+
+export type InvitePartnerMutation = { invitePartner: { partnerApplication: { rowId: string } | null } | null };
 
 export type ApprovePartnerApplicationMutationVariables = Exact<{
   input: ApprovePartnerApplicationInput;
@@ -2449,6 +2465,7 @@ export const PartnerProgramFieldsFragmentDoc = new TypedDocumentString(`
   guidePages
   guideNotes
   guidePosting
+  dashboardUrl
   createdAt
 }
     `, {"fragmentName":"PartnerProgramFields"});
@@ -2544,6 +2561,11 @@ export const PartnerApplicationFieldsFragmentDoc = new TypedDocumentString(`
   message
   source
   status
+  expiresAt
+  confirmedAt
+  invitedEmail
+  wantedCode
+  payoutMethod
   partnerId
   reviewedAt
   createdAt
@@ -5562,6 +5584,7 @@ export const PartnerProgramsDocument = new TypedDocumentString(`
   guidePages
   guideNotes
   guidePosting
+  dashboardUrl
   createdAt
 }`);
 
@@ -5680,6 +5703,7 @@ export const CreatePartnerProgramDocument = new TypedDocumentString(`
   guidePages
   guideNotes
   guidePosting
+  dashboardUrl
   createdAt
 }`);
 
@@ -5735,6 +5759,7 @@ export const UpdatePartnerProgramDocument = new TypedDocumentString(`
   guidePages
   guideNotes
   guidePosting
+  dashboardUrl
   createdAt
 }`);
 
@@ -7852,6 +7877,11 @@ export const PartnerApplicationsDocument = new TypedDocumentString(`
   message
   source
   status
+  expiresAt
+  confirmedAt
+  invitedEmail
+  wantedCode
+  payoutMethod
   partnerId
   reviewedAt
   createdAt
@@ -7937,6 +7967,34 @@ useSuspenseInfinitePartnerApplicationsQuery.getKey = (variables: PartnerApplicat
 
 
 usePartnerApplicationsQuery.fetcher = (variables: PartnerApplicationsQueryVariables, options?: RequestInit['headers']) => graphqlFetch<PartnerApplicationsQuery, PartnerApplicationsQueryVariables>(PartnerApplicationsDocument, variables, options);
+
+export const InvitePartnerDocument = new TypedDocumentString(`
+    mutation InvitePartner($input: InvitePartnerInput!) {
+  invitePartner(input: $input) {
+    partnerApplication {
+      rowId
+    }
+  }
+}
+    `);
+
+export const useInvitePartnerMutation = <
+      TError = unknown,
+      TContext = unknown
+    >(options?: UseMutationOptions<InvitePartnerMutation, TError, InvitePartnerMutationVariables, TContext>) => {
+    
+    return useMutation<InvitePartnerMutation, TError, InvitePartnerMutationVariables, TContext>(
+      {
+    mutationKey: ['InvitePartner'],
+    mutationFn: (variables?: InvitePartnerMutationVariables) => graphqlFetch<InvitePartnerMutation, InvitePartnerMutationVariables>(InvitePartnerDocument, variables)(),
+    ...options
+  }
+    )};
+
+useInvitePartnerMutation.getKey = () => ['InvitePartner'];
+
+
+useInvitePartnerMutation.fetcher = (variables: InvitePartnerMutationVariables, options?: RequestInit['headers']) => graphqlFetch<InvitePartnerMutation, InvitePartnerMutationVariables>(InvitePartnerDocument, variables, options);
 
 export const ApprovePartnerApplicationDocument = new TypedDocumentString(`
     mutation ApprovePartnerApplication($input: ApprovePartnerApplicationInput!) {
