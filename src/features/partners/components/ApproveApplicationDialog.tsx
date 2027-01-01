@@ -11,6 +11,8 @@ import type { AlertChannel } from "@/features/partners/alerts";
 interface ApproveApplicationDialogProps {
   /** The applicant's name; the dialog is open while one is given */
   applicantName: string | null;
+  /** The code they asked for, filled in to keep or change */
+  wantedCode?: string | null;
   /**
    * Where the new code must be created by hand (Etsy or Halo), or null when
    * it is live at once, as a referral link's code is
@@ -29,6 +31,7 @@ interface ApproveApplicationDialogProps {
  */
 const ApproveApplicationDialog = ({
   applicantName,
+  wantedCode,
   createIn,
   busy,
   onOpenChange,
@@ -38,8 +41,8 @@ const ApproveApplicationDialog = ({
 
   // A fresh field for each applicant
   useEffect(() => {
-    if (applicantName) setCode("");
-  }, [applicantName]);
+    if (applicantName) setCode(wantedCode ?? "");
+  }, [applicantName, wantedCode]);
 
   const typed = code.trim() ? normalizeCode(code) : null;
   const problem = typed?.error ?? null;

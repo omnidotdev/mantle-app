@@ -4,13 +4,14 @@ import type {
 } from "@/generated/graphql";
 
 /** An application's review state, as the API stores it */
-export type ApplicationStatus = "new" | "approved" | "declined";
+export type ApplicationStatus = "invited" | "new" | "approved" | "declined";
 
 /** The status filter on the Applications page */
 export type ApplicationFilter = ApplicationStatus | "all";
 
 export const APPLICATION_FILTERS: readonly ApplicationFilter[] = [
   "new",
+  "invited",
   "approved",
   "declined",
   "all",
@@ -22,6 +23,7 @@ export const toApplicationFilter = (value: unknown): ApplicationFilter =>
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationFilter, string> = {
   new: "New",
+  invited: "Invited",
   approved: "Approved",
   declined: "Declined",
   all: "All",
@@ -45,6 +47,7 @@ export const applicationCounts = (
   applications: readonly Pick<PartnerApplicationFieldsFragment, "status">[],
 ): Record<ApplicationFilter, number> => ({
   new: countNew(applications),
+  invited: applications.filter((a) => a.status === "invited").length,
   approved: applications.filter((a) => a.status === "approved").length,
   declined: applications.filter((a) => a.status === "declined").length,
   all: applications.length,
@@ -99,6 +102,21 @@ export const channelLink = (
     label: `${url.hostname.replace(/^www\./, "")}${path}`,
   };
 };
+
+/** An invite's link, which its owner sends; null without a partner site */
+export const inviteLink = (
+  dashboardUrl: string | null | undefined,
+  inviteId: string,
+) => (dashboardUrl ? `${dashboardUrl}/join/${inviteId}` : null);
+
+/** Whether an invite's link stopped working */
+export const inviteExpired = (
+  invite: Pick<PartnerApplicationFieldsFragment, "status" | "expiresAt">,
+  now = Date.now(),
+) =>
+  invite.status === "invited" &&
+  !!invite.expiresAt &&
+  new Date(invite.expiresAt).getTime() <= now;
 
 /** An application's date, e.g. "Dec 17, 2026" */
 export const applicationDate = (iso: string | null | undefined) =>
