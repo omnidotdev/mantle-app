@@ -117,7 +117,7 @@ const ApplicationList = ({
           : null,
         application.source?.trim() ? `Via ${application.source.trim()}` : null,
         date
-          ? `${isInvite || application.confirmedAt ? "Invited" : "Applied"} ${date}`
+          ? `${application.expiresAt ? "Invited" : "Applied"} ${date}`
           : null,
         isInvite && !expired && expires ? `Link works until ${expires}` : null,
       ].filter(Boolean);
