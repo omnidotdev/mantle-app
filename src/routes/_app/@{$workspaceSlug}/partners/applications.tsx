@@ -26,6 +26,7 @@ import {
 import { manualCodeChannel } from "@/features/partners/codeChannel";
 import ApplicationList from "@/features/partners/components/ApplicationList";
 import ApproveApplicationDialog from "@/features/partners/components/ApproveApplicationDialog";
+import DeclineApplicationDialog from "@/features/partners/components/DeclineApplicationDialog";
 import InvitePartner, {
   DEFAULT_PAYOUT_METHOD,
 } from "@/features/partners/components/InvitePartner";
@@ -143,11 +144,13 @@ const ApplicationsPage = () => {
     }
   };
 
-  const handleDecline = async () => {
+  const handleDecline = async (note: string | null) => {
     if (!declining) return;
     setBusy(true);
     try {
-      await decline.mutateAsync({ input: { applicationId: declining.rowId } });
+      await decline.mutateAsync({
+        input: { applicationId: declining.rowId, ...(note ? { note } : {}) },
+      });
       toast.success(`${declining.name}'s application declined`);
       setDeclining(null);
     } catch (err) {
@@ -292,6 +295,7 @@ const ApplicationsPage = () => {
         ) : (
           <ApplicationList
             applications={shown}
+            history={applications}
             canManage={canManage}
             partnerLink={(partnerId) => (
               <Link
@@ -322,18 +326,13 @@ const ApplicationsPage = () => {
         onApprove={handleApprove}
       />
 
-      <ConfirmDialog
-        open={!!declining}
+      <DeclineApplicationDialog
+        applicantName={declining?.name ?? null}
+        busy={busy}
         onOpenChange={(open) => {
           if (!open) setDeclining(null);
         }}
-        title={`Decline ${declining?.name ?? ""}'s application?`}
-        description="Nothing is sent to them. A declined application cannot be approved later; they would need to apply again."
-        confirmLabel="Decline"
-        closeOnConfirm={false}
-        loading={busy}
-        loadingLabel="Declining"
-        onConfirm={handleDecline}
+        onDecline={handleDecline}
       />
 
       <ConfirmDialog

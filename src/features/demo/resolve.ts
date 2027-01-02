@@ -2287,7 +2287,7 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
   DefaultPartnerWelcome: () => ({ defaultPartnerWelcome: DEMO_WELCOME }),
   // Sends nothing, as the API does; an approved one stays approved
   DeclinePartnerApplication: (vars) => {
-    const { applicationId } = input(vars);
+    const { applicationId, note } = input(vars);
     const application = find("partnerApplications", applicationId);
     if (!application) throw demoError("Application not found", "NOT_FOUND");
     if (application.status === "approved") {
@@ -2302,6 +2302,7 @@ const handlers: Record<string, (vars: Vars) => unknown> = {
         partnerApplication: update("partnerApplications", applicationId, {
           status: "declined",
           reviewedAt: nowIso(),
+          declineNote: String(note ?? "").trim() || null,
         }),
       },
     };

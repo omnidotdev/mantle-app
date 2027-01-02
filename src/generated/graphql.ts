@@ -366,6 +366,8 @@ export type CustomFieldPatch = {
 
 export type DeclinePartnerApplicationInput = {
   applicationId: string;
+  /** Why, for the workspace only (up to 1,000 characters). Never sent to them */
+  note?: string | null | undefined;
 };
 
 /** All input for the `deleteCompany` mutation. */
@@ -2057,7 +2059,7 @@ export type PartnerImportStatusQueryVariables = Exact<{
 
 export type PartnerImportStatusQuery = { partnerImportStatus: { lastImportAt: string | null, lastImportedOrderOn: string | null, unimportedCouponOrders: number } };
 
-export type PartnerApplicationFieldsFragment = { rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, expiresAt: string | null, confirmedAt: string | null, invitedEmail: string | null, wantedCode: string | null, payoutMethod: string | null, partnerId: string | null, reviewedAt: string | null, createdAt: string | null };
+export type PartnerApplicationFieldsFragment = { rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, expiresAt: string | null, confirmedAt: string | null, invitedEmail: string | null, wantedCode: string | null, payoutMethod: string | null, partnerId: string | null, reviewedAt: string | null, declineNote: string | null, createdAt: string | null };
 
 export type PartnerApplicationsQueryVariables = Exact<{
   organizationId: string;
@@ -2066,7 +2068,7 @@ export type PartnerApplicationsQueryVariables = Exact<{
 }>;
 
 
-export type PartnerApplicationsQuery = { partnerApplications: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, expiresAt: string | null, confirmedAt: string | null, invitedEmail: string | null, wantedCode: string | null, payoutMethod: string | null, partnerId: string | null, reviewedAt: string | null, createdAt: string | null } | null> } | null };
+export type PartnerApplicationsQuery = { partnerApplications: { pageInfo: { hasNextPage: boolean, endCursor: string | null }, nodes: Array<{ rowId: string, organizationId: string, programId: string | null, name: string, email: string, channels: Array<string | null>, audienceSize: string | null, message: string | null, source: string | null, status: string, expiresAt: string | null, confirmedAt: string | null, invitedEmail: string | null, wantedCode: string | null, payoutMethod: string | null, partnerId: string | null, reviewedAt: string | null, declineNote: string | null, createdAt: string | null } | null> } | null };
 
 export type InvitePartnerMutationVariables = Exact<{
   input: InvitePartnerInput;
@@ -2568,6 +2570,7 @@ export const PartnerApplicationFieldsFragmentDoc = new TypedDocumentString(`
   payoutMethod
   partnerId
   reviewedAt
+  declineNote
   createdAt
 }
     `, {"fragmentName":"PartnerApplicationFields"});
@@ -7884,6 +7887,7 @@ export const PartnerApplicationsDocument = new TypedDocumentString(`
   payoutMethod
   partnerId
   reviewedAt
+  declineNote
   createdAt
 }`);
 

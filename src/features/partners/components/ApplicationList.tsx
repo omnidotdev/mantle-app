@@ -6,6 +6,7 @@ import {
   APPLICATION_STATUS_LABELS,
   applicationDate,
   channelLink,
+  earlierApplications,
   inviteExpired,
 } from "@/features/partners/applications";
 
@@ -17,6 +18,8 @@ type Application = PartnerApplicationFieldsFragment;
 
 interface ApplicationListProps {
   applications: Application[];
+  /** Every application, shown or not, to tell who applied before */
+  history: Application[];
   /** Owners and admins approve, decline, and delete; members only read */
   canManage: boolean;
   /** A link to the partner an approved application became */
@@ -89,6 +92,31 @@ const Channels = ({ channels }: { channels: (string | null)[] }) => {
   );
 };
 
+/** How each earlier application from the same person ended, with its note */
+const AppliedBefore = ({
+  earlier,
+  email,
+}: {
+  earlier: Application[];
+  email: string;
+}) => (
+  <div className="space-y-1 rounded-md bg-muted px-3 py-2 text-sm">
+    <p className="font-medium">Applied before</p>
+    <ul className="space-y-1">
+      {earlier.map((application) => (
+        <li key={application.rowId}>
+          {APPLICATION_STATUS_LABELS[application.status as ApplicationStatus] ??
+            "Unknown"}{" "}
+          {applicationDate(application.reviewedAt ?? application.createdAt)}
+          {application.email !== email &&
+            `, as ${application.name} (${application.email})`}
+          {application.declineNote && `. Your note: ${application.declineNote}`}
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 /**
  * Applications from people who want to join the partner program, each with
  * what they told you. New ones can be approved or declined by owners and
@@ -96,6 +124,7 @@ const Channels = ({ channels }: { channels: (string | null)[] }) => {
  */
 const ApplicationList = ({
   applications,
+  history,
   canManage,
   partnerLink,
   onCopyLink,
@@ -111,6 +140,7 @@ const ApplicationList = ({
       const isInvite = application.status === "invited";
       const expired = inviteExpired(application);
       const expires = applicationDate(application.expiresAt);
+      const earlier = isNew ? earlierApplications(history, application) : [];
       const details = [
         application.audienceSize?.trim()
           ? `Audience: ${application.audienceSize.trim()}`
@@ -210,6 +240,10 @@ const ApplicationList = ({
 
           <Channels channels={application.channels} />
 
+          {earlier.length > 0 && (
+            <AppliedBefore earlier={earlier} email={application.email} />
+          )}
+
           {application.confirmedAt && (
             <div className="space-y-1 text-sm">
               {application.invitedEmail && (
@@ -237,6 +271,13 @@ const ApplicationList = ({
           {application.message?.trim() && (
             <p className="text-sm whitespace-pre-line">
               {application.message.trim()}
+            </p>
+          )}
+
+          {application.declineNote && (
+            <p className="text-sm whitespace-pre-line">
+              <span className="font-medium">Your note:</span>{" "}
+              {application.declineNote}
             </p>
           )}
 
