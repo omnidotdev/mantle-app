@@ -5,6 +5,7 @@ import {
   applicationNodes,
   channelLink,
   countNew,
+  earlierApplications,
   inviteExpired,
   inviteLink,
   toApplicationFilter,
@@ -129,5 +130,53 @@ describe("invites", () => {
     expect(inviteExpired({ status: "invited", expiresAt }, at - 1)).toBe(false);
     expect(inviteExpired({ status: "invited", expiresAt }, at)).toBe(true);
     expect(inviteExpired({ status: "new", expiresAt }, at)).toBe(false);
+  });
+});
+
+describe("earlierApplications", () => {
+  const sent = (
+    rowId: string,
+    createdAt: string,
+    patch: { email?: string; channels?: string[]; status?: string } = {},
+  ) => ({
+    rowId,
+    createdAt,
+    status: "declined",
+    email: `${rowId}@example.com`,
+    channels: [] as string[],
+    ...patch,
+  });
+  const now = sent("now", "2026-12-20T10:00:00.000Z", {
+    status: "new",
+    email: "ann@example.com",
+    channels: ["https://www.video.example/@Ann/", "instagram.com"],
+  });
+  const ids = (...others: ReturnType<typeof sent>[]) =>
+    earlierApplications([now, ...others], now).map((a) => a.rowId);
+
+  it("finds the same email or channel, newest first", () => {
+    expect(
+      ids(
+        sent("email", "2026-11-01T10:00:00.000Z", { email: "Ann@example.com" }),
+        sent("channel", "2026-12-01T10:00:00.000Z", {
+          channels: ["video.example/@ann"],
+        }),
+      ),
+    ).toEqual(["channel", "email"]);
+  });
+
+  it("leaves out strangers, later ones and invites", () => {
+    expect(
+      ids(
+        sent("site-only", "2026-11-01T10:00:00.000Z", {
+          channels: ["instagram.com", "@ann"],
+        }),
+        sent("later", "2026-12-25T10:00:00.000Z", { email: now.email }),
+        sent("invite", "2026-11-01T10:00:00.000Z", {
+          email: now.email,
+          status: "invited",
+        }),
+      ),
+    ).toEqual([]);
   });
 });

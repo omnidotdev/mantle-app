@@ -1397,6 +1397,7 @@ const createPartnerData = (people: Row[]) => {
       invitedEmail: null,
       wantedCode: null,
       payoutMethod: null,
+      declineNote: null,
       partnerId: null,
       reviewedAt: status === "new" ? null : ts(applied),
       reviewedBy: null,

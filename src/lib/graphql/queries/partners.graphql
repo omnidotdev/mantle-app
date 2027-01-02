@@ -628,6 +628,7 @@ fragment PartnerApplicationFields on PartnerApplication {
   payoutMethod
   partnerId
   reviewedAt
+  declineNote
   createdAt
 }
 

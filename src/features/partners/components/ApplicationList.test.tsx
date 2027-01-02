@@ -26,6 +26,7 @@ const application = (
   payoutMethod: null,
   partnerId: null,
   reviewedAt: null,
+  declineNote: null,
   createdAt: "2026-12-15T16:00:00.000Z",
   ...patch,
 });
@@ -34,10 +35,12 @@ const render = (
   applications: PartnerApplicationFieldsFragment[],
   canManage = true,
   onInvite: (() => void) | null = () => {},
+  history = applications,
 ) =>
   renderToStaticMarkup(
     <ApplicationList
       applications={applications}
+      history={history}
       canManage={canManage}
       partnerLink={(partnerId) => (
         <a href={`/partners/${partnerId}`}>Open partner</a>
@@ -145,6 +148,32 @@ describe("ApplicationList", () => {
     expect(html).toContain("You invited invited@example.com");
     expect(html).toContain("Approve</button>");
     expect(html).not.toContain("Invite</button>");
+  });
+
+  test("someone who applied before is pointed out, with your note", () => {
+    const now = application({ rowId: "app-2", email: "new@example.com" });
+    const declined = application({
+      status: "declined",
+      createdAt: "2026-11-01T16:00:00.000Z",
+      reviewedAt: "2026-11-02T16:00:00.000Z",
+      declineNote: "No audience yet",
+    });
+    const html = render([now], true, null, [now, declined]);
+
+    expect(html).toContain("Applied before");
+    expect(html).toContain("Declined Nov 2, 2026");
+    expect(html).toContain("as Audrey Hale (audrey@example.com)");
+    expect(html).toContain("Your note: No audience yet");
+    expect(render([now])).not.toContain("Applied before");
+  });
+
+  test("a declined application keeps its note", () => {
+    const html = render([
+      application({ status: "declined", declineNote: "No audience yet" }),
+    ]);
+
+    expect(html).toContain("No audience yet");
+    expect(html).not.toContain("Applied before");
   });
 
   test("a declined application can still be deleted as spam", () => {

@@ -103,6 +103,45 @@ export const channelLink = (
   };
 };
 
+/** A channel as it is compared: one page on one site, whatever the case */
+const channelKey = (channel: string | null) => {
+  const label = channel ? channelLink(channel)?.label : null;
+  // A bare site, such as instagram.com, is nobody in particular
+  return label?.includes("/") ? label.toLowerCase() : null;
+};
+
+/**
+ * Applications the same person sent before this one, newest first: the same
+ * email, or a channel in common when they used another
+ */
+export const earlierApplications = <
+  T extends Pick<
+    PartnerApplicationFieldsFragment,
+    "rowId" | "status" | "email" | "channels" | "createdAt"
+  >,
+>(
+  applications: readonly T[],
+  application: T,
+): T[] => {
+  const applied = String(application.createdAt ?? "");
+  const email = application.email.toLowerCase();
+  const channels = new Set(application.channels.map(channelKey));
+  channels.delete(null);
+
+  return applications
+    .filter(
+      (a) =>
+        a.rowId !== application.rowId &&
+        a.status !== "invited" &&
+        String(a.createdAt ?? "") < applied &&
+        (a.email.toLowerCase() === email ||
+          a.channels.some((channel) => channels.has(channelKey(channel)))),
+    )
+    .sort((a, b) =>
+      String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")),
+    );
+};
+
 /** An invite's link, which its owner sends; null without a partner site */
 export const inviteLink = (
   dashboardUrl: string | null | undefined,
